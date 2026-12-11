@@ -1,0 +1,9 @@
+node_modules/
+.next/
+.env*
+!.env.example
+.property-pe/
+.data/
+*.tsbuildinfo
+.DS_Store
+next-env.d.ts

@@ -1,0 +1,104 @@
+'use client'
+import Link from 'next/link'
+import Image from 'next/image'
+import { usePathname } from 'next/navigation'
+import {
+  Grid2X2,
+  LayoutDashboard,
+  Mail,
+  Menu,
+  ExternalLink,
+  CalendarDays,
+  Building2,
+  Users,
+  Settings2,
+  UserRound,
+} from 'lucide-react'
+import type { ReactNode } from 'react'
+import './broker.css'
+
+const tabs = [
+  { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { href: '/dashboard/properties', label: 'Listings', icon: Grid2X2 },
+  { href: '/dashboard/enquiries', label: 'Inbox', icon: Mail },
+  { href: '/dashboard/more', label: 'More', icon: Menu },
+]
+const workspaceLinks = [
+  { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
+  { href: '/dashboard/properties', label: 'Properties', icon: Grid2X2 },
+  { href: '/dashboard/enquiries', label: 'Enquiries', icon: Mail },
+  { href: '/dashboard/site-visits', label: 'Site visits', icon: CalendarDays },
+  { href: '/dashboard/projects', label: 'Projects', icon: Building2 },
+  { href: '/dashboard/developers', label: 'Developers', icon: Users },
+  { href: '/dashboard/settings', label: 'Agency profile', icon: Settings2 },
+  { href: '/dashboard/more', label: 'Account', icon: UserRound },
+]
+export default function WorkspaceShell({ children }: { children: ReactNode }) {
+  const path = usePathname()
+  const current = path.startsWith('/dashboard/properties')
+    ? 1
+    : /enquiries|site-visits/.test(path)
+      ? 2
+      : path === '/dashboard'
+        ? 0
+        : 3
+  const editing = /\/properties\/(new|[^/]+\/edit)$/.test(path)
+  const view = editing ? 'editor' : path.split('/')[2] || 'overview'
+  return (
+    <div className="bk-root bk-workspace">
+      <header className="bk-header">
+        <Link href="/dashboard" aria-label="Broker overview">
+          <Image
+            width={680}
+            height={599}
+            sizes="55px"
+            loading="eager"
+            src="/brand/logo.png"
+            className="bk-logo"
+            alt="Property Pe"
+          />
+        </Link>
+        <span className="bk-workspace-label">Broker workspace</span>
+        <Link href="/" className="bk-public-link">
+          View site <ExternalLink size={13} />
+        </Link>
+      </header>
+      <nav className="bk-desktop-nav" aria-label="Workspace sections">
+        {workspaceLinks.map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            title={label}
+            aria-current={path === href ? 'page' : undefined}
+            data-selected={
+              path === href || (editing && href === '/dashboard/properties')
+            }
+          >
+            <Icon size={19} aria-hidden />
+            <span>{label}</span>
+          </Link>
+        ))}
+      </nav>
+      <main
+        className={'bk-main' + (editing ? ' bk-edit-main' : '')}
+        data-view={view}
+      >
+        {children}
+      </main>
+      {!editing && (
+        <nav className="bk-tabs" aria-label="Broker navigation">
+          {tabs.map(({ href, label, icon: Icon }, i) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={current === i ? 'page' : undefined}
+            >
+              <Icon size={21} strokeWidth={current === i ? 2.3 : 1.7} />
+              <span>{label}</span>
+            </Link>
+          ))}
+        </nav>
+      )}
+    </div>
+  )
+}

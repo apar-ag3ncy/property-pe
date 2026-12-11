@@ -1,0 +1,160 @@
+import type { Property } from './server/types'
+
+const number = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
+export function rupees(value: number) {
+  if (value >= 10000000) return '₹' + number.format(value / 10000000) + ' Cr'
+  if (value >= 100000) return '₹' + number.format(value / 100000) + ' L'
+  return '₹' + number.format(value)
+}
+export function priceLabel(
+  p: Pick<Property, 'price' | 'priceDisplayType' | 'listingType'>,
+) {
+  if (p.price == null || p.priceDisplayType === 'on-request')
+    return 'Price on request'
+  return (
+    (p.priceDisplayType === 'starting-from' ? 'From ' : '') +
+    rupees(p.price) +
+    (p.listingType === 'rent' ? '/mo' : '')
+  )
+}
+
+type ListingPrice = Pick<Property, 'price' | 'priceDisplayType' | 'listingType'>
+const downPaymentPercent = 60
+const annualInterestPercent = 8
+const loanYears = 20
+export const emiAssumptionsLabel = `${downPaymentPercent}% down · ${annualInterestPercent}% p.a. · ${loanYears} years`
+
+export function emiEstimate(p: ListingPrice) {
+  if (
+    p.listingType !== 'sale' ||
+    p.priceDisplayType === 'on-request' ||
+    !p.price ||
+    p.price <= 0
+  ) {
+    return null
+  }
+  const downPayment = (p.price * downPaymentPercent) / 100
+  const loan = p.price - downPayment
+  const rate = annualInterestPercent / 1200
+  const monthly = Math.round(
+    (loan * rate) / (1 - (1 + rate) ** (-loanYears * 12)),
+  )
+  return { monthly, loan, downPayment }
+}
+
+export function cardRateLabel(p: ListingPrice) {
+  if (p.price == null || p.priceDisplayType === 'on-request')
+    return 'Rates on request'
+  if (p.listingType === 'rent') return 'Rental rates inside'
+  const emi = emiEstimate(p)
+  if (!emi) return 'Explore pricing'
+  const compact =
+    emi.monthly >= 100000
+      ? rupees(emi.monthly)
+      : emi.monthly >= 1000
+        ? '₹' + Math.round(emi.monthly / 1000) + 'k'
+        : rupees(emi.monthly)
+  return 'Est. EMI from ' + compact + '/mo'
+}
+
+export function viewCountLabel(views: number) {
+  return number.format(views) + (views === 1 ? ' view' : ' views')
+}
+
+export function propertyRatesPath(slug: string) {
+  return '/p/' + encodeURIComponent(slug) + '#rates'
+}
+export function readable(value: string) {
+  return value.replaceAll('-', ' ').replace(/^./, (c) => c.toUpperCase())
+}
+export function areaLabel(value: number) {
+  return number.format(value) + ' sq ft'
+}
+export function dateLabel(value: string) {
+  const date = new Date(value.slice(0, 10) + 'T12:00:00Z')
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        timeZone: 'UTC',
+      })
+}
+export function locationLabel(p: Pick<Property, 'locality' | 'city'>) {
+  return [p.locality, p.city].filter(Boolean).join(', ')
+}
+export type HomeSummary = Pick<
+  Property,
+  | 'id'
+  | 'slug'
+  | 'title'
+  | 'city'
+  | 'locality'
+  | 'listingType'
+  | 'propertyType'
+  | 'configuration'
+  | 'price'
+  | 'priceDisplayType'
+  | 'carpetArea'
+  | 'coverUrl'
+  | 'availabilityStatus'
+  | 'constructionStatus'
+  | 'cardVersion'
+  | 'cardTheme'
+  | 'viewCount'
+>
+export function summary(p: Property): HomeSummary {
+  const {
+    id,
+    slug,
+    title,
+    city,
+    locality,
+    listingType,
+    propertyType,
+    configuration,
+    price,
+    priceDisplayType,
+    carpetArea,
+    coverUrl,
+    availabilityStatus,
+    constructionStatus,
+    cardVersion,
+    cardTheme,
+    viewCount,
+  } = p
+  return {
+    id,
+    slug,
+    title,
+    city,
+    locality,
+    listingType,
+    propertyType,
+    configuration,
+    price,
+    priceDisplayType,
+    carpetArea,
+    coverUrl,
+    availabilityStatus,
+    constructionStatus,
+    cardVersion,
+    cardTheme,
+    viewCount,
+  }
+}
+export function cardPath(
+  p: Pick<Property, 'slug' | 'cardTheme' | 'cardVersion'>,
+  format = 'landscape',
+  download = false,
+  theme = p.cardTheme,
+) {
+  return (
+    '/api/cards/' +
+    encodeURIComponent(p.slug) +
+    (download ? '/download' : '') +
+    '?' +
+    new URLSearchParams({ format, theme, v: p.cardVersion }).toString()
+  )
+}
