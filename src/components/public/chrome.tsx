@@ -23,9 +23,11 @@ const destinations = [
 export function BrandHeader({
   children,
   back = false,
+  preview = false,
 }: {
   children?: ReactNode
   back?: boolean
+  preview?: boolean
 }) {
   return (
     <header className={back ? 'app-header property-header' : 'app-header'}>
@@ -53,16 +55,25 @@ export function BrandHeader({
           />
         </Link>
       )}
-      <Navigation className="header-tabs" />
+      <Navigation className="header-tabs" preview={preview} />
       {children}
     </header>
   )
 }
-function Navigation({ className }: { className: string }) {
+function Navigation({
+  className,
+  preview,
+}: {
+  className: string
+  preview: boolean
+}) {
   const current = usePathname()
+  const links = preview
+    ? destinations.filter(({ path }) => path === '/' || path === '/saved')
+    : destinations
   return (
     <nav className={className} aria-label="Main navigation">
-      {destinations.map(({ path, label, icon: Icon }) => (
+      {links.map(({ path, label, icon: Icon }) => (
         <Link
           key={path}
           href={path}
@@ -77,8 +88,8 @@ function Navigation({ className }: { className: string }) {
     </nav>
   )
 }
-export function BottomTabs() {
-  return <Navigation className="bottom-tabs" />
+export function BottomTabs({ preview = false }: { preview?: boolean }) {
+  return <Navigation className="bottom-tabs" preview={preview} />
 }
 export function SaveButton({
   id,

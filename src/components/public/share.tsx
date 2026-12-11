@@ -15,10 +15,12 @@ export function ShareCard({
   property: p,
   siteUrl,
   iconOnly = false,
+  preview = false,
 }: {
   property: HomeSummary
   siteUrl: string
   iconOnly?: boolean
+  preview?: boolean
 }) {
   const [open, setOpen] = useState(false),
     [copied, setCopied] = useState(false),
@@ -26,7 +28,7 @@ export function ShareCard({
   const ratesPath = propertyRatesPath(p.slug)
   const url = new URL(ratesPath, siteUrl).href
   const message = [
-    p.title,
+    preview ? p.title + ' · Sample listing' : p.title,
     locationLabel(p),
     [p.configuration, cardRateLabel(p)].filter(Boolean).join(' · '),
     'Explore Rates · ' + url,
@@ -50,7 +52,7 @@ export function ShareCard({
           setOpen(true)
           setCopied(false)
           setManual(false)
-          track(p.id, 'share')
+          if (!preview) track(p.id, 'share')
         }}
       >
         <Share2 size={19} />

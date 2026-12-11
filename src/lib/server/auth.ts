@@ -8,7 +8,7 @@ import {
 } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { AppError, isDemo } from './validation'
+import { AppError, isDemo, isPublicPreview } from './validation'
 import { cloud, localDb, localDir, one, limit } from './store'
 import { demoUser, demoEmail } from './seed'
 import type { Session } from './types'
@@ -50,6 +50,7 @@ export async function sessionFor(userId: string): Promise<Session | null> {
   }
 }
 export async function getSession(): Promise<Session | null> {
+  if (isPublicPreview()) return null
   const token = (await cookies()).get(cookieName)?.value
   if (!token || !/^[\w-]{43}$/.test(token)) return null
   const digest = hash(token)

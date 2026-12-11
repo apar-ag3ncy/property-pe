@@ -235,10 +235,12 @@ export function CompactProperty({ p }: { p: HomeSummary }) {
 export function Explore({
   properties,
   demo = false,
+  preview = false,
   savedOnly = false,
 }: {
   properties: HomeSummary[]
   demo?: boolean
+  preview?: boolean
   savedOnly?: boolean
 }) {
   const [kind, setKind] = useState('all'),
@@ -298,7 +300,7 @@ export function Explore({
   }
   return (
     <>
-      <BrandHeader>
+      <BrandHeader preview={preview}>
         <button
           className="location-pill"
           disabled={!areas.length}
@@ -317,6 +319,11 @@ export function Explore({
         <div className="browse-intro">
           <div className="browse-heading">
             <h1>{savedOnly ? 'Saved properties' : 'Find your space.'}</h1>
+            {preview && (
+              <p className="preview-caption">
+                Preview collection · Sample properties
+              </p>
+            )}
           </div>
           {(!savedOnly || base.length > 0) && (
             <>
@@ -465,21 +472,21 @@ export function Explore({
                 <Link className="primary" href="/">
                   Explore properties <ArrowRight size={16} />
                 </Link>
-              ) : (
+              ) : !preview ? (
                 <Link className="primary" href="/dashboard">
                   Open broker workspace <ArrowRight size={16} />
                 </Link>
-              )}
+              ) : null}
             </div>
           )}
         </section>
-        {demo && (
+        {demo && !preview && (
           <p className="demo-note">
             Demo collection · Illustrative listings and photography
           </p>
         )}
       </main>
-      <BottomTabs />
+      <BottomTabs preview={preview} />
       <Sheet
         open={sheet === 'area'}
         onOpenChange={(open) => {

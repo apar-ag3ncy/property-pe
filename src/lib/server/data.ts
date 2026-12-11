@@ -14,7 +14,7 @@ import {
   type Row,
 } from './store'
 import { getSession } from './auth'
-import { AppError, isDemo, now } from './validation'
+import { AppError, isDemo, isPublicPreview, now } from './validation'
 import type {
   Agency,
   Media,
@@ -544,8 +544,10 @@ export async function readMedia(
   const key = String(row.storagePath),
     contentType = text(row.contentType),
     name = text(row.name)
-  if (isDemo()) {
-    const file = key.startsWith('/homes/')
+  if (isDemo() || isPublicPreview()) {
+    const sample = /^\/homes\/[\w-]+\.jpg$/.test(key)
+    if (isPublicPreview() && !sample) return null
+    const file = sample
       ? path.join(process.cwd(), 'public', key.slice(1))
       : path.join(localDir(), 'media', key)
     try {

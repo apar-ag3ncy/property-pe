@@ -3,7 +3,8 @@ import { createClient } from '@supabase/supabase-js'
 import type { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
-import { AppError, isDemo } from './validation'
+import { AppError, isDemo, isPublicPreview } from './validation'
+import { previewRows } from './sample-catalog'
 
 export type Table =
   | 'agencies'
@@ -160,6 +161,12 @@ function failed(error: { code?: string; message?: string } | null) {
     )
 }
 export async function list(table: Table, filter: Filter = {}): Promise<Row[]> {
+  if (isPublicPreview()) {
+    const fields = Object.entries(filter)
+    return previewRows(table).filter((row) =>
+      fields.every(([key, value]) => row[key] === value),
+    )
+  }
   if (isDemo()) {
     const db = await localDb()
     return db
@@ -190,6 +197,10 @@ export async function linked(
 ): Promise<Row[]> {
   const unique = [...new Set(ids)]
   if (!unique.length) return []
+  if (isPublicPreview()) {
+    const wanted = new Set(unique)
+    return previewRows(table).filter((row) => wanted.has(String(row[key])))
+  }
   const field = snake(key),
     result: Row[] = []
   for (let pos = 0; pos < unique.length; pos += 75) {

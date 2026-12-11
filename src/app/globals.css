@@ -636,7 +636,13 @@ a svg {
 }
 .bottom-tabs {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.preview-caption {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 14px;
 }
 .bottom-tabs a {
   display: flex;

@@ -4,6 +4,7 @@ const config: NextConfig = {
   devIndicators: false,
   htmlLimitedBots: /.*/,
   outputFileTracingIncludes: {
+    '/api/*': ['./public/homes/*.jpg'],
     '/api/cards/**': ['./public/brand/**/*', './public/homes/**/*'],
   },
   images: {

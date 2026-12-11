@@ -46,7 +46,11 @@ async function handle(req: Request, ctx: Context) {
       post = method === 'POST',
       patch = method === 'PATCH',
       del = method === 'DELETE'
-    if (!get) auth.sameOrigin(req)
+    if (!get) {
+      if (rules.isPublicPreview())
+        throw new rules.AppError(403, 'This sample preview is read-only.')
+      auth.sameOrigin(req)
+    }
     if (parts.length > 3) throw new rules.AppError(404, 'Page not found.')
     if (route === 'auth' && parts.length === 2) {
       if (get && id === 'session')

@@ -199,6 +199,13 @@ export const visitStatus = z.enum([
   'cancelled',
 ])
 export const mediaKind = z.enum(['image', 'floor-plan', 'brochure', 'rera-qr'])
+export const isPublicPreview = () =>
+  process.env.PROPERTY_PE_PUBLIC_PREVIEW === '1' &&
+  !process.env.NEXT_PUBLIC_SUPABASE_URL &&
+  !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
+  !process.env.SUPABASE_SERVICE_ROLE_KEY
 export const isDemo = () =>
-  process.env.PROPERTY_PE_DEMO === '1' && !process.env.VERCEL
+  process.env.PROPERTY_PE_DEMO === '1' &&
+  !process.env.VERCEL &&
+  process.env.PROPERTY_PE_PUBLIC_PREVIEW !== '1'
 export const now = () => new Date().toISOString()

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
-import { access, mkdtemp, readFile, rm } from 'node:fs/promises'
+import { access, mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -25,7 +25,7 @@ async function freePort() {
   return port
 }
 
-async function startIsolatedApp(t) {
+async function startIsolatedApp(t, env = {}) {
   await access(path.join(root, '.next/BUILD_ID')).catch(() => {
     throw new Error('Create the production build with npm run build first.')
   })
@@ -52,6 +52,8 @@ async function startIsolatedApp(t) {
         VERCEL: '',
         NEXT_TELEMETRY_DISABLED: '1',
         NEXT_PUBLIC_SITE_URL: origin,
+        PROPERTY_PE_PUBLIC_PREVIEW: '0',
+        ...env,
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     },
@@ -79,6 +81,29 @@ async function startIsolatedApp(t) {
   }
   throw new Error('The isolated production server did not start. ' + log)
 }
+
+test('a Vercel import without an agency database serves rates and keeps the sample catalog read-only', async (t) => {
+  const { origin, directory } = await startIsolatedApp(t, {
+    VERCEL: '1',
+    PROPERTY_PE_PUBLIC_PREVIEW: '1',
+    NEXT_PUBLIC_SUPABASE_URL: '',
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: '',
+    SUPABASE_SERVICE_ROLE_KEY: '',
+  })
+  const home = await fetch(origin)
+  assert.equal(home.status, 200)
+  assert.match(await home.text(), /href="\/p\/palm-court-1001#rates"/)
+  const rates = await fetch(origin + '/p/palm-court-1001')
+  assert.equal(rates.status, 200)
+  assert.match(await rates.text(), /id="rates"/)
+  const { data: session } = await api(origin, 'auth/session')
+  assert.deepEqual(session, { session: null, demoLogin: null })
+  for (const endpoint of ['auth/login', 'enquiries', 'events', 'site-visits']) {
+    const response = await fetch(origin + '/api/' + endpoint, { method: 'POST' })
+    assert.equal(response.status, 403, endpoint)
+  }
+  assert.deepEqual(await readdir(directory), [])
+})
 
 async function api(origin, pathname, options = {}) {
   const { method = 'GET', cookie, json, form } = options

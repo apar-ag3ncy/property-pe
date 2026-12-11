@@ -1,9 +1,11 @@
 import Link from 'next/link'
+import { isPublicPreview } from '@/lib/server/validation'
 import { BrandHeader, BottomTabs } from '@/components/public/chrome'
 export default function Missing() {
+  const preview = isPublicPreview()
   return (
     <>
-      <BrandHeader />
+      <BrandHeader preview={preview} />
       <main className="browse-body empty-list">
         <h1>Property unavailable.</h1>
         <p>
@@ -14,7 +16,7 @@ export default function Missing() {
           Browse properties
         </Link>
       </main>
-      <BottomTabs />
+      <BottomTabs preview={preview} />
     </>
   )
 }

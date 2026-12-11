@@ -14,6 +14,7 @@ import {
   Maximize2,
 } from 'lucide-react'
 import { getAgency, getPublishedProperty } from '@/lib/server/data'
+import { isDemo, isPublicPreview } from '@/lib/server/validation'
 import {
   areaLabel,
   cardPath,
@@ -46,7 +47,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const site = siteOrigin(),
     url = site + '/p/' + encodeURIComponent(p.slug)
   const title = p.title + ' · ' + locationLabel(p),
-    description = [p.configuration, cardRateLabel(p), 'Explore Rates']
+    description = [
+      isPublicPreview() ? 'Sample listing' : '',
+      p.configuration,
+      cardRateLabel(p),
+      'Explore Rates',
+    ]
       .filter(Boolean)
       .join(' · ')
   return {
@@ -116,7 +122,8 @@ export default async function PropertyPage({ params }: Props) {
   const { slug } = await params,
     p = await resolve(slug)
   if (!p) notFound()
-  const a = await getAgency(p.agencyId),
+  const preview = isPublicPreview()
+  const a = preview ? null : await getAgency(p.agencyId),
     site = siteOrigin(),
     s = summary(p)
   const gallery = [...new Set([p.coverUrl, ...p.images].filter(Boolean))]
@@ -173,10 +180,10 @@ export default async function PropertyPage({ params }: Props) {
       : '')
   return (
     <>
-      <ViewEvent id={p.id} />
-      <BrandHeader back>
+      {!preview && <ViewEvent id={p.id} />}
+      <BrandHeader back preview={preview}>
         <div className="detail-top-actions">
-          <ShareCard property={s} siteUrl={site} iconOnly />
+          <ShareCard property={s} siteUrl={site} iconOnly preview={preview} />
           <SaveButton id={p.id} title={p.title} />
         </div>
       </BrandHeader>
@@ -197,7 +204,9 @@ export default async function PropertyPage({ params }: Props) {
               <i />
               {p.listingType === 'rent' ? 'For rent' : 'For sale'}
             </span>
-            <span>{readable(p.availabilityStatus)}</span>
+            <span>
+              {preview ? 'Sample listing' : readable(p.availabilityStatus)}
+            </span>
           </div>
           <h1 className="detail-title" id="property-name">
             {p.title}
@@ -369,7 +378,7 @@ export default async function PropertyPage({ params }: Props) {
               <h2>Property card</h2>
               <p>Ref. {p.referenceNumber}</p>
             </div>
-            <ShareCard property={s} siteUrl={site} />
+            <ShareCard property={s} siteUrl={site} preview={preview} />
           </section>
           {officialQR && (
             <section className="official-registration">
@@ -398,32 +407,39 @@ export default async function PropertyPage({ params }: Props) {
             </section>
           )}
         </div>
-        <aside className="detail-contact-panel" aria-label="Contact the broker">
-          {a && (
-            <section
-              className={
-                'broker-contact' +
-                (a.email || a.phone || a.whatsappNumber
-                  ? ''
-                  : ' broker-credit-only')
-              }
-            >
-              <p className="detail-listed-by">Listed by</p>
-              <h2>{a.name}</h2>
-              {a.email && <a href={'mailto:' + a.email}>{a.email}</a>}
-              {a.phone && (
-                <a href={'tel:' + a.phone.replace(/[^+\d]/g, '')}>{a.phone}</a>
-              )}
-            </section>
-          )}
-          <ContactActions
-            property={s}
-            phone={a?.phone || ''}
-            whatsapp={a?.whatsappNumber || ''}
-            siteUrl={site}
-          />
-        </aside>
-        {process.env.PROPERTY_PE_DEMO === '1' && !process.env.VERCEL && (
+        {!preview && (
+          <aside
+            className="detail-contact-panel"
+            aria-label="Contact the broker"
+          >
+            {a && (
+              <section
+                className={
+                  'broker-contact' +
+                  (a.email || a.phone || a.whatsappNumber
+                    ? ''
+                    : ' broker-credit-only')
+                }
+              >
+                <p className="detail-listed-by">Listed by</p>
+                <h2>{a.name}</h2>
+                {a.email && <a href={'mailto:' + a.email}>{a.email}</a>}
+                {a.phone && (
+                  <a href={'tel:' + a.phone.replace(/[^+\d]/g, '')}>
+                    {a.phone}
+                  </a>
+                )}
+              </section>
+            )}
+            <ContactActions
+              property={s}
+              phone={a?.phone || ''}
+              whatsapp={a?.whatsappNumber || ''}
+              siteUrl={site}
+            />
+          </aside>
+        )}
+        {!preview && isDemo() && (
           <p className="demo-note">
             Local demo workspace · Illustrative property collection
           </p>

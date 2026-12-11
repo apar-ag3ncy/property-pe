@@ -48,6 +48,12 @@ Next.js App Router, React, TypeScript and Tailwind CSS serve the public pages an
 
 ## Connect Supabase and Vercel
 
+### Phone preview
+
+With all three Supabase variables unset, a fresh Vercel import opens the sample catalog. The project’s `vercel.json` sets `PROPERTY_PE_PUBLIC_PREVIEW=1` at build time and runtime. Keep `PROPERTY_PE_DEMO=0` and set `NEXT_PUBLIC_SITE_URL` to the public HTTPS origin for shared links. Visitors can browse four illustrative listings, save them in their browser, explore rates and share property cards. The preview uses bundled photos and read-only sample data. It rejects broker sign-in, uploads, view tracking, enquiries and visit submissions. The SQLite workspace and its credentials are used only by the local demo.
+
+### Agency deployment
+
 1. Create a Supabase project. Apply the SQL files in `supabase/migrations` in numbered order using the SQL editor or Supabase CLI. The first sets up the agency, property, media and enquiry tables, access policies and private storage bucket. The second adds aggregate property view counts. For an existing installation, apply the outstanding migrations.
 2. Create a broker account in **Authentication → Users**. In the SQL editor insert an agency and connect the user's Auth UUID to a broker profile. Replace the variables in the following example with actual values before running it.
 
