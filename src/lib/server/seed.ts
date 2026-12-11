@@ -7,6 +7,7 @@ import { sampleCatalog, demoAgency } from './sample-catalog'
 export { demoAgency }
 export const demoUser = 'ce247631-9b45-4bc2-af49-ff22ef894111'
 export const demoEmail = 'broker@propertype.example'
+export const demoUsername = 'propertype'
 export function seedLocal(db: DatabaseSync) {
   db.exec('BEGIN IMMEDIATE')
   try {
@@ -43,7 +44,7 @@ export function seedLocal(db: DatabaseSync) {
     ).run(salt + ':' + scryptSync(password, salt, 64).toString('hex'))
     writeFileSync(
       path.join(localDir(), 'demo-login'),
-      JSON.stringify({ email: demoEmail, password }),
+      JSON.stringify({ email: demoEmail, username: demoUsername, password }),
       { mode: 0o600 },
     )
     db.prepare(

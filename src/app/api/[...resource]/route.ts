@@ -4,9 +4,19 @@ import * as rules from '@/lib/server/validation'
 import * as auth from '@/lib/server/auth'
 import * as data from '@/lib/server/data'
 import { list, one, update, constraintError } from '@/lib/server/store'
+import { demoEmail, demoUsername } from '@/lib/server/seed'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 type Context = { params: Promise<{ resource: string[] }> }
+const localLogin = rules.login.extend({
+  email: z.preprocess(
+    (input) =>
+      typeof input === 'string' && input.trim().toLowerCase() === demoUsername
+        ? demoEmail
+        : input,
+    rules.login.shape.email,
+  ),
+})
 const reply = (value: unknown, status = 200) =>
   NextResponse.json(
     { data: value },
@@ -59,7 +69,8 @@ async function handle(req: Request, ctx: Context) {
           demoLogin: await auth.getDemoLogin(),
         })
       if (post && id === 'login') {
-        const p = rules.login.parse(await json(req))
+        const schema = rules.isDemo() ? localLogin : rules.login
+        const p = schema.parse(await json(req))
         return reply(await auth.signIn(p.email, p.password, req))
       }
       if (post && id === 'logout') {

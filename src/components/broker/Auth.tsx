@@ -10,11 +10,14 @@ import './broker.css'
 export default function Auth({
   reset = false,
   preview = false,
+  localDemo = false,
 }: {
   reset?: boolean
   preview?: boolean
+  localDemo?: boolean
 }) {
   const router = useRouter()
+  const useUsername = localDemo && !reset && !preview
   const [email, setEmail] = useState(''),
     [password, setPassword] = useState('')
   const [visible, setVisible] = useState(false),
@@ -130,11 +133,12 @@ export default function Auth({
           <form className="bk-form" onSubmit={submit}>
             {!recovery && (
               <label>
-                Email address
+                {useUsername ? 'Username' : 'Email address'}
                 <input
-                  type="email"
-                  name="email"
-                  autoComplete="email"
+                  type={useUsername ? 'text' : 'email'}
+                  name={useUsername ? 'username' : 'email'}
+                  autoComplete={useUsername ? 'username' : 'email'}
+                  autoCapitalize="none"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required

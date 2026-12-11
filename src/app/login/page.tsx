@@ -1,4 +1,4 @@
-import { isPublicPreview } from '@/lib/server/validation'
+import { isDemo, isPublicPreview } from '@/lib/server/validation'
 import Auth from '@/components/broker/Auth'
 export const dynamic = 'force-dynamic'
 export const metadata = {
@@ -6,5 +6,5 @@ export const metadata = {
   robots: { index: false, follow: false },
 }
 export default function Login() {
-  return <Auth preview={isPublicPreview()} />
+  return <Auth preview={isPublicPreview()} localDemo={isDemo()} />
 }

@@ -259,10 +259,16 @@ test(
     const credentials = JSON.parse(
       await readFile(path.join(directory, 'demo-login'), 'utf8'),
     )
-    const { response: login } = await api(origin, 'auth/login', {
+    assert.equal(credentials.username, 'propertype')
+    const { data: emailSession } = await api(origin, 'auth/login', {
       method: 'POST',
-      json: credentials,
+      json: { email: credentials.email, password: credentials.password },
     })
+    const { response: login, data: usernameSession } = await api(origin, 'auth/login', {
+      method: 'POST',
+      json: { email: credentials.username, password: credentials.password },
+    })
+    assert.equal(usernameSession.userId, emailSession.userId)
     const cookie = login.headers.get('set-cookie').split(';')[0]
     // A reduced-body fixture exercises absent optional pricing, specifications and media.
     const { data: property } = await api(origin, 'properties', {
