@@ -27,7 +27,7 @@ Choose **Broker** on the bottom bar, then use the local demo sign-in on the logi
 1. Open **Listings**, add a property and enter its name, locality and specifications. Projects and developers can be reused across listings. Empty project-level fields inherit the associated project details.
 2. Upload a cover photo. Add other photographs, plans, a brochure, or a broker-supplied registration QR image if applicable. Marketing files attached to a published property are accessible to buyers. Use a private document system for confidential records.
 3. Choose a card layout, preview the colour photograph and publish. Changing the title or price preserves the listing's URL. Unpublishing removes anonymous access to the listing, its dynamic card and uploaded marketing media.
-4. Choose **Explore Rates** to open the listing's pricing section. Copy its link, share it through WhatsApp, or download the marketing image. The download includes a QR code for the same pricing section. Public pages expose Open Graph metadata and a landscape PNG, with portrait and square formats available.
+4. Choose **Explore Rates** to open the listing's pricing section. Copy its link, share it through WhatsApp, or download the marketing image. The download includes a QR code for the same pricing section. Shared links use a compressed landscape JPEG for their preview. Card downloads use full-resolution PNGs.
 5. Review enquiries and visit requests in **Inbox**. Set the broker phone, WhatsApp number and other agency contact information under **More → Settings** to enable direct contact actions.
 
 ## Rates and views
@@ -50,7 +50,7 @@ Next.js App Router, React, TypeScript and Tailwind CSS serve the public pages an
 
 ### Phone preview
 
-With all three Supabase variables unset, a fresh Vercel import opens the sample catalog. The project’s `vercel.json` sets `PROPERTY_PE_PUBLIC_PREVIEW=1` at build time and runtime. Keep `PROPERTY_PE_DEMO=0` and set `NEXT_PUBLIC_SITE_URL` to the public HTTPS origin for shared links. Visitors can browse four illustrative listings, save them in their browser, explore rates and share property cards. The preview uses bundled photos and read-only sample data. It rejects broker sign-in, uploads, view tracking, enquiries and visit submissions. The SQLite workspace and its credentials are used only by the local demo.
+With all three Supabase variables unset, a fresh Vercel import opens the sample catalog. The project’s `vercel.json` sets `PROPERTY_PE_PUBLIC_PREVIEW=1` at build time and runtime. Vercel's production domain supplies the origin for shared links and QR codes. To use a custom domain, set `NEXT_PUBLIC_SITE_URL` to its HTTPS origin before building. Visitors can browse four illustrative listings, save them in their browser, explore rates and share property cards. The preview uses bundled photos and read-only sample data. It rejects broker sign-in, uploads, view tracking, enquiries and visit submissions. The SQLite workspace and its credentials are used only by the local demo.
 
 ### Agency deployment
 

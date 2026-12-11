@@ -46,6 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!p) return { title: 'Property unavailable', robots: { index: false } }
   const site = siteOrigin(),
     url = site + '/p/' + encodeURIComponent(p.slug)
+  const socialImage = site + cardPath(p) + '&social=1'
   const title = p.title + ' · ' + locationLabel(p),
     description = [
       isPublicPreview() ? 'Sample listing' : '',
@@ -67,11 +68,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       url,
       images: [
         {
-          url: site + cardPath(p),
+          url: socialImage,
           width: 1200,
           height: 630,
           alt: p.title + ' property card',
-          type: 'image/png',
+          type: 'image/jpeg',
         },
       ],
     },
@@ -79,7 +80,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       card: 'summary_large_image',
       title,
       description,
-      images: [site + cardPath(p)],
+      images: [socialImage],
     },
   }
 }

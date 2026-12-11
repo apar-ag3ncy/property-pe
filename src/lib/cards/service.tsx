@@ -15,6 +15,7 @@ import { CardLayout, dimensions } from './layout'
 const cardQuery = z
   .object({
     format: z.enum(['landscape', 'portrait', 'square']).optional(),
+    social: z.literal('1').optional(),
     theme: z.enum(['signature', 'editorial', 'classic']).optional(),
     v: z.string().max(120).optional(),
   })
@@ -104,6 +105,15 @@ function failure(message: string, status: number) {
 const publishedCache = new Map<string, ArrayBuffer>()
 const rendering = new Map<string, Promise<ArrayBuffer>>()
 
+async function socialJpeg(png: ArrayBuffer): Promise<ArrayBuffer> {
+  const source = Buffer.from(png)
+  for (const quality of [82, 65, 45, 30]) {
+    const jpeg = await sharp(source).jpeg({ quality, mozjpeg: true }).toBuffer()
+    if (jpeg.length <= 500_000) return new Uint8Array(jpeg).buffer
+  }
+  throw new Error('Unable to fit the social card within its size limit.')
+}
+
 export async function serveCard(
   request: Request,
   slug: string,
@@ -112,6 +122,12 @@ export async function serveCard(
   const search = new URL(request.url).searchParams
   const query = cardQuery.safeParse(Object.fromEntries(search))
   if (!query.success) return failure('Invalid card options.', 400)
+  const social = query.data.social === '1'
+  if (
+    social &&
+    (download || (query.data.format && query.data.format !== 'landscape'))
+  )
+    return failure('Social previews use the landscape card.', 400)
   if (!/^[a-z0-9][a-z0-9-]{0,219}$/.test(slug))
     return failure('Property unavailable.', 404)
   try {
@@ -131,13 +147,14 @@ export async function serveCard(
           agency?.updatedAt,
           theme,
           format,
+          social ? 'social-jpeg-1' : 'png',
         ]),
       )
       .digest('hex')
     const publicCard = property.publicationStatus === 'published'
     const tag = '"' + key + '"'
     const headers = new Headers({
-      'Content-Type': 'image/png',
+      'Content-Type': social ? 'image/jpeg' : 'image/png',
       'Cache-Control': publicCard
         ? 'public, no-cache, must-revalidate'
         : 'private, no-store',
@@ -148,7 +165,7 @@ export async function serveCard(
         slug +
         '-' +
         format +
-        '.png"',
+        (social ? '-social.jpg"' : '.png"'),
     })
     if (publicCard) {
       headers.set('ETag', tag)
@@ -187,9 +204,14 @@ export async function serveCard(
           ],
         },
       )
-      return result.arrayBuffer()
+      const png = await result.arrayBuffer()
+      return social ? socialJpeg(png) : png
     }
-    if (!publicCard) return new Response(await render(), { headers })
+    if (!publicCard) {
+      const image = await render()
+      headers.set('Content-Length', String(image.byteLength))
+      return new Response(image, { headers })
+    }
     let image = publishedCache.get(key)
     if (!image) {
       let job = rendering.get(key)
@@ -206,6 +228,7 @@ export async function serveCard(
       }
       image = await job
     }
+    headers.set('Content-Length', String(image.byteLength))
     return new Response(image, { headers })
   } catch (error) {
     if (error instanceof AppError) return failure(error.message, error.status)

@@ -99,7 +99,9 @@ test('a Vercel import without an agency database serves rates and keeps the samp
   const { data: session } = await api(origin, 'auth/session')
   assert.deepEqual(session, { session: null, demoLogin: null })
   for (const endpoint of ['auth/login', 'enquiries', 'events', 'site-visits']) {
-    const response = await fetch(origin + '/api/' + endpoint, { method: 'POST' })
+    const response = await fetch(origin + '/api/' + endpoint, {
+      method: 'POST',
+    })
     assert.equal(response.status, 403, endpoint)
   }
   assert.deepEqual(await readdir(directory), [])
@@ -186,7 +188,7 @@ async function decodedLinks(bytes, expectedCount) {
   assert.equal(
     links.size,
     expectedCount,
-    'Each printed QR should decode independently from the finished PNG.',
+    'Each printed QR should decode independently from the finished card.',
   )
   return [...links].sort()
 }
@@ -322,6 +324,39 @@ test(
     assert.equal(new URL(canonical).pathname, '/p/' + property.slug)
     const ratesUrl = new URL(ratesPath, canonical).href
     assert.deepEqual(await decodedLinks(originalImage, 1), [ratesUrl])
+    const ogUrl = page.match(/<meta property="og:image" content="([^"]+)"/)[1]
+    const twitterUrl = page.match(
+      /<meta name="twitter:image" content="([^"]+)"/,
+    )[1]
+    assert.equal(twitterUrl, ogUrl)
+    const socialUrl = new URL(ogUrl.replaceAll('&amp;', '&'))
+    assert.equal(socialUrl.searchParams.get('social'), '1')
+    assert.match(page, /<meta property="og:image:type" content="image\/jpeg"/)
+    const social = await card(socialUrl.search, { 'if-none-match': etag })
+    assert.equal(social.status, 200)
+    assert.equal(social.headers.get('content-type'), 'image/jpeg')
+    assert.match(social.headers.get('content-disposition'), /^inline;.*\.jpg"/)
+    const socialTag = social.headers.get('etag')
+    assert.ok(socialTag)
+    assert.notEqual(socialTag, etag)
+    const jpeg = Buffer.from(await social.arrayBuffer())
+    assert.ok(jpeg.byteLength <= 500_000)
+    const wireLength = social.headers.get('content-length')
+    if (wireLength !== null && !social.headers.has('content-encoding')) {
+      assert.equal(Number(wireLength), jpeg.byteLength)
+    }
+    const imageInfo = await sharp(jpeg).metadata()
+    assert.deepEqual(
+      [imageInfo.format, imageInfo.width, imageInfo.height],
+      ['jpeg', 1200, 630],
+    )
+    assert.deepEqual(await decodedLinks(jpeg, 1), [ratesUrl])
+    assert.equal(
+      (await card(socialUrl.search, { 'if-none-match': socialTag })).status,
+      304,
+    )
+    assert.equal((await card('/download?social=1')).status, 400)
+    assert.equal((await card('?format=portrait&social=1')).status, 400)
     assert.equal(
       (
         await card('?format=landscape&theme=signature', {
@@ -432,6 +467,14 @@ test(
       form: officialForm,
     })
     for (const theme of ['signature', 'editorial', 'classic']) {
+      const jpeg = await card('?social=1&theme=' + theme)
+      assert.equal(jpeg.status, 200)
+      const compressed = Buffer.from(await jpeg.arrayBuffer())
+      assert.ok(compressed.byteLength <= 500_000)
+      assert.deepEqual(
+        await decodedLinks(compressed, 2),
+        [ratesUrl, officialUrl].sort(),
+      )
       for (const [format, width, height] of [
         ['landscape', 1200, 630],
         ['square', 1080, 1080],
@@ -470,7 +513,7 @@ test(
       (await fetch(origin + '/api/media/' + officialUpload.id)).status,
       404,
     )
-    for (const suffix of ['', '/download']) {
+    for (const suffix of ['', '?social=1', '/download']) {
       const denied = await card(suffix, { 'if-none-match': etag })
       assert.equal(denied.status, 404)
       assert.match(denied.headers.get('cache-control'), /no-store/)
