@@ -17,7 +17,7 @@ const destinations = [
   { path: '/', label: 'Explore', icon: Compass },
   { path: '/saved', label: 'Saved', icon: Bookmark },
   { path: '/visits', label: 'Visits', icon: CalendarDays },
-  { path: '/dashboard', label: 'Broker', icon: UserRound },
+  { path: '/login', label: 'Admin', icon: UserRound },
 ]
 
 export function BrandHeader({
@@ -69,7 +69,7 @@ function Navigation({
 }) {
   const current = usePathname()
   const links = preview
-    ? destinations.filter(({ path }) => path === '/' || path === '/saved')
+    ? destinations.filter(({ path }) => path !== '/visits')
     : destinations
   return (
     <nav className={className} aria-label="Main navigation">

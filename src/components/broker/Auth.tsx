@@ -7,7 +7,13 @@ import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound } from 'lucide-react'
 import { Feedback, request, message } from './client'
 import './broker.css'
 
-export default function Auth({ reset = false }: { reset?: boolean }) {
+export default function Auth({
+  reset = false,
+  preview = false,
+}: {
+  reset?: boolean
+  preview?: boolean
+}) {
   const router = useRouter()
   const [email, setEmail] = useState(''),
     [password, setPassword] = useState('')
@@ -23,6 +29,7 @@ export default function Auth({ reset = false }: { reset?: boolean }) {
     refreshToken: string
   } | null>(null)
   useEffect(() => {
+    if (preview) return
     if (reset) {
       function readRecoveryLink() {
         const hash = new URLSearchParams(location.hash.slice(1))
@@ -54,7 +61,7 @@ export default function Auth({ reset = false }: { reset?: boolean }) {
     return () => {
       live = false
     }
-  }, [reset, router])
+  }, [preview, reset, router])
   async function submit(e?: FormEvent, local = false) {
     e?.preventDefault()
     if (busy) return
@@ -88,7 +95,7 @@ export default function Auth({ reset = false }: { reset?: boolean }) {
     ? recovery
       ? 'Choose a password'
       : 'Reset password'
-    : 'Broker sign in'
+    : 'Admin sign in'
   return (
     <main className="bk-root bk-auth">
       <header className="bk-header">
@@ -111,76 +118,80 @@ export default function Auth({ reset = false }: { reset?: boolean }) {
         </Link>
         <h1>{title}</h1>
         <p>
-          {reset
-            ? recovery
-              ? 'Set a new password to access your workspace.'
-              : 'Enter your account email to request a reset link.'
-            : 'Manage your property cards and buyer enquiries.'}
+          {preview
+            ? 'This site is showing sample listings. Admin sign-in becomes available when the agency connects its Supabase project.'
+            : reset
+              ? recovery
+                ? 'Set a new password to access your workspace.'
+                : 'Enter your account email to request a reset link.'
+              : 'Manage your property cards and buyer enquiries.'}
         </p>
-        <form className="bk-form" onSubmit={submit}>
-          {!recovery && (
-            <label>
-              Email address
-              <input
-                type="email"
-                name="email"
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </label>
-          )}
-          {(!reset || recovery) && (
-            <label>
-              {recovery ? 'New password' : 'Password'}
-              <span className="bk-password">
+        {!preview && (
+          <form className="bk-form" onSubmit={submit}>
+            {!recovery && (
+              <label>
+                Email address
                 <input
-                  type={visible ? 'text' : 'password'}
-                  autoComplete={recovery ? 'new-password' : 'current-password'}
-                  minLength={recovery ? 10 : 1}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  type="email"
+                  name="email"
+                  autoComplete="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
                 />
-                <button
-                  type="button"
-                  aria-label={visible ? 'Hide password' : 'Show password'}
-                  onClick={() => setVisible(!visible)}
-                >
-                  {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </span>
-            </label>
-          )}
-          {!reset && (
-            <Link className="bk-text-link" href="/forgot-password">
-              Forgot password?
-            </Link>
-          )}
-          <Feedback error={error} notice={notice} />
-          <button className="bk-primary" disabled={busy}>
-            {busy
-              ? 'Please wait…'
-              : reset
-                ? recovery
-                  ? 'Save password'
-                  : 'Request reset link'
-                : 'Sign in'}
-            <ArrowRight size={17} />
-          </button>
-          {!reset && demo && (
-            <button
-              className="bk-secondary"
-              type="button"
-              disabled={busy}
-              onClick={() => submit(undefined, true)}
-            >
-              <KeyRound size={16} />
-              Open local demo workspace
+              </label>
+            )}
+            {(!reset || recovery) && (
+              <label>
+                {recovery ? 'New password' : 'Password'}
+                <span className="bk-password">
+                  <input
+                    type={visible ? 'text' : 'password'}
+                    autoComplete={recovery ? 'new-password' : 'current-password'}
+                    minLength={recovery ? 10 : 1}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                  <button
+                    type="button"
+                    aria-label={visible ? 'Hide password' : 'Show password'}
+                    onClick={() => setVisible(!visible)}
+                  >
+                    {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </span>
+              </label>
+            )}
+            {!reset && (
+              <Link className="bk-text-link" href="/forgot-password">
+                Forgot password?
+              </Link>
+            )}
+            <Feedback error={error} notice={notice} />
+            <button className="bk-primary" disabled={busy}>
+              {busy
+                ? 'Please wait…'
+                : reset
+                  ? recovery
+                    ? 'Save password'
+                    : 'Request reset link'
+                  : 'Sign in'}
+              <ArrowRight size={17} />
             </button>
-          )}
-        </form>
+            {!reset && demo && (
+              <button
+                className="bk-secondary"
+                type="button"
+                disabled={busy}
+                onClick={() => submit(undefined, true)}
+              >
+                <KeyRound size={16} />
+                Open local demo workspace
+              </button>
+            )}
+          </form>
+        )}
       </div>
     </main>
   )

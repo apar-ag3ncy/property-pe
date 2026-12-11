@@ -18,7 +18,7 @@ PROPERTY_PE_DEMO=1
 NEXT_PUBLIC_SITE_URL=http://127.0.0.1:4173
 ```
 
-Choose **Broker** on the bottom bar, then use the local demo sign-in on the login screen. Local development generates a random password on first run. The private `.property-pe/demo-login` file contains the local account details. A production-mode local preview requires those credentials to be entered manually. Set `PROPERTY_PE_DEMO_PASSWORD` before initializing a fresh demo database to choose a different initial password. `PROPERTY_PE_DATA_DIR` selects its location.
+Choose **Admin** in the navigation or open `/login`. Admin and broker accounts share this sign-in. In local development, choose **Open local demo workspace** to try the dashboard. The public sample site shows the workspace connection status here until Supabase is configured. Local development generates a random password on first run. The private `.property-pe/demo-login` file contains the local account details. A production-mode local preview requires those credentials to be entered manually. Set `PROPERTY_PE_DEMO_PASSWORD` before initializing a fresh demo database to choose a different initial password. `PROPERTY_PE_DATA_DIR` selects its location.
 
 **Explore** displays published listings. **Saved** keeps bookmarks in the buyer's browser. **Visits** shows copies of visit requests submitted from that browser, with no stored customer name or telephone number. The broker's inbox holds the actual requests and their current statuses. The example real estate, prices and photography are illustrative. New uploads supply the actual listing photography for a connected agency.
 
