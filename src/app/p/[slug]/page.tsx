@@ -17,7 +17,6 @@ import { getAgency, getPublishedProperty } from '@/lib/server/data'
 import { isDemo, isPublicPreview } from '@/lib/server/validation'
 import {
   areaLabel,
-  cardPath,
   cardRateLabel,
   dateLabel,
   emiAssumptionsLabel,
@@ -26,6 +25,7 @@ import {
   priceLabel,
   readable,
   rupees,
+  shareImagePath,
   summary,
 } from '@/lib/presentation'
 import { siteOrigin } from '@/lib/site'
@@ -46,7 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!p) return { title: 'Property unavailable', robots: { index: false } }
   const site = siteOrigin(),
     url = site + '/p/' + encodeURIComponent(p.slug)
-  const socialImage = site + cardPath(p) + '&social=1'
+  const socialImage = site + shareImagePath(p)
   const title = p.title + ' · ' + locationLabel(p),
     description = [
       isPublicPreview() ? 'Sample listing' : '',

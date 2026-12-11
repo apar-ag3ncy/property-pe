@@ -27,7 +27,7 @@ Choose **Broker** on the bottom bar, then use the local demo sign-in on the logi
 1. Open **Listings**, add a property and enter its name, locality and specifications. Projects and developers can be reused across listings. Empty project-level fields inherit the associated project details.
 2. Upload a cover photo. Add other photographs, plans, a brochure, or a broker-supplied registration QR image if applicable. Marketing files attached to a published property are accessible to buyers. Use a private document system for confidential records.
 3. Choose a card layout, preview the colour photograph and publish. Changing the title or price preserves the listing's URL. Unpublishing removes anonymous access to the listing, its dynamic card and uploaded marketing media.
-4. Choose **Explore Rates** to open the listing's pricing section. Copy its link, share it through WhatsApp, or download the marketing image. The download includes a QR code for the same pricing section. Shared links use a compressed landscape JPEG for their preview. Card downloads use full-resolution PNGs.
+4. Open the share sheet and choose **Share image**, then select WhatsApp to send the listing as one JPEG photo. Its QR code opens the listing's rates. On browsers without file sharing, save the image to attach it manually. The WhatsApp link option shares the listing URL with a tappable image preview.
 5. Review enquiries and visit requests in **Inbox**. Set the broker phone, WhatsApp number and other agency contact information under **More → Settings** to enable direct contact actions.
 
 ## Rates and views

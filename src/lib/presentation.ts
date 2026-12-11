@@ -158,3 +158,7 @@ export function cardPath(
     new URLSearchParams({ format, theme, v: p.cardVersion }).toString()
   )
 }
+
+export function shareImagePath(p: Pick<Property, 'slug' | 'cardTheme' | 'cardVersion'>) {
+  return cardPath(p) + '&social=1'
+}

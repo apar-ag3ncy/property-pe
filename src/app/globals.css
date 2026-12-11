@@ -828,8 +828,7 @@ a svg {
 }
 .form-actions,
 .inline-request,
-.contact-bar,
-.share-actions {
+.contact-bar {
   display: flex;
   gap: 8px;
 }
@@ -1154,13 +1153,36 @@ a svg {
   border-radius: 10px;
   border: 1px solid #ddd;
 }
-.share-actions {
+.image-share-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.pp-sheet .image-share-actions {
   margin-top: 14px;
 }
-.share-actions .primary {
-  grid-column: 1/-1;
+.image-share-actions .primary {
+  color: #fff;
+}
+.image-share-actions :is(.primary, .secondary) {
+  font-size: 15px;
+  font-weight: 700;
+}
+.image-share-tools {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+.image-share-hint {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.image-share-retry {
+  justify-self: start;
+  min-height: 40px;
+  font-weight: 700;
+  text-decoration: underline;
 }
 .fallback-url {
   margin-top: 12px;

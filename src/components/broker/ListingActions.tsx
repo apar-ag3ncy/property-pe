@@ -2,28 +2,11 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import {
-  Archive,
-  Copy,
-  Download,
-  Eye,
-  Link2,
-  MessageCircle,
-  Pencil,
-  Share2,
-  Undo2,
-} from 'lucide-react'
+import { Archive, Eye, Link2, Pencil, Share2, Undo2 } from 'lucide-react'
 import type { Property, Theme } from '@/lib/server/types'
-import { cardRateLabel, propertyRatesPath } from '@/lib/presentation'
-import {
-  Feedback,
-  Sheet,
-  label,
-  message,
-  money,
-  request,
-  themes,
-} from './client'
+import { propertyRatesPath, shareImagePath } from '@/lib/presentation'
+import { ImageShareActions } from '@/components/ui/image-share-actions'
+import { Feedback, Sheet, message, money, request, themes } from './client'
 
 export function listingPrice(p: Property) {
   return p.priceDisplayType === 'on-request'
@@ -57,9 +40,7 @@ export function ListingActions({
       start,
     )
   const [busy, setBusy] = useState(false),
-    [notice, setNotice] = useState(''),
-    [error, setError] = useState(''),
-    [manual, setManual] = useState('')
+    [error, setError] = useState('')
   const live = p.publicationStatus === 'published'
   const publicPath = '/p/' + encodeURIComponent(p.slug)
   async function update(
@@ -71,7 +52,6 @@ export function ListingActions({
     if (busy) return
     setBusy(true)
     setError('')
-    setNotice('')
     try {
       const next = await request<Property>(path, method, body)
       if (next?.id) setP(next)
@@ -84,40 +64,7 @@ export function ListingActions({
     }
   }
   const ratesPath = propertyRatesPath(p.slug)
-  const publicUrl = () => new URL(ratesPath, window.location.origin).href
-  async function copy() {
-    setError('')
-    setNotice('')
-    try {
-      if (!navigator.clipboard) throw Error()
-      await navigator.clipboard.writeText(publicUrl())
-      setNotice('Property link copied.')
-    } catch {
-      setManual(publicUrl())
-    }
-  }
-  function share() {
-    const lines = [
-      p.title,
-      [p.locality, p.city].filter(Boolean).join(', '),
-      [
-        p.configuration,
-        p.carpetArea && p.carpetArea.toLocaleString('en-IN') + ' sq ft',
-      ]
-        .filter(Boolean)
-        .join(' · '),
-      cardRateLabel(p),
-      label(p.constructionStatus),
-      'Explore Rates',
-      publicUrl(),
-    ]
-    window.open(
-      'https://wa.me/?text=' +
-        encodeURIComponent(lines.filter(Boolean).join('\n')),
-      '_blank',
-      'noopener,noreferrer',
-    )
-  }
+  const imageUrl = shareImagePath(p)
   return (
     <Sheet
       title={
@@ -139,7 +86,7 @@ export function ListingActions({
             height={630}
             className="bk-card-image"
             alt={'Digital property card for ' + p.title}
-            src={cardUrl(p)}
+            src={imageUrl}
           />
           <label className="bk-field">
             Card style
@@ -163,38 +110,19 @@ export function ListingActions({
               ))}
             </select>
           </label>
-          <button className="bk-primary" onClick={share} disabled={busy}>
-            <MessageCircle size={17} />
-            Share on WhatsApp
-          </button>
-          <div className="bk-two-actions">
-            <button className="bk-secondary" onClick={copy}>
-              <Copy size={15} />
-              Copy link
-            </button>
-            <a
-              className="bk-secondary"
-              download
-              href={cardUrl(p, 'portrait', true)}
-            >
-              <Download size={15} />
-              Download card
-            </a>
-          </div>
+          {busy ? (
+            <p role="status">Updating card…</p>
+          ) : (
+            <ImageShareActions
+              key={imageUrl}
+              imageUrl={imageUrl}
+              ratesUrl={new URL(ratesPath, window.location.origin).href}
+              slug={p.slug}
+            />
+          )}
           <Link className="bk-text-link" href={ratesPath}>
             Explore Rates <Link2 size={14} />
           </Link>
-          {manual && (
-            <label className="bk-field">
-              Copy this property link
-              <input
-                readOnly
-                value={manual}
-                autoFocus
-                onFocus={(e) => e.target.select()}
-              />
-            </label>
-          )}
         </div>
       ) : view === 'archive' || view === 'unpublish' ? (
         <div className="bk-share">
@@ -257,7 +185,7 @@ export function ListingActions({
           )}
         </div>
       )}
-      <Feedback error={error} notice={notice} />
+      <Feedback error={error} />
     </Sheet>
   )
 }
