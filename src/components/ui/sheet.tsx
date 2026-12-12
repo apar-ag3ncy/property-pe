@@ -20,7 +20,10 @@ export function Sheet({
     descriptionId = useId()
   const drag = useRef<{ y: number; sheet: HTMLElement } | null>(null)
   function release() {
-    drag.current?.sheet.style.removeProperty('translate')
+    if (!drag.current) return
+    const { sheet } = drag.current
+    delete sheet.dataset.dragging
+    sheet.style.removeProperty('translate')
     drag.current = null
   }
   return (
@@ -49,6 +52,7 @@ export function Sheet({
               const sheet = event.currentTarget.parentElement
               if (!sheet) return
               event.currentTarget.setPointerCapture(event.pointerId)
+              sheet.dataset.dragging = ''
               drag.current = { y: event.clientY, sheet }
             }}
             onPointerMove={(event) => {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { Fragment, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { ActionArrow } from '@/components/ui/action-arrow'
 import {
   ArrowUpRight,
@@ -167,16 +167,18 @@ function MapCard({
         rel="noopener noreferrer"
       >
         <MapPin size={20} aria-hidden />
-        <span className="area-map-summary" aria-live="polite">
-          <strong>{area}</strong>
-          <span>
-            {distance && distance + ' · '}
-            {selected
-              ? selected.approximate
-                ? 'Area centre'
-                : 'Property location'
-              : 'Area search'}
-          </span>
+        <span className="area-map-summary" aria-live="polite" aria-atomic="true">
+          <Fragment key={destination}>
+            <strong>{area}</strong>
+            <span>
+              {distance && distance + ' · '}
+              {selected
+                ? selected.approximate
+                  ? 'Area centre'
+                  : 'Property location'
+                : 'Area search'}
+            </span>
+          </Fragment>
         </span>
         <span className="area-map-link">
           Open Maps <ArrowUpRight size={16} />
@@ -197,14 +199,16 @@ function MapCard({
             alt=""
           />
         )}
-        <span className="area-map-summary" aria-live="polite">
-          <strong>{home.title}</strong>
-          <span>
-            {distance && distance + ' · '}
-            {home.locality || home.city}
-            {selected?.approximate && ' · Area centre'}
-          </span>
-          <span>{cardRateLabel(home)}</span>
+        <span className="area-map-summary" aria-live="polite" aria-atomic="true">
+          <Fragment key={home.id}>
+            <strong>{home.title}</strong>
+            <span>
+              {distance && distance + ' · '}
+              {home.locality || home.city}
+              {selected?.approximate && ' · Area centre'}
+            </span>
+            <span>{cardRateLabel(home)}</span>
+          </Fragment>
         </span>
         <span className="area-map-link">
           Explore Rates <ActionArrow diagonal />

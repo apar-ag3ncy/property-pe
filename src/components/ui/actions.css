@@ -113,6 +113,74 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* Clip just the ripple. The extended tap area, badge and focus ring stay intact. */
+  :where([data-press]) {
+    position: relative;
+  }
+  [data-press='before']::before,
+  [data-press='after']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: currentColor;
+    opacity: 0;
+    animation: press-wave 410ms cubic-bezier(.2, .7, .3, 1);
+  }
+  @keyframes press-wave {
+    from {
+      opacity: .19;
+      clip-path: circle(3px at var(--press-x) var(--press-y));
+    }
+    30% { opacity: .11; }
+    to {
+      opacity: 0;
+      clip-path: circle(130% at var(--press-x) var(--press-y));
+    }
+  }
+
+  /* Motion on the artwork composes with the GSAP tap response. */
+  :is(.save-button, .agent-login, .property-header > a.icon-button, .location-pill,
+      .quick-share, .sheet-head .icon-button, .clear-search, .saved-notice button,
+      .search-field, .applied-filters button) > svg,
+  :is(.bottom-tabs, .header-tabs) a > span {
+    transition: translate 220ms ease-out, rotate 280ms cubic-bezier(.24,.8,.3,1);
+  }
+  .location-pill[aria-expanded='true'] svg:last-child {
+    rotate: 180deg;
+  }
+  .save-button[aria-pressed='false'] svg {
+    translate: 0 calc(-2px * var(--action-active, 0));
+  }
+  .agent-login svg {
+    translate: calc(2px * var(--action-active, 0)) calc(-2px * var(--action-active, 0));
+  }
+  .property-header > a.icon-button svg {
+    translate: calc(-3px * var(--action-active, 0)) 0;
+  }
+  :is(.bottom-tabs, .header-tabs) a > span {
+    translate: 0 calc(-2px * var(--action-active, 0));
+  }
+  .search-field:focus-within > svg:first-child {
+    rotate: -16deg;
+  }
+  :is(.sheet-head .icon-button, .clear-search, .applied-filters button) > svg {
+    rotate: calc(90deg * var(--action-active, 0));
+  }
+  .quick-share > svg {
+    rotate: calc(-12deg * var(--action-active, 0));
+  }
+  .saved-notice button .lucide-undo-2 {
+    rotate: calc(-30deg * var(--action-active, 0));
+  }
+  :is(.saved-notice, .image-share-tools) .lucide-check path {
+    stroke-dasharray: 26;
+    animation: action-check 320ms ease-out;
+  }
+  @keyframes action-check {
+    from { stroke-dashoffset: 26; }
+  }
   :is(.card-rates-link, .primary, .bk-primary, .area-map-rates .area-map-link)::before {
     transform: scaleX(var(--action-active, 0));
     transform-origin: right;

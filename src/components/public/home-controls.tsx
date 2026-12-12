@@ -183,7 +183,9 @@ export function FilterForm({
             Reset
           </button>
           <button className="primary" disabled={!count}>
-            <span aria-live="polite">Show {propertyCount(count)}</span>
+            <span aria-live="polite">
+              <span key={count}>Show {propertyCount(count)}</span>
+            </span>
             <ActionArrow />
           </button>
         </div>

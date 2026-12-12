@@ -89,7 +89,7 @@ function Navigation({
           <span>
             <Icon size={21} strokeWidth={current === path ? 2.3 : 1.65} />
             {path === '/saved' && saved.length > 0 && (
-              <b className="saved-badge" aria-hidden>
+              <b key={saved.length} className="saved-badge" aria-hidden>
                 {saved.length > 99 ? '99+' : saved.length}
               </b>
             )}
@@ -140,7 +140,7 @@ function SaveNotice() {
           'Storage unavailable on this device.'
         ) : (
           <>
-            {change.saved ? <Check size={18} /> : <Bookmark size={16} />}
+            {change.saved ? <Check key={change.id} size={18} /> : <Bookmark size={16} />}
             <span>
               {change.saved ? 'Saved ' : 'Removed '}
               {change.title}

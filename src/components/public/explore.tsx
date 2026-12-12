@@ -216,7 +216,11 @@ function Discovery({
       <div className="results-toolbar">
         <div className="result-position">
           <h2 aria-live="polite" aria-atomic="true">
-            {items.length > 1 ? active + 1 + ' of ' : ''}
+            {items.length > 1 && (
+              <>
+                <span key={active}>{active + 1}</span> of{' '}
+              </>
+            )}
             {items.length} {noun}
           </h2>
           {items.length > 1 && (

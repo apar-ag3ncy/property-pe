@@ -1389,7 +1389,10 @@ a svg {
     animation: shade-in 0.15s ease-out;
   }
   .pp-sheet[data-state='open'] {
-    animation: sheet-in 0.16s cubic-bezier(0.2, 0.75, 0.3, 1);
+    animation: sheet-in 250ms cubic-bezier(.2, .85, .25, 1);
+  }
+  .pp-sheet:not([data-dragging]) {
+    transition: translate 240ms cubic-bezier(.22, .88, .3, 1);
   }
   :is(
     .type-tabs button,
@@ -1487,8 +1490,8 @@ a svg {
 }
 @keyframes sheet-in {
   from {
-    transform: translate(-50%, 8px);
-    opacity: 0.82;
+    transform: translate(-50%, 22px);
+    opacity: 0.72;
   }
   to {
     transform: translate(-50%, 0);

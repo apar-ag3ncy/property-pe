@@ -19,6 +19,36 @@
 .feature-image .feature-title {
   bottom: 12px;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .result-position h2 > span,
+  .filter-footer [aria-live] > span {
+    display: inline-block;
+    animation: position-step 240ms ease-out;
+  }
+  .filter-button > i,
+  .clear-search,
+  .browse-body .applied-filters button {
+    animation: filter-appear 220ms cubic-bezier(.2, .85, .25, 1);
+  }
+  /* Discovery remounts on a new result set. Keep it still while typing. */
+  .home-browse:not(:has(.clear-search)) .featured-section {
+    animation: view-arrive 300ms cubic-bezier(.2, .8, .25, 1);
+  }
+  @media (max-width: 767px) {
+    .discover-layout[data-map='true'] .area-map {
+      animation: view-arrive 260ms cubic-bezier(.2, .8, .25, 1);
+    }
+  }
+  @keyframes position-step {
+    from { opacity: .5; transform: translateY(4px); }
+  }
+  @keyframes filter-appear {
+    from { opacity: .55; scale: .92; }
+  }
+  @keyframes view-arrive {
+    from { opacity: .76; translate: 0 7px; }
+  }
+}
 .home-facts,
 .home-facts > span {
   display: flex;

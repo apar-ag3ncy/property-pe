@@ -303,7 +303,23 @@
   display: grid;
   gap: 14px;
 }
+@media (max-height: 650px) {
+  .pp-sheet:has(.emi-calculator) {
+    max-height: calc(100dvh - max(14px, env(safe-area-inset-top)));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .pp-sheet:has(.emi-calculator) .sheet-head {
+    margin-bottom: 10px;
+  }
+  .emi-calculator {
+    gap: 8px;
+  }
+  .emi-calculator .emi-total {
+    padding: 12px 14px;
+  }
+}
 .emi-total {
+  --loan-tone: #858585;
   background: var(--ink);
   border-radius: 18px;
   color: white;
@@ -313,6 +329,45 @@
 .emi-total b {
   font-size: 32px;
   margin-block: 3px;
+}
+.emi-meter {
+  height: 6px;
+  margin-block: 12px 8px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--loan-tone);
+}
+.emi-meter span {
+  display: block;
+  height: 100%;
+  transform-origin: left;
+  background: white;
+}
+.emi-total .emi-split {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 10px;
+  font-variant-numeric: tabular-nums;
+}
+.emi-total .emi-split span::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: 1px;
+  background: white;
+}
+.emi-total .emi-split span:last-child::before {
+  background: var(--loan-tone);
+}
+@media (forced-colors: active) {
+  .emi-meter,
+  .emi-total .emi-split span::before {
+    display: none;
+  }
 }
 .emi-calculator label {
   display: grid;
@@ -470,6 +525,22 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .emi-meter span {
+    transition: transform 140ms cubic-bezier(.2, .8, .25, 1);
+  }
+  .emi-calculator:has(input:active) .emi-meter span {
+    transition: none;
+  }
+  .gallery-expand svg {
+    scale: calc(1 + .22 * var(--action-active, 0));
+    transition: scale 230ms cubic-bezier(.2, .8, .25, 1);
+  }
+  .detail-thumbnails img {
+    transition: scale 260ms cubic-bezier(.2, .8, .25, 1);
+  }
+  .detail-thumbnails button[aria-pressed='false'] img {
+    scale: calc(1.04 - .04 * var(--action-active, 0));
+  }
   .detail-group summary svg,
   .detail-thumbnails button,
   .date-shortcuts button,

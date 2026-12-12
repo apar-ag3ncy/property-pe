@@ -85,8 +85,9 @@
   background: white;
   padding: 3px;
   box-shadow: 0 3px 12px #0004;
+  transform-origin: bottom center;
   transition:
-    transform 0.2s,
+    transform 300ms cubic-bezier(0.22, 0.9, 0.28, 1.14),
     background-color 0.15s;
 }
 .area-map-photo::before {
@@ -110,7 +111,6 @@
 .area-map-marker[aria-pressed='true'] .area-map-photo {
   color: white;
   background: #101010;
-  transform-origin: bottom center;
   transform: scale(1.18);
   box-shadow:
     0 6px 15px #0004,
@@ -364,6 +364,47 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* Leaflet owns the marker's position. Keep selection feedback on its photo. */
+  .area-map-marker[aria-pressed='true'] .area-map-photo::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    border: 1px solid #111;
+    opacity: 0;
+    animation: map-pin-ring 440ms ease-out;
+  }
+  .area-map-summary > * {
+    animation: map-detail-in 250ms cubic-bezier(0.22, 0.8, 0.26, 1) backwards;
+  }
+  .area-map-summary > span {
+    animation-delay: 35ms;
+  }
+  .area-map-expand svg,
+  .area-map-controls button:enabled svg {
+    scale: calc(1 + 0.13 * var(--action-active, 0));
+    transition: scale 210ms cubic-bezier(0.22, 0.8, 0.26, 1);
+  }
+  .area-map-directions .area-map-link svg {
+    translate: calc(2px * var(--action-active, 0)) calc(-2px * var(--action-active, 0));
+    transition: translate 210ms ease-out;
+  }
+  @keyframes map-pin-ring {
+    from {
+      opacity: 0.44;
+    }
+    to {
+      transform: scale(1.52);
+      opacity: 0;
+    }
+  }
+  @keyframes map-detail-in {
+    from {
+      transform: translateY(4px);
+      opacity: 0.66;
+    }
+  }
   .area-map-loading svg,
   .area-map-controls button[aria-label='Use my location']:disabled svg {
     animation: map-spin 0.8s linear infinite;

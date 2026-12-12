@@ -226,11 +226,8 @@ export function EmiIllustration({ property }: { property: HomeSummary }) {
   const estimate = emiEstimate(property, terms)
   if (!estimate) return null
   const monthly = '₹' + estimate.monthly.toLocaleString('en-IN')
-  const split = (
-    <span className="emi-split">
-      {rupees(estimate.downPayment)} upfront · {rupees(estimate.loan)} loan
-    </span>
-  )
+  const upfront = rupees(estimate.downPayment) + ' upfront'
+  const loan = rupees(estimate.loan) + ' loan'
   return (
     <div className="emi-illustration">
       <div className="emi-heading">
@@ -246,13 +243,22 @@ export function EmiIllustration({ property }: { property: HomeSummary }) {
         </button>
       </div>
       <p>{loanTermsLabel(terms)}</p>
-      {split}
+      <span className="emi-split">
+        {upfront} · {loan}
+      </span>
       <Sheet open={open} onOpenChange={setOpen} title="Adjust EMI">
         <div className="emi-calculator">
           <div className="emi-total" aria-live="polite" aria-atomic="true">
             <span>Estimated monthly payment</span>
             <b>{monthly}</b>
-            {split}
+            <div className="emi-meter" aria-hidden="true">
+              <span
+                style={{ transform: `scaleX(${terms.downPaymentPercent / 100})` }}
+              />
+            </div>
+            <div className="emi-split">
+              <span>{upfront}</span> <span>{loan}</span>
+            </div>
           </div>
           {loanSliders.map(([key, label, min, max, step, suffix]) => (
             <label key={key}>
