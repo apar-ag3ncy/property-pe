@@ -156,8 +156,7 @@
   }
   .area-map-card .area-map-directions .area-map-link {
     color: var(--ink);
-    background: var(--wash);
-    border-radius: 10px;
+    background: #efefed;
   }
 }
 .area-map-card img {

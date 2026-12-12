@@ -97,11 +97,8 @@
     line-height: 1.1;
   }
   .detail-overview .spec-strip {
-    margin: 19px 0 0;
-    padding: 17px 0;
-  }
-  .detail-overview .spec-strip strong {
-    overflow-wrap: anywhere;
+    margin: 14px 0 0;
+    padding: 17px 14px;
   }
   .detail-story {
     grid-column: 1;
@@ -147,6 +144,7 @@
     width: 100%;
     transform: none;
     box-shadow: none;
+    background: transparent;
     border: 0;
     padding: 0;
     margin: 0;
@@ -203,8 +201,7 @@
     margin-bottom: 20px;
   }
   .detail-overview .spec-strip {
-    margin-top: 25px;
-    padding-block: 21px;
+    padding: 20px;
   }
   .detail-story {
     padding-top: 34px;

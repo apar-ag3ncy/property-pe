@@ -157,7 +157,7 @@ export const shareSizes = {
 export type ShareFormat = keyof typeof shareSizes
 
 // Refresh cached social images whenever the shared card artwork changes.
-export const cardDesignVersion = '3'
+export const cardDesignVersion = '4'
 export function cardPath(
   p: Pick<Property, 'slug' | 'cardTheme' | 'cardVersion'>,
   format = 'landscape',

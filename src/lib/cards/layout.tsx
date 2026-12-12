@@ -4,6 +4,7 @@ import type { Agency, Property, Theme } from '@/lib/server/types'
 import {
   cardRateLabel,
   emiAssumptionsLabel,
+  locationLabel,
   shareSizes,
   viewCountLabel,
 } from '@/lib/presentation'
@@ -232,10 +233,7 @@ export function CardLayout({
     p.title || 'Untitled property',
     wide && theme === 'signature' ? 50 : 71,
   )
-  const place = trim(
-    [p.locality, p.city].filter(Boolean).join(', ') || p.state,
-    59,
-  )
+  const place = trim(locationLabel(p) || p.state, 59)
   const specs = [
     p.configuration,
     p.carpetArea
@@ -361,90 +359,152 @@ export function CardLayout({
   }
 
   if (theme === 'editorial') {
-    const border = wide ? 32 : story ? storyInsets.side : 42
-    const imageHeight = wide ? 237 : square ? 440 : story ? 740 : 600
+    const border = wide ? 28 : storyInsets.side
+    const radius = wide ? 26 : 44
+    const compact = wide || square
+    const description = [place, ...specs].filter(Boolean).join('  ·  ')
+    const attribution = [credit, footer].filter(Boolean).join('   /   ')
+    const rateSize = wide ? 36 : rate.length > 27 ? 40 : 50
     return (
       <Column
         style={{
           ...root,
           padding: story ? storyPadding : border,
-          justifyContent: 'space-between',
-          background: '#f6f6f6',
+          gap: wide ? 16 : square ? 24 : 34,
+          background: '#ededeb',
+          wordBreak: 'break-word',
         }}
       >
         <Row style={{ justifyContent: 'space-between' }}>
-          <Logo src={blackLogo} size={wide ? 64 : story ? 101 : 88} />
-          <Column style={{ alignItems: 'flex-end', gap: 4 }}>
-            <span style={{ fontWeight: 700, fontSize: detailSize(22, 27) }}>
-              {label}
-            </span>
-            <span style={{ fontSize: detailSize(17, 23), color: '#555' }}>
+          <Logo src={blackLogo} size={wide ? 62 : square ? 80 : 96} />
+          <Row style={{ gap: wide ? 18 : 26 }}>
+            <span style={{ fontSize: detailSize(18, 25), color: '#565656' }}>
               {reference}
             </span>
-          </Column>
+            <Row
+              style={{
+                borderRadius: 99,
+                background: '#fff',
+                padding: wide ? '9px 18px' : '14px 28px',
+                fontSize: detailSize(22, 30),
+                fontWeight: 700,
+                gap: 14,
+              }}
+            >
+              <span
+                style={{
+                  width: 12,
+                  height: 12,
+                  borderRadius: 12,
+                  background: '#121212',
+                }}
+              />
+              {label}
+            </Row>
+          </Row>
         </Row>
-        <CardTitle
-          text={title}
-          size={titleSize(wide ? 55 : square ? 64 : 78)}
-        />
-        <Photo src={cover} width={width - 2 * border} height={imageHeight} />
+        <Column style={{ gap: wide ? 6 : 12 }}>
+          <CardTitle
+            text={title}
+            size={titleSize(wide ? 52 : square ? 70 : 84)}
+          />
+          {description && (
+            <span
+              style={{
+                color: '#474747',
+                fontSize: wide ? 24 : square ? 32 : 36,
+              }}
+            >
+              {description}
+            </span>
+          )}
+        </Column>
+        {/* Variable-length text gets priority over the photo crop. */}
         <Row
           style={{
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: 26,
+            flex: 1,
+            position: 'relative',
+            overflow: 'hidden',
+            borderRadius: radius,
           }}
         >
-          <Column style={{ gap: 6, maxWidth: '44%' }}>
-            <span style={{ fontSize: wide ? 28 : 37, fontWeight: 700 }}>
-              {place}
-            </span>
-            <Specs values={specs} scale={detailSize(23, 31)} />
-            {credit && (
-              <span style={{ fontSize: detailSize(18, 23), color: '#555' }}>
-                {credit}
-              </span>
-            )}
-          </Column>
-          <Column
-            style={{
-              alignItems: 'flex-end',
-              maxWidth: '54%',
-              textAlign: 'right',
-              gap: 5,
-            }}
-          >
-            <span style={{ fontWeight: 700, fontSize: wide ? 33 : 44 }}>
-              {rate}
-            </span>
-            {assumptions && (
-              <span style={{ fontSize: detailSize(17, 22), color: '#555' }}>
-                {assumptions}
-              </span>
-            )}
-            <span style={{ fontSize: detailSize(20, 26), color: '#444' }}>
-              {desc}
-            </span>
-          </Column>
+          {cover ? (
+            <img
+              src={cover}
+              alt=""
+              style={{
+                position: 'absolute',
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+              }}
+            />
+          ) : (
+            <Photo src={null} width={width - border * 2} height={height} />
+          )}
         </Row>
-        <Row
+        <Column
           style={{
-            justifyContent: 'space-between',
-            borderTop: '1px solid #999',
-            paddingTop: 13,
+            padding: wide ? '16px 24px' : square ? '24px 32px' : '32px 36px',
+            background: '#fff',
+            borderRadius: radius,
+            gap: compact ? 14 : 24,
           }}
         >
-          <span
+          <Row style={{ justifyContent: 'space-between', gap: 16 }}>
+            <Column style={{ flex: 1, gap: 6 }}>
+              <span style={{ fontSize: rateSize, fontWeight: 700 }}>
+                {rate}
+              </span>
+              {assumptions && (
+                <span style={{ fontSize: detailSize(18, 25), color: '#555' }}>
+                  {assumptions}
+                </span>
+              )}
+            </Column>
+            <Row
+              style={{
+                padding: wide ? '16px 24px' : '25px 34px',
+                background: '#121212',
+                borderRadius: 99,
+                color: '#fff',
+                flexShrink: 0,
+              }}
+            >
+              <RatesLabel size={wide ? 25 : 35} />
+            </Row>
+          </Row>
+          <Row
             style={{
-              maxWidth: '70%',
-              fontSize: detailSize(16, 20),
-              color: '#555',
+              justifyContent: 'space-between',
+              borderTop: '2px dashed #ccc',
+              paddingTop: compact ? 12 : 20,
+              color: '#4b4b4b',
+              fontSize: detailSize(20, 28),
             }}
           >
-            {[views, footer].filter(Boolean).join(' · ')}
+            <Row style={{ gap: 12 }}>
+              <svg
+                width={detailSize(22, 32)}
+                height={detailSize(22, 32)}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+              >
+                <path d="M2 12S5.5 5 12 5s10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              {views}
+            </Row>
+            {desc && <span>{desc}</span>}
+          </Row>
+        </Column>
+        {attribution && (
+          <span style={{ fontSize: detailSize(17, 22), color: '#555' }}>
+            {attribution}
           </span>
-          {rates}
-        </Row>
+        )}
       </Column>
     )
   }

@@ -23,6 +23,7 @@ import {
 import { ListingActions, listingPrice } from './ListingActions'
 
 type FilterKey =
+  | 'listingType'
   | 'publicationStatus'
   | 'availabilityStatus'
   | 'propertyType'
@@ -30,6 +31,7 @@ type FilterKey =
   | 'locality'
   | 'constructionStatus'
 const filters: { key: FilterKey; name: string }[] = [
+  { key: 'listingType', name: 'Listing type' },
   { key: 'publicationStatus', name: 'Publication' },
   { key: 'availabilityStatus', name: 'Availability' },
   { key: 'propertyType', name: 'Property type' },
@@ -118,13 +120,23 @@ export function ListingRow({
     </article>
   )
 }
-export default function Listings() {
+export default function Listings({
+  initialFilters,
+}: {
+  initialFilters: Partial<Record<FilterKey, string>>
+}) {
   const { data, error, refresh, setData } =
     useData<Property[]>('/api/properties')
   const [search, setSearch] = useState(''),
     [selected, setSelected] = useState<ListingSelection | null>(null),
     [filterOpen, setFilterOpen] = useState(false)
-  const [active, setActive] = useState<Partial<Record<FilterKey, string>>>({})
+  const [active, setActive] = useState(initialFilters)
+  function updateFilters(next: typeof active) {
+    setActive(next)
+    // Once an agent changes the filters, a refresh should not reapply a
+    // stale drill-down from Overview.
+    if (location.search) history.replaceState(null, '', location.pathname)
+  }
   const filtered = useMemo(
     () =>
       (data || []).filter(
@@ -166,11 +178,25 @@ export default function Listings() {
       </div>
       <div className="bk-section-heading">
         <span>
-          {data
-            ? filtered.length +
-              ' ' +
-              (filtered.length === 1 ? 'listing' : 'listings')
-            : ''}
+          {data && (
+            <>
+              {filtered.length} {filtered.length === 1 ? 'listing' : 'listings'}
+            </>
+          )}
+          {totalFilters > 0 && (
+            <button
+              className="bk-clear-filters"
+              aria-label="Clear listing filters"
+              type="button"
+              onClick={() => updateFilters({})}
+            >
+              {Object.values(active)
+                .filter(Boolean)
+                .map((v) => label(v))
+                .join(' · ')}{' '}
+              ×
+            </button>
+          )}
         </span>
         <Link className="bk-link" href="/dashboard/properties/new">
           <Plus size={15} /> Add property
@@ -200,7 +226,7 @@ export default function Listings() {
             <button
               className="bk-secondary"
               onClick={() => {
-                setActive({})
+                updateFilters({})
                 setSearch('')
               }}
             >
@@ -236,11 +262,17 @@ export default function Listings() {
                 <select
                   value={active[key] || ''}
                   onChange={(e) =>
-                    setActive({ ...active, [key]: e.target.value })
+                    updateFilters({ ...active, [key]: e.target.value })
                   }
                 >
                   <option value="">All</option>
-                  {[...new Set((data || []).map((p) => p[key]).filter(Boolean))]
+                  {[
+                    ...new Set(
+                      [active[key], ...(data || []).map((p) => p[key])].filter(
+                        Boolean,
+                      ),
+                    ),
+                  ]
                     .sort()
                     .map((val) => (
                       <option key={val} value={val}>
@@ -253,7 +285,7 @@ export default function Listings() {
             <button className="bk-primary" onClick={() => setFilterOpen(false)}>
               Show {filtered.length} listings
             </button>
-            <button className="bk-text-link" onClick={() => setActive({})}>
+            <button className="bk-text-link" onClick={() => updateFilters({})}>
               Clear filters
             </button>
           </div>

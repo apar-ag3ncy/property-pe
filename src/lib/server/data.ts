@@ -15,6 +15,7 @@ import {
   type Row,
 } from './store'
 import { getSession } from './auth'
+import { summarisePortfolio } from './overview'
 import { AppError, isDemo, isPublicPreview, mediaKind, now } from './validation'
 import type {
   Agency,
@@ -691,28 +692,21 @@ export async function overview(s: Session) {
     list('site_visits', { agencyId: s.agencyId }),
     list('property_events', { agencyId: s.agencyId }),
   ])
-  const active = records.filter((r) => r.publicationStatus !== 'archived')
-  const totals = new Map<string, number>([
-    ['enquiry', leads.length],
-    ['site-visit', visits.length],
-  ])
-  events.forEach((e) => {
-    const k = text(e.eventType)
-    totals.set(k, (totals.get(k) || 0) + 1)
-  })
-  return {
-    total: active.length,
-    published: active.filter((p) => p.publicationStatus === 'published').length,
-    available: active.filter((p) => p.availabilityStatus === 'available')
-      .length,
-    sold: active.filter((p) => p.availabilityStatus === 'sold').length,
-    enquiries: leads.length,
-    visits: visits.length,
-    recent: await hydrateMany(
-      active
-        .sort((a, b) => text(b.updatedAt).localeCompare(text(a.updatedAt)))
-        .slice(0, 5),
+  // A single hydration covers the latest four of each type and the combined
+  // view. Switching tabs requires no additional database or browser requests.
+  const active = records
+    .filter((r) => r.publicationStatus !== 'archived')
+    .sort((a, b) => text(b.updatedAt).localeCompare(text(a.updatedAt)))
+  const latest = new Set(
+    ['sale', 'rent'].flatMap((type) =>
+      active.filter((row) => row.listingType === type).slice(0, 4),
     ),
-    events: [...totals].map(([type, count]) => ({ type, count })),
+  )
+  const summary = (type?: Property['listingType']) =>
+    summarisePortfolio(records, leads, visits, events, type)
+  return {
+    ...summary(),
+    byType: { sale: summary('sale'), rent: summary('rent') },
+    recent: await hydrateMany(active.filter((row) => latest.has(row))),
   }
 }

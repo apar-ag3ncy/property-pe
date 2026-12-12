@@ -216,7 +216,8 @@ test(
     await png(privatePreview, 1200, 630)
     assert.equal((await card()).status, 404)
 
-    // Seed one other agency's private row only inside this temporary test database.
+    // Make typography deterministic across image scans. Randomly generated
+    // references can form false finder patterns on the solid test cover.
     const db = new DatabaseSync(path.join(directory, 'workspace.sqlite'))
     const foreignSlug = 'studio-five-other-agency'
     try {
@@ -224,6 +225,11 @@ test(
         db.prepare('SELECT record FROM properties WHERE id=?').get(property.id)
           .record,
       )
+      row.referenceNumber = 'PP-1001'
+      db.prepare('UPDATE properties SET record=? WHERE id=?').run(
+        JSON.stringify(row), property.id,
+      )
+      // Seed one other agency's private row in this temporary test database.
       const other = {
         ...row,
         id: crypto.randomUUID(),

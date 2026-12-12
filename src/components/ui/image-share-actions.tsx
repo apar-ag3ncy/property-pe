@@ -65,7 +65,8 @@ export function CardSharePanel({
   const ratesUrl = origin ? new URL(path, origin).href : path
 
   return (
-    <div className="card-share-panel">
+    <div className="card-share-panel" data-format={format}>
+      <h3 className="share-property-name">{property.title}</h3>
       <div className="share-sizes" role="group" aria-label="Card size">
         {choices.map((choice) => {
           const { width, height } = shareSizes[choice.format]

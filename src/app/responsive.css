@@ -25,11 +25,10 @@
   }
 
   .app-header {
-    min-height: 78px;
+    min-height: 86px;
     justify-content: flex-start;
-    gap: 24px;
-    border-bottom: 1px solid var(--edge);
-    padding: 10px
+    gap: clamp(14px, 2vw, 26px);
+    padding: 14px
       max(
         var(--desktop-gutter),
         calc((100% - var(--desktop-max)) / 2 + var(--desktop-gutter))
@@ -47,7 +46,9 @@
   .header-tabs {
     display: flex;
     align-items: center;
-    gap: 4px;
+    padding: 4px;
+    border-radius: 99px;
+    background: var(--wash);
     margin-right: auto;
   }
 
@@ -56,7 +57,7 @@
     align-items: center;
     gap: 7px;
     min-height: 40px;
-    padding-inline: 15px;
+    padding-inline: clamp(10px, 1.3vw, 19px);
     border-radius: 22px;
     color: var(--muted);
     font-size: 16px;
@@ -73,8 +74,9 @@
   }
 
   .header-tabs a[aria-current='page'] {
-    background: #191919;
-    color: white;
+    background: white;
+    color: var(--ink);
+    box-shadow: 0 2px 6px #0001;
   }
 
   .bottom-tabs {
@@ -92,7 +94,7 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
     gap: 18px;
-    padding-block: 34px 28px;
+    padding-block: 20px 22px;
   }
 
   .browse-heading {
@@ -105,7 +107,7 @@
 
   .browse-heading h1,
   .browse-body.empty-list h1 {
-    font-size: clamp(46px, 4.8vw, 68px);
+    font-size: clamp(44px, 4.1vw, 58px);
     line-height: 1.02;
   }
 
@@ -117,7 +119,7 @@
     display: flex;
     align-items: center;
     gap: 7px;
-    padding-inline: 13px;
+    padding-inline: 19px;
     font-weight: 700;
   }
 
@@ -127,6 +129,7 @@
 
   .type-tabs {
     margin: 0;
+    width: clamp(270px, 27vw, 324px);
   }
 
   .section-line h2 {
@@ -143,7 +146,7 @@
     --area-map-height: 100%;
   }
   .discover-layout .area-map {
-    border-radius: 20px;
+    border-radius: 22px;
   }
   .feature-image {
     aspect-ratio: 1.65;
@@ -225,8 +228,7 @@
     gap: 0;
     padding: 0;
     min-width: 0;
-    border: 1px solid var(--edge);
-    border-radius: 14px;
+    margin-top: 0;
   }
 
   .compact-overview {
@@ -238,7 +240,7 @@
     width: 100%;
     height: auto;
     aspect-ratio: 1.85;
-    border-radius: 13px 13px 0 0;
+    border-radius: 20px 20px 0 0;
   }
 
   .compact-text {
@@ -255,7 +257,6 @@
     align-items: stretch;
     gap: 12px;
     margin: auto 15px 0;
-    border-top: 1px solid var(--edge);
     padding: 12px 0 15px;
   }
 
@@ -273,6 +274,7 @@
     right: 12px;
     width: 36px;
     height: 36px;
+    background: white;
   }
 
   .browse-body .empty-list,
@@ -280,8 +282,8 @@
     align-items: center;
     text-align: center;
     padding-block: 52px;
-    background: #f7f7f7;
-    border-radius: 15px;
+    background: white;
+    border-radius: 20px;
   }
 
   .empty-list p {
@@ -307,10 +309,7 @@
   }
 
   .visit-item {
-    border: 1px solid var(--edge);
-    border-radius: 12px;
     padding: 20px;
-    overflow-wrap: anywhere;
   }
 
   .pp-sheet {
@@ -342,24 +341,23 @@
 @media (min-width: 1024px) {
   .browse-intro {
     grid-template-columns: minmax(0, 1fr) minmax(360px, 43%);
-    gap: 0 28px;
-    padding-block: 32px 22px;
+    gap: 18px 28px;
   }
-  .browse-intro .browse-heading {
-    grid-column: 1;
+  .browse-intro .search-bar {
+    grid-column: 2;
+    grid-row: 2;
   }
   .browse-intro .type-tabs {
-    grid-column: 1 / -1;
-    margin-top: 20px;
+    grid-column: 1;
+    grid-row: 2;
   }
   .type-tabs button {
     min-height: 42px;
-    padding-inline: 20px;
     font-size: 16px;
   }
   .search-field,
   .filter-button {
-    min-height: 52px;
+    min-height: 48px;
   }
 }
 
@@ -370,17 +368,11 @@
 }
 
 @media (min-width: 768px) and (hover: hover) {
-  .header-tabs a:not([aria-current]):hover,
-  .filter-button:hover,
-  .type-tabs button[aria-pressed='false']:hover {
-    background: var(--wash);
-  }
-
   .compact-property:hover {
-    box-shadow: 0 8px 28px #00000012;
+    box-shadow: 0 8px 28px #00000014;
   }
 
-  .card-rates-link:hover {
-    background: #333;
+  .feature-card .card-rates-link:hover {
+    background: #ececea;
   }
 }

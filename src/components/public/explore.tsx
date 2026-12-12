@@ -352,7 +352,7 @@ export function Explore({
                   <input
                     type="search"
                     aria-label="Search properties"
-                    placeholder="Search by property, area or city"
+                    placeholder="Property, area or city"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                   />
@@ -372,17 +372,19 @@ export function Explore({
                     filters.sort !== 'featured') && <i />}
                 </button>
               </div>
-              <div className="type-tabs" role="group" aria-label="Listing type">
-                {kinds.map(({ v, title, icon: Icon }) => (
-                  <button
-                    key={v}
-                    aria-pressed={kind === v}
-                    onClick={() => setKind(v)}
-                  >
-                    <Icon size={16} strokeWidth={1.8} />
-                    {title}
-                  </button>
-                ))}
+              <div className="type-tabs">
+                <div className="kind-switch" role="group" aria-label="Listing type">
+                  {kinds.map(({ v, title, icon: Icon }) => (
+                    <button
+                      key={v}
+                      aria-pressed={kind === v}
+                      onClick={() => setKind(v)}
+                    >
+                      <Icon size={16} strokeWidth={1.8} />
+                      {title}
+                    </button>
+                  ))}
+                </div>
                 {!savedOnly && found.length > 0 && (
                   <button
                     className="map-switch"

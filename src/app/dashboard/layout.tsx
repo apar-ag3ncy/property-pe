@@ -13,6 +13,14 @@ export default async function DashboardLayout({
 }: {
   children: ReactNode
 }) {
-  if (!(await getSession())) redirect('/login')
-  return <WorkspaceShell>{children}</WorkspaceShell>
+  const session = await getSession()
+  if (!session) redirect('/login')
+  const initials = session.name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => Array.from(part)[0])
+    .join('')
+    .toUpperCase()
+  return <WorkspaceShell initials={initials}>{children}</WorkspaceShell>
 }

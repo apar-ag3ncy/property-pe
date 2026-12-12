@@ -1,11 +1,9 @@
 'use client'
 import { useState } from 'react'
 import {
-  ArrowUpRight,
+  Clock3,
   ChevronRight,
   Plus,
-  Mail,
-  CalendarDays,
   Building2,
   Users,
   Settings2,
@@ -21,111 +19,85 @@ import {
   request,
   useData,
 } from './client'
+import { BuyerActivity, Metrics, listingPath, type Scope } from './Portfolio'
+import type { PortfolioStats } from '@/lib/server/overview'
+import './overview.css'
 import type { Property } from '@/lib/server/types'
 import { ListingRow, type ListingSelection } from './Listings'
 import { ListingActions } from './ListingActions'
 
-type OverviewData = {
-  total: number
-  published: number
-  available: number
-  sold: number
-  enquiries: number
-  visits: number
+type OverviewData = PortfolioStats & {
+  byType: Record<'sale' | 'rent', PortfolioStats>
   recent: Property[]
-  events: { type: string; count: number }[]
 }
+const scopes = [
+  ['all', 'All'],
+  ['sale', 'For sale'],
+  ['rent', 'For rent'],
+] as const
+
 export function Overview() {
   const { data, error, refresh, setData } =
     useData<OverviewData>('/api/overview')
   const [selected, setSelected] = useState<ListingSelection | null>(null)
+  const [scope, setScope] = useState<Scope>('all')
+  const stats = scope === 'all' ? data : data?.byType[scope]
+  const recent = data?.recent
+    .filter((p) => scope === 'all' || p.listingType === scope)
+    .slice(0, 4)
   return (
     <>
-      <PageTitle title="Overview" />
-      <Link href="/dashboard/properties/new" className="bk-primary bk-create">
-        <Plus size={21} />
-        Add a property
-        <ArrowUpRight size={17} />
-      </Link>
+      <div className="bk-overview-header">
+        <PageTitle title="Overview" />
+        <Link href="/dashboard/properties/new" className="bk-primary bk-create">
+          <Plus size={18} aria-hidden /> Add property
+        </Link>
+      </div>
+      <div className="bk-overview-tools">
+        <div className="bk-scope" role="group" aria-label="Listing type">
+          {scopes.map(([key, label]) => (
+            <button
+              type="button"
+              key={key}
+              aria-pressed={key === scope}
+              onClick={() => setScope(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <span>
+          <Clock3 size={15} aria-hidden /> All time
+        </span>
+      </div>
       <Feedback error={error} />
-      {!data && !error ? (
-        <Loading />
-      ) : (
-        data && (
-          <>
-            <section className="bk-metrics" aria-label="Property totals">
-              {[
-                [data.total, 'Properties'],
-                [data.published, 'Published'],
-                [data.available, 'Available'],
-                [data.sold, 'Sold'],
-              ].map(([n, t]) => (
-                <div key={t}>
-                  <strong>{n}</strong>
-                  <span>{t}</span>
-                </div>
-              ))}
-            </section>
-            <section className="bk-buyer-activity">
-              <div className="bk-section-heading">
-                <h2>Buyer activity</h2>
-              </div>
-              <Link className="bk-activity" href="/dashboard/enquiries">
-                <Mail size={20} />
-                <span>Enquiries</span>
-                <strong>{data.enquiries}</strong>
-                <ChevronRight size={16} />
+      {!stats && !error && <Loading />}
+      {stats && recent && (
+        <>
+          <Metrics scope={scope} stats={stats} />
+          <BuyerActivity stats={stats} />
+          <section className="bk-recent-listings">
+            <div className="bk-section-heading">
+              <h2>Recently updated</h2>
+              <Link href={listingPath(scope)} className="bk-link">
+                See all <ChevronRight size={15} aria-hidden />
               </Link>
-              <Link className="bk-activity" href="/dashboard/site-visits">
-                <CalendarDays size={20} />
-                <span>Visit requests</span>
-                <strong>{data.visits}</strong>
-                <ChevronRight size={16} />
-              </Link>
-              {data.events?.length > 0 && (
-                <details className="bk-accordion">
-                  <summary>Property interactions</summary>
-                  <dl className="bk-summary-list">
-                    {data.events.map((ev) => (
-                      <div key={ev.type}>
-                        <dt>
-                          {{
-                            view: 'Page views',
-                            share: 'Share clicks',
-                            whatsapp: 'WhatsApp clicks',
-                            call: 'Call clicks',
-                            enquiry: 'Enquiry submissions',
-                            visit: 'Visit requests',
-                          }[ev.type] || ev.type}
-                        </dt>
-                        <dd>{ev.count}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                </details>
-              )}
-            </section>
-            <section className="bk-recent-listings">
-              <div className="bk-section-heading">
-                <h2>Recently updated</h2>
-                <Link href="/dashboard/properties" className="bk-link">
-                  See all <ChevronRight size={14} />
-                </Link>
+            </div>
+            {recent.length ? (
+              <div className="bk-recent-grid">
+                {recent.map((p) => (
+                  <ListingRow key={p.id} p={p} onMenu={setSelected} />
+                ))}
               </div>
-              {data.recent.length ? (
-                data.recent
-                  .slice(0, 4)
-                  .map((p) => (
-                    <ListingRow key={p.id} p={p} onMenu={setSelected} />
-                  ))
-              ) : (
-                <p className="bk-muted">
-                  Your listings will appear here when you save a property.
-                </p>
-              )}
-            </section>
-          </>
-        )
+            ) : (
+              <p className="bk-muted">
+                {data?.total
+                  ? 'No listings of this type yet.'
+                  : 'Your listings will appear here when you save a property.'}
+              </p>
+            )}
+          </section>
+        </>
       )}
       {selected && (
         <ListingActions

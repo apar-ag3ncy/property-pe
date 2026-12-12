@@ -15,7 +15,7 @@ import {
   Settings2,
   UserRound,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import './broker.css'
 import './workspace-loading.css'
 
@@ -44,7 +44,13 @@ function NavLabel({ label }: { label: string }) {
   )
 }
 
-export default function WorkspaceShell({ children }: { children: ReactNode }) {
+export default function WorkspaceShell({
+  children,
+  initials,
+}: {
+  children: ReactNode
+  initials: string
+}) {
   const path = usePathname()
   const current = path.startsWith('/dashboard/properties')
     ? 1
@@ -55,6 +61,9 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
         : 3
   const editing = /\/properties\/(new|[^/]+\/edit)$/.test(path)
   const view = editing ? 'editor' : path.split('/')[2] || 'overview'
+  const desktopIndex = workspaceLinks.findIndex(
+    ({ href }) => href === (editing ? '/dashboard/properties' : path),
+  )
   return (
     <WorkspaceRequests>
       <div className="bk-root bk-workspace">
@@ -74,17 +83,26 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
           <Link href="/" className="bk-public-link">
             View site <ExternalLink size={13} />
           </Link>
+          <Link
+            className="bk-account"
+            href="/dashboard/more"
+            aria-label="Workspace settings"
+          >
+            {initials || <UserRound size={18} aria-hidden />}
+          </Link>
         </header>
-        <nav className="bk-desktop-nav" aria-label="Workspace sections">
-          {workspaceLinks.map(({ href, label, icon: Icon }) => (
+        <nav
+          className="bk-desktop-nav"
+          aria-label="Workspace sections"
+          style={{ '--selected': desktopIndex } as CSSProperties}
+        >
+          {workspaceLinks.map(({ href, label, icon: Icon }, i) => (
             <Link
               key={href}
               href={href}
               title={label}
               aria-current={path === href ? 'page' : undefined}
-              data-selected={
-                path === href || (editing && href === '/dashboard/properties')
-              }
+              data-selected={i === desktopIndex}
             >
               <Icon size={19} aria-hidden />
               <NavLabel label={label} />
@@ -98,7 +116,11 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
           {children}
         </main>
         {!editing && (
-          <nav className="bk-tabs" aria-label="Agent navigation">
+          <nav
+            className="bk-tabs"
+            aria-label="Agent navigation"
+            style={{ '--selected': current } as CSSProperties}
+          >
             {tabs.map(({ href, label, icon: Icon }, i) => (
               <Link
                 key={href}
