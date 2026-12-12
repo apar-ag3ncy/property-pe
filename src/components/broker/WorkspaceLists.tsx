@@ -9,6 +9,9 @@ import {
   Mail,
   Phone,
   Plus,
+  Search,
+  Check,
+  Trash2,
   Users,
 } from 'lucide-react'
 import type { Agency, Company, Lead, Project } from '@/lib/server/types'
@@ -18,19 +21,45 @@ import {
   Loading,
   PageTitle,
   Sheet,
+  constructionOptions,
   label,
   message,
   request,
+  reraOptions,
   themes,
   useData,
   when,
 } from './client'
-import { constructionOptions, reraOptions } from './PropertyEditor'
+
+function SearchBox({
+  label,
+  value,
+  onChange,
+}: {
+  label: string
+  value: string
+  onChange: (next: string) => void
+}) {
+  return (
+    <label className="bk-search">
+      <Search size={18} aria-hidden />
+      <input
+        type="search"
+        aria-label={label}
+        placeholder={label}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </label>
+  )
+}
 
 export function Inbox({ visits = false }: { visits?: boolean }) {
   const path = visits ? '/api/site-visits' : '/api/enquiries'
-  const { data, error, setData } = useData<Lead[]>(path),
+  const { data, error, setData, refresh } = useData<Lead[]>(path),
     [filter, setFilter] = useState(''),
+    [query, setQuery] = useState(''),
+    [notice, setNotice] = useState(''),
     [selected, setSelected] = useState<Lead | null>(null)
   const [status, setStatus] = useState(''),
     [saving, setSaving] = useState(false),
@@ -38,60 +67,95 @@ export function Inbox({ visits = false }: { visits?: boolean }) {
   const statuses = visits
     ? ['requested', 'scheduled', 'completed', 'cancelled']
     : ['new', 'contacted', 'interested', 'site-visit-scheduled', 'closed']
-  const rows = (data || []).filter((l) => !filter || l.status === filter)
+  const term = query.trim().toLowerCase()
+  const rows = (data || []).filter(
+    (l) =>
+      (!filter || l.status === filter) &&
+      (!term ||
+        [
+          l.customerName,
+          l.propertyTitle,
+          l.customerPhone,
+          l.customerEmail,
+        ].some((value) => value?.toLowerCase().includes(term))),
+  )
+  const filtered = Boolean(filter || term)
+  const count = rows.length
   return (
     <>
       <PageTitle title="Buyer inbox" />
-      <div className="bk-switch">
-        <Link
-          aria-current={!visits ? 'page' : undefined}
-          href="/dashboard/enquiries"
-        >
-          Enquiries
-        </Link>
-        <Link
-          aria-current={visits ? 'page' : undefined}
-          href="/dashboard/site-visits"
-        >
-          Site visits
-        </Link>
+      <div className="bk-inbox-tools">
+        <div className="bk-switch">
+          <Link
+            aria-current={!visits ? 'page' : undefined}
+            href="/dashboard/enquiries"
+          >
+            <Mail size={16} aria-hidden /> Enquiries
+          </Link>
+          <Link
+            aria-current={visits ? 'page' : undefined}
+            href="/dashboard/site-visits"
+          >
+            <CalendarDays size={16} aria-hidden /> Site visits
+          </Link>
+        </div>
+        {Boolean(data?.length) && (
+          <SearchBox
+            label="Search buyer or property"
+            value={query}
+            onChange={setQuery}
+          />
+        )}
       </div>
       <div className="bk-section-heading">
-        <span>
+        <span aria-live="polite">
           {data
-            ? rows.length + ' ' + (visits ? 'visit requests' : 'enquiries')
+            ? count +
+              ' ' +
+              (visits
+                ? count === 1
+                  ? 'visit request'
+                  : 'visit requests'
+                : count === 1
+                  ? 'enquiry'
+                  : 'enquiries')
             : ''}
         </span>
-        <select
-          className="bk-small-select"
-          aria-label="Filter by status"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        >
-          <option value="">All statuses</option>
-          {statuses.map((s) => (
-            <option key={s} value={s}>
-              {label(s)}
-            </option>
-          ))}
-        </select>
+        <label className="bk-status-filter">
+          <select
+            className="bk-small-select"
+            aria-label="Filter by status"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          >
+            <option value="">All statuses</option>
+            {statuses.map((s) => (
+              <option key={s} value={s}>
+                {label(s)}
+              </option>
+            ))}
+          </select>
+          <ChevronDown size={16} aria-hidden />
+        </label>
       </div>
-      <Feedback error={error} />
-      {!data && !error ? (
-        <Loading />
+      <Feedback error={error} retry={refresh} notice={notice} />
+      {!data ? (
+        !error && <Loading />
       ) : rows.length ? (
         <div className="bk-inbox-records">
           <div className="bk-inbox-columns" aria-hidden>
             <span>Buyer</span>
             <span>Property</span>
             <span>Status</span>
-            <span>Received</span>
+            <span>{visits ? 'Visit requested for' : 'Received'}</span>
           </div>
           {rows.map((l) => (
             <button
               className="bk-record"
+              aria-haspopup="dialog"
               key={l.id}
               onClick={() => {
+                setNotice('')
                 setSelected(l)
                 setStatus(l.status)
                 setSaveError('')
@@ -102,9 +166,20 @@ export function Inbox({ visits = false }: { visits?: boolean }) {
               </span>
               <span className="bk-inbox-details">
                 <small className="bk-record-meta">
-                  <span className="bk-record-status">{label(l.status)}</span>
+                  <span
+                    className="bk-record-status"
+                    data-fresh={l.status === 'new' || l.status === 'requested'}
+                  >
+                    {label(l.status)}
+                  </span>
                   <span className="bk-record-separator"> · </span>
-                  <span className="bk-record-date">{when(l.createdAt)}</span>
+                  <span className="bk-record-date">
+                    {l.preferredDate
+                      ? [when(l.preferredDate + 'T12:00:00Z'), l.preferredTime]
+                          .filter(Boolean)
+                          .join(' · ')
+                      : when(l.createdAt)}
+                  </span>
                 </small>
                 <strong>{l.customerName}</strong>
                 <small className="bk-record-property">{l.propertyTitle}</small>
@@ -115,27 +190,45 @@ export function Inbox({ visits = false }: { visits?: boolean }) {
         </div>
       ) : (
         <div className="bk-empty">
-          <InboxIcon size={26} />
+          {visits ? <CalendarDays size={26} /> : <InboxIcon size={26} />}
           <h2>
-            {filter
+            {filtered
               ? 'No matches'
               : visits
                 ? 'No visit requests yet'
                 : 'No enquiries yet'}
           </h2>
           <p>
-            {filter
-              ? 'Choose a different status.'
-              : 'Responses from your property pages will appear here.'}
+            {filtered
+              ? 'Try another search or clear your filters.'
+              : visits
+                ? 'Visit requests from your property pages will appear here.'
+                : 'Messages from your property pages will appear here.'}
           </p>
+          {filtered && (
+            <button
+              type="button"
+              className="bk-secondary"
+              onClick={() => {
+                setFilter('')
+                setQuery('')
+              }}
+            >
+              Clear filters
+            </button>
+          )}
         </div>
       )}
       {selected && (
-        <Sheet title={selected.customerName} onClose={() => setSelected(null)}>
+        <Sheet
+          title={selected.customerName}
+          onClose={() => setSelected(null)}
+          busy={saving}
+        >
           <div className="bk-form">
             <div className="bk-review">
               <strong>{selected.propertyTitle}</strong>
-              <p>{when(selected.createdAt)}</p>
+              <p>Received {when(selected.createdAt)}</p>
               {selected.message && <p>{selected.message}</p>}
               {selected.preferredDate && (
                 <p>
@@ -145,26 +238,29 @@ export function Inbox({ visits = false }: { visits?: boolean }) {
                 </p>
               )}
             </div>
-            <a
-              className="bk-contact"
-              href={'tel:' + selected.customerPhone.replace(/[^+\d]/g, '')}
-            >
-              <Phone size={17} />
-              {selected.customerPhone}
-            </a>
-            {selected.customerEmail && (
+            <div className="bk-contact-list">
               <a
                 className="bk-contact"
-                href={'mailto:' + selected.customerEmail}
+                href={'tel:' + selected.customerPhone.replace(/[^+\d]/g, '')}
               >
-                <Mail size={17} />
-                {selected.customerEmail}
+                <Phone size={17} />
+                {selected.customerPhone}
               </a>
-            )}
+              {selected.customerEmail && (
+                <a
+                  className="bk-contact"
+                  href={'mailto:' + selected.customerEmail}
+                >
+                  <Mail size={17} />
+                  {selected.customerEmail}
+                </a>
+              )}
+            </div>
             <label>
               Status
               <select
                 aria-label="Status"
+                disabled={saving}
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
               >
@@ -178,7 +274,8 @@ export function Inbox({ visits = false }: { visits?: boolean }) {
             <Feedback error={saveError} />
             <button
               className="bk-primary"
-              disabled={saving}
+              disabled={saving || status === selected.status}
+              aria-busy={saving}
               onClick={async () => {
                 setSaving(true)
                 setSaveError('')
@@ -198,6 +295,7 @@ export function Inbox({ visits = false }: { visits?: boolean }) {
                       ),
                   )
                   setSelected(null)
+                  setNotice(selected.customerName + ' · ' + label(saved.status))
                 } catch (e) {
                   setSaveError(message(e))
                 } finally {
@@ -205,6 +303,7 @@ export function Inbox({ visits = false }: { visits?: boolean }) {
                 }
               }}
             >
+              <Check size={17} aria-hidden />
               {saving ? 'Saving…' : 'Save status'}
             </button>
           </div>
@@ -219,6 +318,15 @@ export function Directory({ projects = false }: { projects?: boolean }) {
   const path = projects ? '/api/projects' : '/api/developers',
     name = projects ? 'project' : 'developer'
   const { data, error, refresh } = useData<(Project | Company)[]>(path)
+  const [query, setQuery] = useState('')
+  const [notice, setNotice] = useState('')
+  const term = query.trim().toLowerCase()
+  const matches = data?.filter((item) =>
+    [
+      item.name,
+      ...('city' in item ? [item.locality, item.city] : [item.website]),
+    ].some((value) => value?.toLowerCase().includes(term)),
+  )
   const [draft, setDraft] = useState<EntityDraft | null>(null),
     [saving, setSaving] = useState(false),
     [issue, setIssue] = useState('')
@@ -228,26 +336,39 @@ export function Directory({ projects = false }: { projects?: boolean }) {
         title={projects ? 'Projects' : 'Developers'}
         back="/dashboard/more"
       />
-      <button
-        className="bk-primary"
-        onClick={() => {
-          setDraft({ name: '' })
-          setIssue('')
-        }}
-      >
-        <Plus size={17} />
-        Add {name}
-      </button>
-      <Feedback error={error} />
-      {!data && !error ? (
-        <Loading />
-      ) : data?.length ? (
+      <div className="bk-directory-tools">
+        {Boolean(data?.length) && (
+          <SearchBox
+            label={projects ? 'Search projects or areas' : 'Search developers'}
+            value={query}
+            onChange={setQuery}
+          />
+        )}
+        <button
+          className="bk-primary"
+          aria-haspopup="dialog"
+          onClick={() => {
+            setNotice('')
+            setDraft({ name: '' })
+            setIssue('')
+          }}
+        >
+          <Plus size={17} />
+          Add {name}
+        </button>
+      </div>
+      <Feedback error={error} retry={refresh} notice={notice} />
+      {!data ? (
+        !error && <Loading />
+      ) : matches?.length ? (
         <div className="bk-directory">
-          {data.map((item) => (
+          {matches.map((item) => (
             <button
               className="bk-record"
+              aria-haspopup="dialog"
               key={item.id}
               onClick={() => {
+                setNotice('')
                 setDraft({ ...item })
                 setIssue('')
               }}
@@ -257,14 +378,33 @@ export function Directory({ projects = false }: { projects?: boolean }) {
               </span>
               <span>
                 <strong>{item.name}</strong>
-                {'city' in item && item.city && <small>{item.city}</small>}
+                {'city' in item ? (
+                  <small>
+                    {[item.locality, item.city].filter(Boolean).join(', ')}
+                  </small>
+                ) : (
+                  item.website && <small>{item.website}</small>
+                )}
               </span>
               <ChevronRight size={16} />
             </button>
           ))}
         </div>
+      ) : term ? (
+        <div className="bk-empty">
+          <Search size={24} aria-hidden />
+          <h2>No matches</h2>
+          <button
+            type="button"
+            className="bk-secondary"
+            onClick={() => setQuery('')}
+          >
+            Clear search
+          </button>
+        </div>
       ) : (
         <div className="bk-empty">
+          {projects ? <Building2 size={26} /> : <Users size={26} />}
           <h2>No {projects ? 'projects' : 'developers'} yet</h2>
           <p>Save {name} details here to reuse them across listings.</p>
         </div>
@@ -286,6 +426,8 @@ export function Directory({ projects = false }: { projects?: boolean }) {
                 draft.id ? 'PATCH' : 'POST',
                 payload,
               )
+              setQuery('')
+              setNotice(label(name) + ' saved.')
               refresh()
               setDraft(null)
             } catch (e) {
@@ -295,11 +437,13 @@ export function Directory({ projects = false }: { projects?: boolean }) {
             }
           }}
           onDelete={async () => {
-            if (!draft.id || !window.confirm('Remove this ' + name + '?'))
-              return
+            if (!draft.id || saving) return
+            setIssue('')
             setSaving(true)
             try {
               await request(path + '/' + draft.id, 'DELETE')
+              setNotice(label(name) + ' removed.')
+              setQuery('')
               refresh()
               setDraft(null)
             } catch (e) {
@@ -331,9 +475,12 @@ function DirectoryForm({
   onDelete: () => Promise<void>
 }) {
   const [fields, setFields] = useState<EntityDraft>(draft)
-  const { data: companies } = useData<Company[]>(
-    projects ? '/api/developers' : null,
-  )
+  const [removing, setRemoving] = useState(false)
+  const {
+    data: companies,
+    error: companiesError,
+    refresh,
+  } = useData<Company[]>(projects ? '/api/developers' : null)
   const field = (key: keyof EntityDraft, text: string, t = 'text') => (
     <label key={key}>
       {text}
@@ -375,6 +522,7 @@ function DirectoryForm({
   )
   return (
     <Sheet
+      busy={saving}
       title={
         (draft.id ? 'Edit ' : 'Add ') + (projects ? 'project' : 'developer')
       }
@@ -384,10 +532,10 @@ function DirectoryForm({
         className="bk-form"
         onSubmit={(e) => {
           e.preventDefault()
-          void onSave(fields)
+          if (!removing) void onSave(fields)
         }}
       >
-        <fieldset className="bk-fields" disabled={saving}>
+        <fieldset className="bk-fields" disabled={saving || removing}>
           {field('name', projects ? 'Project name' : 'Developer name')}
           <label>
             Description
@@ -422,6 +570,7 @@ function DirectoryForm({
                   ))}
                 </select>
               </label>
+              <Feedback error={companiesError} retry={refresh} />
               {field('locality', 'Locality')}
               {field('city', 'City')}
               <details className="bk-accordion">
@@ -463,30 +612,65 @@ function DirectoryForm({
           )}
         </fieldset>
         <Feedback error={error} />
-        <button className="bk-primary" disabled={saving}>
-          {saving ? 'Saving…' : 'Save ' + (projects ? 'project' : 'developer')}
-        </button>
-        {draft.id && (
-          <button
-            type="button"
-            className="bk-text-link"
-            disabled={saving}
-            onClick={onDelete}
-          >
-            Remove {projects ? 'project' : 'developer'}
+        {!removing && (
+          <button className="bk-primary" disabled={saving} aria-busy={saving}>
+            <Check size={17} aria-hidden />
+            {saving
+              ? 'Saving…'
+              : 'Save ' + (projects ? 'project' : 'developer')}
           </button>
         )}
+        {draft.id &&
+          (removing ? (
+            <div
+              className="bk-review"
+              role="group"
+              aria-label="Confirm removal"
+            >
+              <strong>Remove {draft.name}?</strong>
+              <p>This cannot be undone.</p>
+              <div className="bk-two-actions">
+                <button
+                  type="button"
+                  className="bk-secondary"
+                  autoFocus
+                  disabled={saving}
+                  onClick={() => setRemoving(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="bk-primary"
+                  disabled={saving}
+                  onClick={onDelete}
+                >
+                  {saving ? 'Removing…' : 'Remove'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="bk-text-link"
+              disabled={saving}
+              onClick={() => setRemoving(true)}
+            >
+              <Trash2 size={15} aria-hidden />
+              Remove {projects ? 'project' : 'developer'}
+            </button>
+          ))}
       </form>
     </Sheet>
   )
 }
 
 export function AgencySettings() {
-  const { data, error, setData } = useData<Agency>('/api/settings')
+  const { data, error, setData, refresh } = useData<Agency>('/api/settings')
   return (
     <>
       <PageTitle title="Agency profile" back="/dashboard/more" />
-      <Feedback error={error} />
+      <Feedback error={error} retry={refresh} />
       {data ? (
         <AgencyForm key={data.id} agency={data} onSaved={setData} />
       ) : (
@@ -506,8 +690,12 @@ function AgencyForm({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [notice, setNotice] = useState('')
+  const dirty = (Object.keys(agency) as (keyof Agency)[]).some(
+    (key) => v[key] !== agency[key],
+  )
   async function submit(e: FormEvent) {
     e.preventDefault()
+    if (busy || !dirty) return
     setBusy(true)
     setError('')
     setNotice('')
@@ -538,33 +726,47 @@ function AgencyForm({
       {text}
       <input
         type={type}
+        disabled={busy}
+        maxLength={
+          type === 'tel'
+            ? 24
+            : type === 'email'
+              ? 254
+              : key === 'name'
+                ? 160
+                : 64
+        }
         required={key === 'name'}
         value={v[key] || ''}
         onChange={(e) => {
           setNotice('')
+          setError('')
           setV({ ...v, [key]: e.target.value })
         }}
       />
     </label>
   )
   return (
-    <form className="bk-form" onSubmit={submit}>
+    <form className="bk-form" onSubmit={submit} aria-busy={busy}>
       {field('name', 'Agency name')}
+      {field('email', 'Contact email', 'email')}
       {field('phone', 'Agent phone', 'tel')}
       {field('whatsappNumber', 'WhatsApp number with country code', 'tel')}
-      {field('email', 'Contact email', 'email')}
       {field('agentReraNumber', 'Agent RERA number')}
       <label>
         Default card style
         <select
           aria-label="Default card style"
           value={v.defaultCardTheme}
-          onChange={(e) =>
+          disabled={busy}
+          onChange={(e) => {
+            setNotice('')
+            setError('')
             setV({
               ...v,
               defaultCardTheme: e.target.value as Agency['defaultCardTheme'],
             })
-          }
+          }}
         >
           {themes.map((t) => (
             <option value={t.value} key={t.value}>
@@ -574,9 +776,25 @@ function AgencyForm({
         </select>
       </label>
       <Feedback error={error} notice={notice} />
-      <button className="bk-primary" disabled={busy}>
-        {busy ? 'Saving…' : 'Save profile'}
-      </button>
+      <div className="bk-profile-actions">
+        <button className="bk-primary" disabled={busy || !dirty}>
+          <Check size={17} aria-hidden />
+          {busy ? 'Saving…' : 'Save profile'}
+        </button>
+        {dirty && (
+          <button
+            type="button"
+            className="bk-text-link"
+            disabled={busy}
+            onClick={() => {
+              setV(agency)
+              setError('')
+            }}
+          >
+            Discard changes
+          </button>
+        )}
+      </div>
     </form>
   )
 }

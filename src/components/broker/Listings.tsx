@@ -2,7 +2,9 @@
 import { useMemo, useState } from 'react'
 import Image from 'next/image'
 import {
-  ArrowUpRight,
+  ArrowUpDown,
+  Eye,
+  X,
   Building2,
   Ellipsis,
   Plus,
@@ -21,6 +23,8 @@ import {
   WorkspaceLink as Link,
 } from './client'
 import { ListingActions, listingPrice } from './ListingActions'
+import { areaLabel, locationLabel, viewCountLabel } from '@/lib/presentation'
+import './listing-tools.css'
 
 type FilterKey =
   | 'listingType'
@@ -39,6 +43,15 @@ const filters: { key: FilterKey; name: string }[] = [
   { key: 'locality', name: 'Locality' },
   { key: 'constructionStatus', name: 'Construction' },
 ]
+type Filters = Partial<Record<FilterKey, string>>
+function matches(rows: Property[], active: Filters) {
+  return rows.filter(
+    (p) =>
+      (active.publicationStatus || p.publicationStatus !== 'archived') &&
+      filters.every(({ key }) => !active[key] || active[key] === p[key]),
+  )
+}
+
 export type ListingSelection = {
   property: Property
   start: 'actions' | 'share'
@@ -73,24 +86,22 @@ export function ListingRow({
         </span>
         <span className="bk-listing-copy">
           <span className="bk-status-txt">
-            {label(p.publicationStatus)} · {label(p.availabilityStatus)}
+            {label(p.publicationStatus)} · {label(p.availabilityStatus)} ·{' '}
+            {p.listingType === 'sale' ? 'For sale' : 'For rent'}
           </span>
           <strong>{p.title}</strong>
-          <span>
-            {[p.locality, p.city].filter(Boolean).join(', ') ||
-              'Location pending'}
-          </span>
+          <span>{locationLabel(p) || 'Location pending'}</span>
           <b>{listingPrice(p)}</b>
           <span>
-            {[
-              p.configuration,
-              p.carpetArea
-                ? p.carpetArea.toLocaleString('en-IN') + ' sq ft'
-                : '',
-            ]
+            {[p.configuration, p.carpetArea ? areaLabel(p.carpetArea) : '']
               .filter(Boolean)
               .join(' · ')}
           </span>
+          {p.publicationStatus === 'published' && (
+            <span className="bk-listing-views">
+              <Eye size={14} aria-hidden /> {viewCountLabel(p.viewCount)}
+            </span>
+          )}
         </span>
       </Link>
       <div className="bk-listing-actions">
@@ -123,13 +134,14 @@ export function ListingRow({
 export default function Listings({
   initialFilters,
 }: {
-  initialFilters: Partial<Record<FilterKey, string>>
+  initialFilters: Filters
 }) {
   const { data, error, refresh, setData } =
     useData<Property[]>('/api/properties')
   const [search, setSearch] = useState(''),
     [selected, setSelected] = useState<ListingSelection | null>(null),
-    [filterOpen, setFilterOpen] = useState(false)
+    [pending, setPending] = useState<Filters | null>(null),
+    [sort, setSort] = useState('recent')
   const [active, setActive] = useState(initialFilters)
   function updateFilters(next: typeof active) {
     setActive(next)
@@ -137,47 +149,101 @@ export default function Listings({
     // stale drill-down from Overview.
     if (location.search) history.replaceState(null, '', location.pathname)
   }
-  const filtered = useMemo(
-    () =>
-      (data || []).filter(
-        (p) =>
-          (active.publicationStatus || p.publicationStatus !== 'archived') &&
-          [p.title, p.city, p.locality, p.referenceNumber, p.configuration]
-            .join(' ')
-            .toLowerCase()
-            .includes(search.trim().toLowerCase()) &&
-          filters.every((f) => !active[f.key] || active[f.key] === p[f.key]),
-      ),
-    [data, active, search],
-  )
+  const searched = useMemo(() => {
+    const words = search.trim().toLowerCase().split(/\s+/)
+    return (data || []).filter((p) => {
+      const haystack = [
+        p.title,
+        p.city,
+        p.locality,
+        p.referenceNumber,
+        p.configuration,
+        p.projectName,
+        p.developerName,
+        p.propertyType,
+        p.postalCode,
+      ]
+        .join(' ')
+        .toLowerCase()
+      return words.every((word) => haystack.includes(word))
+    })
+  }, [data, search])
+  const filtered = useMemo(() => {
+    const rows = matches(searched, active)
+    if (sort === 'views') rows.sort((a, b) => b.viewCount - a.viewCount)
+    if (sort === 'name')
+      rows.sort((a, b) =>
+        a.title.localeCompare(b.title, 'en-IN', { numeric: true }),
+      )
+    return rows
+  }, [searched, active, sort])
+  const matchCount = pending ? matches(searched, pending).length : 0
   const totalFilters = Object.values(active).filter(Boolean).length
   return (
     <>
       <PageTitle title="My properties" />
       <div className="bk-list-tools">
-        <label className="bk-search">
+        <div className="bk-search">
           <Search size={17} />
           <input
+            type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             aria-label="Search listings"
             placeholder="Search listings"
           />
-        </label>
+          {search && (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setSearch('')}
+            >
+              <X size={17} />
+            </button>
+          )}
+        </div>
         <button
           className="bk-filter"
           aria-label={
             'Filter listings' +
             (totalFilters ? ' (' + totalFilters + ' active)' : '')
           }
-          onClick={() => setFilterOpen(true)}
+          aria-haspopup="dialog"
+          onClick={() => setPending(active)}
         >
           <SlidersHorizontal size={18} />
           {totalFilters || ''}
         </button>
       </div>
-      <div className="bk-section-heading">
-        <span>
+      <div className="bk-inventory-bar">
+        <div
+          className="bk-publication-options"
+          role="group"
+          aria-label="Publication status"
+        >
+          {['', 'published', 'draft', 'archived'].map((status) => (
+            <button
+              type="button"
+              key={status}
+              aria-pressed={(active.publicationStatus || '') === status}
+              onClick={() =>
+                updateFilters({ ...active, publicationStatus: status })
+              }
+            >
+              {status
+                ? status === 'draft'
+                  ? 'Drafts'
+                  : label(status)
+                : 'Active'}
+            </button>
+          ))}
+        </div>
+        <Link className="bk-primary" href="/dashboard/properties/new">
+          <Plus size={17} aria-hidden /> Add property
+        </Link>
+      </div>
+      <div className="bk-section-heading bk-inventory-count">
+        <span role="status">
           {data && (
             <>
               {filtered.length} {filtered.length === 1 ? 'listing' : 'listings'}
@@ -198,12 +264,21 @@ export default function Listings({
             </button>
           )}
         </span>
-        <Link className="bk-link" href="/dashboard/properties/new">
-          <Plus size={15} /> Add property
-        </Link>
+        <label className="bk-list-sort">
+          <ArrowUpDown size={14} aria-hidden />
+          <select
+            aria-label="Sort listings"
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+          >
+            <option value="recent">Recently updated</option>
+            <option value="views">Most viewed</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </label>
       </div>
-      <Feedback error={error} />
-      {!data && !error ? (
+      <Feedback error={error} retry={refresh} />
+      {!data && error ? null : !data ? (
         <Loading />
       ) : filtered.length ? (
         <div className="bk-property-grid">
@@ -222,7 +297,7 @@ export default function Listings({
               ? 'Try another search or change the filters.'
               : 'Add a property to create a shareable card.'}
           </p>
-          {data?.length ? (
+          {data.length > 0 && (
             <button
               className="bk-secondary"
               onClick={() => {
@@ -232,10 +307,6 @@ export default function Listings({
             >
               Reset filters
             </button>
-          ) : (
-            <Link href="/dashboard/properties/new" className="bk-secondary">
-              Add property <ArrowUpRight size={16} />
-            </Link>
           )}
         </div>
       )}
@@ -253,22 +324,24 @@ export default function Listings({
           }}
         />
       )}
-      {filterOpen && (
-        <Sheet title="Listing filters" onClose={() => setFilterOpen(false)}>
-          <div className="bk-form">
+      {pending && (
+        <Sheet title="Listing filters" onClose={() => setPending(null)}>
+          <div className="bk-form bk-list-filter-form">
             {filters.map(({ key, name }) => (
               <label key={key}>
                 {name}
                 <select
-                  value={active[key] || ''}
+                  value={pending[key] || ''}
                   onChange={(e) =>
-                    updateFilters({ ...active, [key]: e.target.value })
+                    setPending({ ...pending, [key]: e.target.value })
                   }
                 >
-                  <option value="">All</option>
+                  <option value="">
+                    {key === 'publicationStatus' ? 'All active' : 'All'}
+                  </option>
                   {[
                     ...new Set(
-                      [active[key], ...(data || []).map((p) => p[key])].filter(
+                      [pending[key], ...(data || []).map((p) => p[key])].filter(
                         Boolean,
                       ),
                     ),
@@ -282,12 +355,20 @@ export default function Listings({
                 </select>
               </label>
             ))}
-            <button className="bk-primary" onClick={() => setFilterOpen(false)}>
-              Show {filtered.length} listings
-            </button>
-            <button className="bk-text-link" onClick={() => updateFilters({})}>
-              Clear filters
-            </button>
+            <div className="bk-filter-buttons">
+              <button className="bk-text-link" onClick={() => setPending({})}>
+                Clear filters
+              </button>
+              <button
+                className="bk-primary"
+                onClick={() => {
+                  updateFilters(pending)
+                  setPending(null)
+                }}
+              >
+                Show {matchCount} {matchCount === 1 ? 'listing' : 'listings'}
+              </button>
+            </div>
           </div>
         </Sheet>
       )}

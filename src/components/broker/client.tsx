@@ -10,7 +10,14 @@ import {
   type ComponentProps,
   type ReactNode,
 } from 'react'
-import { ArrowLeft, ChevronRight, X } from 'lucide-react'
+import {
+  ArrowLeft,
+  ChevronRight,
+  CircleCheck,
+  CircleAlert,
+  RotateCw,
+  X,
+} from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
@@ -116,7 +123,10 @@ export function useData<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
-  const refresh = useCallback(() => setRevision((v) => v + 1), [])
+  const refresh = useCallback(() => {
+    setError('')
+    setRevision((v) => v + 1)
+  }, [])
   useEffect(() => {
     if (!path) return
     let live = true
@@ -166,23 +176,44 @@ export const themes = [
   { value: 'editorial', name: 'Editorial grey', label: 'Editorial' },
   { value: 'classic', name: 'Classic white', label: 'Classic' },
 ] as const
+export const constructionOptions = [
+  'ready-to-move',
+  'under-construction',
+  'upcoming',
+]
+export const reraOptions = [
+  'registered',
+  'not-registered',
+  'exempt',
+  'not-applicable',
+  'unverified',
+]
 
 export function Feedback({
   error,
   notice,
+  retry,
 }: {
   error?: string
   notice?: string
+  retry?: () => void
 }) {
   if (error)
     return (
       <p className="bk-error" role="alert">
-        {error}
+        <CircleAlert size={18} aria-hidden />
+        <span>{error}</span>
+        {retry && (
+          <button type="button" onClick={retry}>
+            <RotateCw size={15} aria-hidden /> Retry
+          </button>
+        )}
       </p>
     )
   return notice ? (
     <p className="bk-notice" role="status">
-      {notice}
+      <CircleCheck size={18} aria-hidden />
+      <span>{notice}</span>
     </p>
   ) : null
 }
@@ -220,10 +251,12 @@ export function Sheet({
   title,
   onClose,
   children,
+  busy = false,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
+  busy?: boolean
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
@@ -247,10 +280,10 @@ export function Sheet({
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault()
-        onClose()
+        if (!busy) onClose()
       }}
       onClick={(e) => {
-        if (e.target === ref.current) {
+        if (!busy && e.target === ref.current) {
           const r = ref.current!.getBoundingClientRect()
           if (
             e.clientY < r.top ||
@@ -268,6 +301,7 @@ export function Sheet({
           className="bk-round"
           type="button"
           aria-label="Close"
+          disabled={busy}
           onClick={onClose}
         >
           <X size={18} />
@@ -281,15 +315,20 @@ export function MenuLink({
   href,
   icon,
   children,
+  detail,
 }: {
   href: string
   icon: ReactNode
   children: ReactNode
+  detail?: string
 }) {
   return (
     <WorkspaceLink className="bk-menu-link" href={href}>
       {icon}
-      <span>{children}</span>
+      <span>
+        {children}
+        {detail && <small aria-hidden>{detail}</small>}
+      </span>
       <ChevronRight size={17} />
     </WorkspaceLink>
   )

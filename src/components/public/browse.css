@@ -1,0 +1,365 @@
+/* The same sharing action is available on the cover and every result. */
+.feature-image .quick-share {
+  position: absolute;
+  bottom: 16px;
+  right: 12px;
+  background: rgb(20 20 20 / 48%);
+  backdrop-filter: blur(10px);
+  color: white;
+  border-color: #fff6;
+}
+.feature-image .feature-title {
+  right: 64px;
+}
+.feature-title p {
+  overflow-wrap: anywhere;
+}
+.feature-rail .save-button[aria-pressed='true'],
+.compact-property .save-button[aria-pressed='true'] {
+  background: #161616;
+  color: white;
+  box-shadow:
+    0 0 0 1px #ffffff69,
+    0 2px 5px #0002;
+}
+.result-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.compact-text small {
+  font-weight: 700;
+}
+.compact-overview {
+  border-radius: 13px;
+}
+.feature-card:focus-within {
+  outline: 3px solid #fff;
+  outline-offset: -4px;
+}
+.search-bar .search-field input::-webkit-search-cancel-button {
+  display: none;
+}
+.search-bar .search-field:has(.clear-search) {
+  padding-right: 5px;
+}
+.clear-search {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  flex: none;
+  height: 40px;
+  border-radius: 50%;
+}
+.clear-search svg {
+  background: #e9e9e7;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  padding: 4px;
+}
+.search-field input {
+  text-overflow: ellipsis;
+}
+.browse-body .applied-filters {
+  margin: 0 0 14px;
+}
+.browse-body .applied-filters button,
+.home-filters .applied-filters button {
+  min-height: 38px;
+  padding: 6px 12px;
+  border: 1px solid #dedede;
+  font-size: 14px;
+  border-radius: 99px;
+  text-decoration: none;
+  font-weight: 700;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.home-filters .applied-filters {
+  min-width: 0;
+  margin: 0;
+}
+.home-filters .applied-filters span {
+  display: block;
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.home-filters .applied-filters svg {
+  flex-shrink: 0;
+}
+.browse-body .applied-filters .clear-all {
+  border-color: transparent;
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pp-sheet .home-filters .type-tabs {
+  width: 100%;
+  margin: 0;
+}
+.home-select {
+  position: relative;
+  display: block;
+}
+.home-select > svg {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.home-select select,
+.public-form .home-select select {
+  appearance: none;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  border-radius: 14px;
+  padding-right: 38px;
+  margin-top: 0;
+}
+.home-filters .home-select {
+  margin-top: 5px;
+}
+.home-filters > label {
+  min-width: 0;
+}
+.pp-sheet:has(.home-filters) {
+  padding-bottom: 0;
+}
+.filter-footer {
+  background: white;
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid #eee;
+  padding: 14px 0 calc(16px + env(safe-area-inset-bottom));
+}
+.filter-footer p,
+.area-list p {
+  margin-block: 0 10px;
+  color: #555;
+  font-size: 14px;
+}
+.filter-footer .form-actions button {
+  min-height: 48px;
+  border-radius: 99px;
+}
+.filter-footer .form-actions .secondary {
+  flex: 0 0 32%;
+}
+.area-chooser .search-field {
+  background: #f1f1ef;
+  margin-bottom: 14px;
+  box-shadow: none;
+}
+.area-chooser .search-field:focus-within {
+  box-shadow: inset 0 0 0 2px #171717;
+}
+.area-chooser .area-list {
+  display: grid;
+  gap: 4px;
+}
+.area-chooser .area-list button {
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 16px;
+  overflow-wrap: anywhere;
+}
+.area-chooser .area-list button[aria-pressed='true'] {
+  background: #efefed;
+}
+.area-list button > :is(img, svg:first-child) {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  object-fit: cover;
+  border-radius: 12px;
+}
+.area-list button > svg:first-child {
+  padding: 12px;
+  background: #171717;
+  color: white;
+}
+.compare-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 42px;
+  border-radius: 30px;
+  background: #151515;
+  color: #fff;
+  padding: 8px 16px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.pp-sheet:has(.compare-homes) {
+  width: min(100%, 600px);
+}
+.compare-homes {
+  overflow-wrap: anywhere;
+}
+.compare-pair,
+.compare-homes dl > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px clamp(10px, 4vw, 20px);
+}
+.compare-homes dl {
+  margin: 10px 0;
+}
+.compare-homes dl > div {
+  border-top: 1px dashed #ddd;
+  padding: 9px 0;
+}
+.compare-homes dt {
+  grid-column: 1/-1;
+  color: #5c5c5c;
+  font-size: 13px;
+}
+.compare-homes dd {
+  margin: 0;
+  line-height: 1.2;
+  font-weight: 700;
+}
+.compare-pair > div > a {
+  display: grid;
+  place-items: center;
+  background: #eee;
+  border-radius: 14px;
+  overflow: hidden;
+  aspect-ratio: 1.9;
+  margin-bottom: 8px;
+}
+.compare-pair img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.compare-pair select {
+  background: #efefed;
+  min-height: 44px;
+  width: 100%;
+  padding-left: 10px;
+  font-weight: 700;
+}
+.compare-pair strong {
+  font-size: 19px;
+  line-height: 1.05;
+}
+.compare-pair .card-rates-link {
+  padding-inline: 5px;
+}
+@media (hover: hover) {
+  .area-chooser button:hover,
+  .clear-search:hover svg {
+    background: #f2f2f1;
+  }
+  .browse-body .applied-filters button:hover {
+    border-color: #adadad;
+  }
+  .compare-button:hover,
+  .feature-image .quick-share:hover {
+    background: #333;
+    box-shadow: 0 4px 10px #0002;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .area-list button,
+  .compare-button,
+  .applied-filters button,
+  .clear-search svg {
+    transition:
+      background-color 0.18s,
+      box-shadow 0.18s,
+      border-color 0.18s,
+      transform 0.18s;
+  }
+  .compare-button:active,
+  .area-list button:active,
+  .applied-filters button:active,
+  .clear-search:active svg {
+    transform: scale(0.97);
+  }
+}
+@media (max-width: 767px) {
+  .browse-heading + .search-bar .search-field {
+    min-width: 0;
+  }
+  .results-block > .empty-list {
+    display: flex;
+    border-radius: 22px;
+    margin-top: 14px;
+    padding: 34px 24px;
+    background: white;
+    text-align: center;
+    align-items: center;
+  }
+}
+@media (min-width: 768px) {
+  .feature-image .quick-share {
+    bottom: 24px;
+    right: 18px;
+  }
+  .result-actions {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    flex-direction: row-reverse;
+  }
+  .compact-property .result-actions .icon-button {
+    position: relative;
+    inset: auto;
+    background: white;
+    box-shadow: 0 2px 6px #0002;
+  }
+  .compact-property .result-actions .save-button[aria-pressed='true'] {
+    background: #111;
+    color: white;
+  }
+  .compact-property .compact-text {
+    padding: 16px;
+  }
+  .compact-property .compact-text p {
+    font-size: 15px;
+  }
+  .compact-property .compact-text small {
+    font-size: 12px;
+  }
+  .compact-property .compact-pic {
+    aspect-ratio: 1.6;
+  }
+  .feature-title p {
+    font-size: 17px;
+  }
+  .pp-sheet:has(.compare-homes) {
+    width: min(calc(100% - 48px), 600px);
+  }
+}
+@media (max-width: 359px) {
+  .feature-image .feature-title {
+    right: 55px;
+    left: 12px;
+    bottom: 12px;
+  }
+  .feature-image .quick-share {
+    right: 10px;
+    bottom: 10px;
+    width: 36px;
+    height: 36px;
+  }
+  .feature-title p {
+    font-size: 13px;
+  }
+  .compare-pair .card-rates-link {
+    font-size: 13px;
+  }
+  .filter-footer .form-actions button {
+    padding: 9px;
+    font-size: 15px;
+  }
+}

@@ -1,9 +1,30 @@
-.bk-nav-label[aria-busy='true'] {
-  text-decoration: underline;
-  text-underline-offset: 4px;
+.bk-workspace nav a:has(.bk-nav-label[aria-busy='true']) {
+  background: #383838;
+  color: white;
+  cursor: progress;
+}
+.bk-workspace nav a:has(.bk-nav-label[aria-busy='true']) > svg {
+  display: none;
+}
+.bk-workspace nav a:has(.bk-nav-label[aria-busy='true'])::before {
+  content: '';
+  width: 19px;
+  height: 19px;
+  border: 2px solid #ffffff52;
+  border-top-color: white;
+  border-radius: 50%;
+}
+.bk-workspace .bk-main:not(.bk-edit-main) > .bk-loading i {
+  height: 62px;
+  width: 100%;
+  border-radius: 18px;
+  background: #dededb;
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .bk-workspace nav a:has(.bk-nav-label[aria-busy='true'])::before {
+    animation: bk-spin 800ms linear infinite;
+  }
   .bk-loading i {
     overflow: hidden;
   }

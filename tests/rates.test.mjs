@@ -25,3 +25,15 @@ test('rent and undisclosed prices do not produce a purchase EMI', () => {
 test('the interest line displays the recorded view total', () => {
   assert.deepEqual([0, 1, 10].map(viewCountLabel), ['0 views', '1 view', '10 views'])
 })
+
+test('adjusted loan terms affect only the visible sale illustration', () => {
+  const terms = { downPaymentPercent: 50, annualInterestPercent: 10, loanYears: 10 }
+  assert.deepEqual(emiEstimate(sale, terms), {
+    monthly: 132151, loan: 10_000_000, downPayment: 10_000_000,
+  })
+  assert.equal(emiEstimate(sale, { ...terms, annualInterestPercent: 0 }).monthly, 83333)
+  assert.equal(emiEstimate(sale, { ...terms, loanYears: 0 }), null)
+  assert.equal(emiEstimate({ ...sale, listingType: 'rent' }, terms), null)
+  assert.equal(emiEstimate({ ...sale, priceDisplayType: 'on-request' }, terms), null)
+  assert.equal(cardRateLabel(sale), 'Est. EMI from ₹67k/mo')
+})

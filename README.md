@@ -20,9 +20,9 @@ NEXT_PUBLIC_SITE_URL=http://127.0.0.1:4173
 
 Choose **Admin** in the navigation or open `/login`. Admin and agent accounts share this sign-in. For manual local demo sign-in, use the username `propertype` and the password in the private `.property-pe/demo-login` file. In local development you can also choose **Open local demo workspace**. The public sample site shows the workspace connection status until Supabase is configured. New local workspaces generate a random password on first run. Set `PROPERTY_PE_DEMO_PASSWORD` before initializing a fresh demo database to choose a different initial password. `PROPERTY_PE_DATA_DIR` selects its location.
 
-**Explore** displays published listings. **Saved** keeps bookmarks in the buyer's browser. **Visits** shows copies of visit requests submitted from that browser, with no stored customer name or telephone number. The broker's inbox holds the actual requests and their current statuses. The example real estate, prices and photography are illustrative. New uploads supply the actual listing photography for a connected agency.
+**Explore** searches across the property name, layout and location. Use **Buy** or **Rent** to set a purchase budget or monthly rent limit in **Filters**. The result count updates before applying the filters, and the URL keeps your search when you go back. **Saved** keeps bookmarks in the buyer’s browser. Save two or more homes to compare layouts, areas, availability and rate summaries side by side. **Visits** shows copies of visit requests submitted from that browser, with no stored customer name or telephone number. The broker's inbox holds the actual requests and their current statuses. The example real estate, prices and photography are illustrative. New uploads supply the actual listing photography for a connected agency.
 
-## Broker workflow
+## Agent workflow
 
 1. Open **Listings**, add a property and enter its name, locality and specifications. Projects and developers can be reused across listings. Empty project-level fields inherit the associated project details.
 2. Upload a cover photo. Add other photographs, plans or a brochure if applicable. Marketing files attached to a published property are accessible to buyers. Use a private document system for confidential records.
@@ -32,11 +32,11 @@ Choose **Admin** in the navigation or open `/login`. Admin and agent accounts sh
 
 ## Map and locations
 
-On phones, **Map** switches from photos to a map of the matching properties. On desktop the map and photos appear side by side. Choose a photo pin to select a property. Location permission is optional. The public location control only centres the map. In the property editor, check the pin before saving, since coordinates will be public on a published listing. Without coordinates, the original Mumbai localities use labelled area centres. For other areas, enter coordinates to add a pin. Leaflet loads the map from OpenStreetMap with attribution.
+On phones, **Map** switches from photos to a map of the matching properties. On desktop the map and photos appear side by side. Choose a photo pin to select a property. Location permission is optional. Use **Expand** to browse the larger map. The location button centres the map on your device and shows approximate straight-line distance to the selected pin. Your position is kept in page memory. In the property editor, check the pin before saving, since coordinates will be public on a published listing. Without coordinates, the original Mumbai localities use labelled area centres. For other areas, enter coordinates to add a pin. Leaflet loads the map from OpenStreetMap with attribution.
 
 ## Rates and views
 
-Sale cards show an illustrative monthly EMI. The example assumes 60% down, a 20-year loan and 8% annual interest on the balance. For a ₹2 crore sale, the ₹80 lakh loan gives an estimated ₹66,915 monthly payment, displayed as **Est. EMI from ₹67k/mo**. The linked property page gives the asking price, down payment, loan and assumptions. Rental cards link to the monthly rent. A broker's price-on-request setting also hides the EMI. The calculation uses the standard reducing-balance formula. [EMI formula](https://www.icicihfc.com/en/calculators/home-loan-emi-calculator)
+Sale cards show an illustrative monthly EMI. The example assumes 60% down, a 20-year loan and 8% annual interest on the balance. For a ₹2 crore sale, the ₹80 lakh loan gives an estimated ₹66,915 monthly payment, displayed as **Est. EMI from ₹67k/mo**. The linked property page gives the asking price, down payment, loan and assumptions. Choose **Adjust EMI** to try another down payment, interest rate or loan term for that visit to the page. This leaves shared estimates unchanged. Rental cards link to the monthly rent. A broker's price-on-request setting also hides the EMI. The calculation uses the standard reducing-balance formula. [EMI formula](https://www.icicihfc.com/en/calculators/home-loan-emi-calculator)
 
 The card's view count comes from recorded property-page views. Repeat visits count as views. Opening a card image or sharing a link does not add a view.
 

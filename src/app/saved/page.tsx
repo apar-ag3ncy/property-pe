@@ -1,3 +1,4 @@
+import { siteOrigin } from '@/lib/site'
 import { Explore } from '@/components/public/explore'
 import { getPublishedProperties } from '@/lib/server/data'
 import { isPublicPreview } from '@/lib/server/validation'
@@ -7,6 +8,7 @@ export const dynamic = 'force-dynamic'
 export default async function Saved() {
   return (
     <Explore
+      siteUrl={siteOrigin()}
       properties={(await getPublishedProperties()).map(summary)}
       savedOnly
       preview={isPublicPreview()}

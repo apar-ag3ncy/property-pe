@@ -5,6 +5,8 @@ import {
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
+  Expand,
+  LoaderCircle,
   LocateFixed,
   MapPin,
   Maximize,
@@ -12,6 +14,7 @@ import {
   Plus,
 } from 'lucide-react'
 import { PropertyLink } from './property-link'
+import { Sheet } from '@/components/ui/sheet'
 import Image from 'next/image'
 import type { LatLngTuple, Map as LeafletMap } from 'leaflet'
 import {
@@ -56,12 +59,16 @@ function animate() {
 
 function frame(map: LeafletMap, points: LatLngTuple[], transition = true) {
   if (!map.getSize().x || !map.getSize().y) return
-  map.fitBounds(points, {
+  const options = {
     maxZoom: 14,
-    paddingTopLeft: [48, 75],
-    paddingBottomRight: [96, 151],
-    animate: transition && animate(),
-  })
+    paddingTopLeft: [48, 75] as [number, number],
+    paddingBottomRight: [96, 151] as [number, number],
+  }
+  // Leaflet's CSS zoom drops a second command during its transition.
+  // Flights can be interrupted, including a quick reset after locating.
+  if (transition && animate())
+    map.flyToBounds(points, { ...options, duration: 0.32 })
+  else map.fitBounds(points, { ...options, animate: false })
 }
 
 export function AreaMap({
@@ -71,6 +78,7 @@ export function AreaMap({
   className = '',
 }: Props) {
   const [chosen, setChosen] = useState('')
+  const [expanded, setExpanded] = useState(false)
   const pins = properties.map(pinFor).filter((p): p is Pin => !!p)
   const selected =
     pins.find((p) => p.home.id === (activeId ?? chosen)) ??
@@ -105,7 +113,25 @@ export function AreaMap({
   }
   return (
     <section className={rootClass} aria-label="Property map">
-      <MapView pins={pins} selected={selected} home={home} onSelect={select} />
+      <MapView
+        pins={pins}
+        selected={selected}
+        home={home}
+        onSelect={select}
+        onExpand={() => setExpanded(true)}
+      />
+      <Sheet title="Property map" open={expanded} onOpenChange={setExpanded}>
+        {expanded && (
+          <div className="area-map area-map-large">
+            <MapView
+              pins={pins}
+              selected={selected}
+              home={home}
+              onSelect={select}
+            />
+          </div>
+        )}
+      </Sheet>
     </section>
   )
 }
@@ -119,8 +145,9 @@ function MapCard({
   selected,
   home,
   group,
+  distance,
   onSelect,
-}: MapContent & { group: Pin[] }) {
+}: MapContent & { group: Pin[]; distance?: string }) {
   const index = selected ? group.indexOf(selected) : -1
   const area = locationLabel(home)
   const destination =
@@ -142,6 +169,7 @@ function MapCard({
         <span className="area-map-summary" aria-live="polite">
           <strong>{area}</strong>
           <span>
+            {distance && distance + ' · '}
             {selected
               ? selected.approximate
                 ? 'Area centre'
@@ -171,6 +199,7 @@ function MapCard({
         <span className="area-map-summary" aria-live="polite">
           <strong>{home.title}</strong>
           <span>
+            {distance && distance + ' · '}
             {home.locality || home.city}
             {selected?.approximate && ' · Area centre'}
           </span>
@@ -208,13 +237,16 @@ function MapView({
   selected,
   home,
   onSelect,
-}: MapContent & { pins: Pin[] }) {
+  onExpand,
+}: MapContent & { pins: Pin[]; onExpand?: () => void }) {
   const container = useRef<HTMLDivElement>(null)
   const [scene, setScene] = useState<Scene>()
   const [error, setError] = useState(false)
+  const [loaded, setLoaded] = useState(false)
   const [notice, setNotice] = useState('')
   const [here, setHere] = useState<LatLngTuple>()
   const [locating, setLocating] = useState(false)
+  const locationRequest = useRef({ id: 0 })
   // Combine nearby pins at the current zoom so every home is tappable.
   const [zoom, setZoom] = useState(0)
   const groups: Pin[][] = []
@@ -246,6 +278,7 @@ function MapView({
   useEffect(() => {
     const target = container.current
     if (!target) return
+    const pendingLocation = locationRequest.current
     let map: LeafletMap | undefined
     let cancelled = false
     // On phones the map starts hidden. Defer Leaflet and tiles until opened.
@@ -275,7 +308,10 @@ function MapView({
               referrerPolicy: 'strict-origin-when-cross-origin',
             },
           )
-          tiles.on('tileload', () => setError(false))
+          tiles.on('tileload', () => {
+            setLoaded(true)
+            setError(false)
+          })
           tiles.on('load', () =>
             setError(
               !container.current?.querySelector('.leaflet-tile-loaded[src]'),
@@ -292,6 +328,7 @@ function MapView({
     visible.observe(target)
     return () => {
       cancelled = true
+      pendingLocation.id++
       visible.disconnect()
       map?.remove()
     }
@@ -332,24 +369,29 @@ function MapView({
     })
       .bindTooltip('Your location')
       .addTo(scene.map)
-    scene.map.setView(here, 14, { animate: animate() })
     return () => {
       dot.remove()
     }
   }, [scene, here])
 
   function locate() {
+    if (!scene) return
     if (!navigator.geolocation)
       return setNotice('Location is unavailable in this browser.')
+    const request = ++locationRequest.current.id
     setLocating(true)
     setNotice('Finding your location…')
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
-        setHere([coords.latitude, coords.longitude])
+        if (locationRequest.current.id !== request) return
+        const point: LatLngTuple = [coords.latitude, coords.longitude]
+        setHere(point)
+        scene.map.flyTo(point, 14, { animate: animate(), duration: 0.32 })
         setLocating(false)
         setNotice('')
       },
       () => {
+        if (locationRequest.current.id !== request) return
         setNotice('Couldn’t locate you. Allow location access and try again.')
         setLocating(false)
       },
@@ -364,6 +406,22 @@ function MapView({
         ref={container}
         aria-label="Interactive map"
       />
+      {!loaded && !error && (
+        <div className="area-map-loading" role="status">
+          <LoaderCircle size={16} aria-hidden /> Loading map
+        </div>
+      )}
+      {onExpand && !notice && !error && selected && (
+        <button
+          type="button"
+          className="area-map-expand"
+          aria-label="Expand map"
+          aria-haspopup="dialog"
+          onClick={onExpand}
+        >
+          <Expand size={17} /> Expand
+        </button>
+      )}
       {scene &&
         groups.map((group) => (
           <MapMarker
@@ -383,17 +441,20 @@ function MapView({
             disabled={locating}
             onClick={locate}
           >
-            <LocateFixed />
+            {locating ? <LoaderCircle /> : <LocateFixed />}
           </button>
           <button
             type="button"
             aria-label="Show all properties"
-            onClick={() =>
+            onClick={() => {
+              locationRequest.current.id++
+              setLocating(false)
+              setNotice('')
               frame(
                 scene.map,
                 pins.map((p) => p.point),
               )
-            }
+            }}
           >
             <Maximize />
           </button>
@@ -401,6 +462,7 @@ function MapView({
             <button
               type="button"
               aria-label="Zoom in"
+              disabled={zoom >= scene.map.getMaxZoom()}
               onClick={() => scene.map.zoomIn()}
             >
               <Plus />
@@ -408,6 +470,7 @@ function MapView({
             <button
               type="button"
               aria-label="Zoom out"
+              disabled={zoom <= scene.map.getMinZoom()}
               onClick={() => scene.map.zoomOut()}
             >
               <Minus />
@@ -444,6 +507,13 @@ function MapView({
         selected={selected}
         home={home}
         group={activeGroup}
+        distance={
+          scene && here && selected
+            ? '~' +
+              (scene.map.distance(here, selected.point) / 1000).toFixed(1) +
+              ' km'
+            : undefined
+        }
         onSelect={onSelect}
       />
       <a

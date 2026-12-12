@@ -1,24 +1,56 @@
 'use client'
 import { useRef, useState } from 'react'
-import { Archive, Eye, Pencil, Share2, Undo2 } from 'lucide-react'
+import { Archive, Check, Copy, Eye, Pencil, Share2, Undo2 } from 'lucide-react'
 import type { Property, Theme } from '@/lib/server/types'
 import { CardSharePanel } from '@/components/ui/image-share-actions'
 import { CardStylePicker } from './CardStylePicker'
 import {
+  locationLabel,
+  propertyRatesPath,
+  priceLabel,
+} from '@/lib/presentation'
+import './listing-tools.css'
+import {
   Feedback,
   Sheet,
   message,
-  money,
+  label,
   request,
   WorkspaceLink as Link,
 } from './client'
 
-export function listingPrice(p: Property) {
-  return p.priceDisplayType === 'on-request'
-    ? 'Price on request'
-    : (p.priceDisplayType === 'starting-from' ? 'From ' : '') +
-        money(p.price) +
-        (p.listingType === 'rent' && p.price != null ? ' / month' : '')
+export const listingPrice = priceLabel
+
+function CopyRates({ slug }: { slug: string }) {
+  const [result, setResult] = useState('')
+  async function copy() {
+    const url = new URL(
+      propertyRatesPath(slug),
+      process.env.NEXT_PUBLIC_SITE_URL || window.location.origin,
+    ).href
+    try {
+      await navigator.clipboard.writeText(url)
+      setResult('copied')
+    } catch {
+      setResult(url)
+    }
+  }
+  return (
+    <>
+      <button type="button" onClick={copy} aria-live="polite">
+        {result === 'copied' ? <Check size={19} /> : <Copy size={19} />}
+        {result === 'copied' ? 'Rates link copied' : 'Copy rates link'}
+      </button>
+      {result && result !== 'copied' && (
+        <input
+          aria-label="Rates link"
+          readOnly
+          value={result}
+          onFocus={(e) => e.target.select()}
+        />
+      )}
+    </>
+  )
 }
 export function ListingActions({
   property: p,
@@ -135,12 +167,24 @@ export function ListingActions({
                 ? 'Archive listing'
                 : 'Unpublish listing'}
           </button>
-          <button className="bk-secondary" onClick={() => setView('actions')}>
+          <button
+            className="bk-secondary"
+            disabled={busy}
+            onClick={() => setView('actions')}
+          >
             Keep listing
           </button>
         </div>
       ) : (
-        <div className="bk-action-list">
+        <div className="bk-action-list bk-property-menu">
+          <div className="bk-action-summary">
+            <strong>
+              {locationLabel(p) || 'Location pending'} · {listingPrice(p)}
+            </strong>
+            <span>
+              {label(p.publicationStatus)} · {p.referenceNumber}
+            </span>
+          </div>
           <Link href={'/dashboard/properties/' + p.id + '/edit'}>
             <Pencil size={19} />
             Edit listing
@@ -155,6 +199,7 @@ export function ListingActions({
                 <Share2 size={19} />
                 Share property
               </button>
+              <CopyRates slug={p.slug} />
               <button onClick={() => setView('unpublish')}>
                 <Undo2 size={19} />
                 Unpublish

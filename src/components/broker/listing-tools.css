@@ -1,0 +1,204 @@
+.bk-inventory-bar,
+.bk-filter-buttons,
+.bk-list-sort,
+.bk-listing-views {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.bk-inventory-bar {
+  justify-content: space-between;
+  margin-top: 22px;
+}
+.bk-root .bk-inventory-bar .bk-primary,
+.bk-sheet .bk-filter-buttons .bk-primary {
+  width: max-content;
+}
+.bk-publication-options {
+  display: flex;
+  padding: 4px;
+  border-radius: 40px;
+  background: #dededb;
+}
+.bk-root .bk-publication-options button {
+  flex: auto;
+  min-height: 38px;
+  padding-inline: clamp(6px, 1.5vw, 22px);
+  font-size: 14px;
+  color: #555;
+  border-radius: inherit;
+  font-weight: 700;
+}
+.bk-publication-options button[aria-pressed='true'] {
+  color: #111;
+  box-shadow: 0 2px 9px #0001;
+  background: white;
+}
+.bk-main[data-view='properties'] > .bk-section-heading.bk-inventory-count {
+  margin: 10px 0 12px;
+}
+.bk-inventory-count > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bk-inventory-count .bk-clear-filters {
+  max-width: calc(100% - 8px);
+}
+.bk-list-sort {
+  font-size: 14px;
+  flex: none;
+}
+.bk-list-sort select {
+  min-height: 40px;
+  cursor: pointer;
+  background: transparent;
+}
+.bk-list-tools .bk-search button {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  min-width: 32px;
+}
+.bk-listing-views {
+  margin-top: 3px;
+}
+.bk-property-grid .bk-listing-actions .bk-round {
+  min-width: 40px;
+  height: 40px;
+}
+.bk-action-summary {
+  display: grid;
+  gap: 4px;
+  padding: 14px;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+  border-radius: 15px;
+  background: #efefed;
+}
+.bk-action-summary span {
+  font-size: 14px;
+  color: #555;
+}
+.bk-property-menu input {
+  padding: 10px;
+  min-width: 0;
+}
+.bk-sheet .bk-property-menu :is(a, button) {
+  border: 0;
+  background: transparent;
+  min-height: 50px;
+  padding: 6px 10px;
+  border-radius: 12px;
+}
+.bk-filter-buttons {
+  justify-content: space-between;
+  grid-column: 1 / -1;
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding-block: 8px;
+}
+@media (min-width: 480px) {
+  .bk-sheet .bk-list-filter-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 767px) {
+  .bk-main[data-view='properties'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    align-content: start;
+    align-items: center;
+  }
+  .bk-main[data-view='properties'] > * {
+    grid-column: 1/-1;
+    min-width: 0;
+  }
+  .bk-main[data-view='properties'] > .bk-page-title {
+    grid-area: 1/1;
+    margin: 0;
+  }
+  .bk-main[data-view='properties'] > .bk-page-title h1 {
+    font-size: clamp(25px, 7vw, 33px);
+  }
+  .bk-inventory-bar {
+    display: contents;
+  }
+  .bk-main[data-view='properties'] .bk-property-grid {
+    display: block;
+  }
+  .bk-main[data-view='properties'] .bk-inventory-bar .bk-primary {
+    width: max-content;
+    grid-area: 1/2;
+    font-size: 14px;
+    padding: 9px 11px;
+    gap: 4px;
+    min-height: 42px;
+  }
+  .bk-publication-options {
+    grid-column: 1/-1;
+  }
+  .bk-main[data-view='properties'] .bk-list-tools {
+    margin: 16px 0 12px;
+  }
+  .bk-property-grid .bk-listing {
+    padding: 12px;
+    background: white;
+    border: 0;
+    border-radius: 17px;
+    margin-bottom: 12px;
+  }
+  .bk-property-grid .bk-listing-open {
+    gap: 10px;
+  }
+  .bk-property-grid .bk-thumb {
+    aspect-ratio: 4/5;
+    align-self: center;
+  }
+  .bk-property-grid .bk-listing-actions {
+    align-self: center;
+  }
+  .bk-property-grid .bk-listing-actions .bk-round {
+    background: #f3f3f2;
+  }
+}
+@media (max-width: 360px) {
+  .bk-root .bk-publication-options button {
+    font-size: 13px;
+    padding-inline: 3px;
+  }
+  .bk-property-grid .bk-listing {
+    padding: 9px;
+  }
+  .bk-property-grid .bk-thumb {
+    width: 60px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .bk-sheet .bk-property-menu :is(a, button):hover,
+  .bk-publication-options button[aria-pressed='false']:hover {
+    background: #f4f4f3;
+  }
+  .bk-property-grid .bk-listing:hover {
+    box-shadow: 0 8px 22px #0001;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bk-publication-options button,
+  .bk-property-grid .bk-listing {
+    transition:
+      background-color 180ms,
+      color 180ms,
+      box-shadow 200ms;
+  }
+  .style-swatch svg {
+    animation: bk-swatch-in 180ms ease-out;
+  }
+}
+@keyframes bk-swatch-in {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+}

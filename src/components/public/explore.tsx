@@ -1,22 +1,22 @@
 'use client'
 import Link from 'next/link'
 import Image, { getImageProps } from 'next/image'
-import { useId, useState } from 'react'
+import { useRef, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import {
   ArrowRight,
   ArrowUpRight,
   Building2,
-  Check,
+  Bookmark,
+  Columns2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  DoorOpen,
+  Share2,
   Eye,
-  KeyRound,
   Images,
   Map as MapIcon,
   MapPin,
-  MapPinned,
   Search,
   SlidersHorizontal,
   X,
@@ -33,30 +33,28 @@ import {
 } from '@/lib/presentation'
 import { AreaMap } from './area-map'
 import { BottomTabs, BrandHeader, SaveButton } from './chrome'
-import { useSaved } from './local'
+import { useSaved, track } from './local'
+import {
+  defaultSearch,
+  findHomes,
+  searchFromParams,
+  setSearchParams,
+  type HomeSearch,
+} from '@/lib/home-search'
+import {
+  AreaList,
+  ActiveFilters,
+  CompareHomes,
+  FilterForm,
+  ListingType,
+  propertyCount,
+  unique,
+} from './home-controls'
+import { CardSharePanel } from '@/components/ui/image-share-actions'
+import './browse.css'
 import { PropertyLink } from './property-link'
 import { useResultMotion } from './use-result-motion'
 import { usePropertyCarousel } from './use-property-carousel'
-type Filters = {
-  area: string
-  configuration: string
-  type: string
-  sort: string
-}
-const defaults: Filters = {
-  area: '',
-  configuration: '',
-  type: '',
-  sort: 'featured',
-}
-const kinds = [
-  { v: 'all', title: 'All', icon: Building2 },
-  { v: 'sale', title: 'Buy', icon: KeyRound },
-  { v: 'rent', title: 'Rent', icon: DoorOpen },
-]
-function options(values: string[]) {
-  return [...new Set(values.filter(Boolean))].sort()
-}
 const coverSizes = {
   featured: '(min-width: 1320px) 675px, (min-width: 768px) 52vw',
   result:
@@ -141,10 +139,33 @@ function CardRates({
     </div>
   )
 }
+type Share = (p: HomeSummary) => void
+
+function QuickShare({ p, share }: { p: HomeSummary; share: Share }) {
+  return (
+    <button
+      className="icon-button quick-share"
+      aria-haspopup="dialog"
+      aria-label={'Share ' + p.title}
+      onClick={() => share(p)}
+    >
+      <Share2 size={18} />
+    </button>
+  )
+}
+
+function listingLabel(p: HomeSummary) {
+  if (p.availabilityStatus && p.availabilityStatus !== 'available')
+    return readable(p.availabilityStatus)
+  return p.listingType === 'sale' ? 'For sale' : 'For rent'
+}
+
 function Discovery({
+  share,
   items,
   mapOpen,
 }: {
+  share: Share
   items: HomeSummary[]
   mapOpen: boolean
 }) {
@@ -184,12 +205,15 @@ function Discovery({
           {items.map((p, i) => (
             <article className="feature-card" key={p.id} inert={active !== i}>
               <div className="feature-image">
-                <PropertyLink href={'/p/' + p.slug} aria-label={'View ' + p.title}>
+                <PropertyLink
+                  href={'/p/' + p.slug}
+                  aria-label={'View ' + p.title}
+                >
                   <Cover p={p} priority={i === 0} slot="featured" />
                   <div className="photo-scrim" />
                   <span className="sale-tag">
                     <i />
-                    {p.listingType === 'sale' ? 'For sale' : 'For rent'}
+                    {listingLabel(p)}
                   </span>
                   <div className="feature-title">
                     <h3>{p.title}</h3>
@@ -200,6 +224,7 @@ function Discovery({
                   </div>
                 </PropertyLink>
                 <SaveButton id={p.id} title={p.title} overlay />
+                <QuickShare p={p} share={share} />
               </div>
               <CardRates p={p} featured />
             </article>
@@ -214,7 +239,7 @@ function Discovery({
     </div>
   )
 }
-export function CompactProperty({ p }: { p: HomeSummary }) {
+function CompactProperty({ p, share }: { p: HomeSummary; share: Share }) {
   return (
     <article className="compact-property">
       <PropertyLink
@@ -227,14 +252,17 @@ export function CompactProperty({ p }: { p: HomeSummary }) {
         </div>
         <div className="compact-text">
           <small>
-            {p.listingType === 'sale' ? 'For sale' : 'For rent'} ·{' '}
+            {listingLabel(p)} ·{' '}
             {p.configuration || readable(p.propertyType)}
           </small>
           <h3>{p.title}</h3>
           <p>{locationLabel(p)}</p>
         </div>
       </PropertyLink>
-      <SaveButton id={p.id} title={p.title} />
+      <div className="result-actions">
+        <SaveButton id={p.id} title={p.title} />
+        <QuickShare p={p} share={share} />
+      </div>
       <CardRates p={p} />
     </article>
   )
@@ -244,74 +272,69 @@ export function Explore({
   demo = false,
   preview = false,
   savedOnly = false,
+  siteUrl,
 }: {
   properties: HomeSummary[]
   demo?: boolean
   preview?: boolean
   savedOnly?: boolean
+  siteUrl: string
 }) {
-  const [kind, setKind] = useState('all'),
-    [query, setQuery] = useState(''),
-    [filters, setFilters] = useState<Filters>(defaults),
-    [editing, setEditing] = useState<Filters>(defaults)
+  const params = useSearchParams()
+  // Feedback is immediate while the router commits a history change. A new
+  // URL (including tapping Explore again) always replaces the previous edit.
+  const [edit, setEdit] = useState<{
+    from: typeof params
+    value: HomeSearch
+  }>()
+  const filters = edit?.from === params ? edit.value : searchFromParams(params)
   const [mapOpen, setMapOpen] = useState(false)
-  const [sheet, setSheet] = useState<'filters' | 'area' | null>(null)
-  const saved = useSaved(),
-    id = useId()
-  const base = savedOnly
-    ? properties.filter((p) => saved.includes(p.id))
-    : properties
-  const homesByArea = new Map<string, HomeSummary[]>()
-  for (const property of base) {
-    if (!property.locality) continue
-    const group = homesByArea.get(property.locality)
-    if (group) group.push(property)
-    else homesByArea.set(property.locality, [property])
-  }
-  const areas = [...homesByArea.keys()].sort()
-  const cities = options(base.map((p) => p.city))
-  const found = base.filter(
-    (p) =>
-      (kind === 'all' || kind === p.listingType) &&
-      (!filters.area || filters.area === p.locality) &&
-      (!filters.type || filters.type === p.propertyType) &&
-      (!filters.configuration || filters.configuration === p.configuration) &&
-      (!query.trim() ||
-        [p.title, p.city, p.locality, p.propertyType, p.configuration]
-          .join(' ')
-          .toLowerCase()
-          .includes(query.trim().toLowerCase())),
+  const [sheet, setSheet] = useState<'filters' | 'area' | 'compare' | null>(
+    null,
   )
-  if (filters.sort !== 'featured')
-    found.sort((a, b) => {
-      if (a.price == null) return 1
-      if (b.price == null) return -1
-      return (filters.sort === 'low' ? 1 : -1) * (a.price - b.price)
-    })
+  const [sharing, setSharing] = useState<HomeSummary>()
+  const input = useRef<HTMLInputElement>(null)
+  const saved = useSaved()
+  const shortlist = new Map(properties.map((home) => [home.id, home]))
+  const base = savedOnly
+    ? saved.flatMap((id) => shortlist.get(id) ?? [])
+    : properties
+  const areas = unique(base.map((p) => p.locality))
+  const cities = unique(base.map((p) => p.city))
+  const found = findHomes(base, filters)
   const resultsKey = found.map((p) => p.id).join(':')
   const resultsRef = useResultMotion(resultsKey)
-  const narrowed = !!(
-    query.trim() ||
+  const advanced = !!(
     filters.area ||
     filters.configuration ||
     filters.type ||
-    filters.sort !== 'featured' ||
-    kind !== 'all'
+    filters.max ||
+    filters.sort !== 'featured'
   )
+  const narrowed = advanced || !!filters.query.trim() || filters.kind !== 'all'
   const location = filters.area || (cities.length === 1 ? cities[0] : '')
   const heading = savedOnly
     ? 'Saved properties'
     : location
       ? 'Homes in ' + location
       : 'Explore properties'
-  const reset = () => {
-    setFilters(defaults)
-    setQuery('')
-    setKind('all')
+
+  // Keep back navigation and shared searches useful without a server round trip.
+  function change(patch: Partial<HomeSearch>) {
+    const next = { ...filters, ...patch }
+    setEdit({ from: params, value: next })
+    const url = new URL(window.location.href)
+    setSearchParams(url.searchParams, next)
+    if (url.href !== window.location.href)
+      window.history.replaceState(null, '', url)
   }
-  const applyArea = (area: string) => {
-    setFilters((f) => ({ ...f, area }))
+  function apply(patch: Partial<HomeSearch>) {
+    change(patch)
     setSheet(null)
+  }
+  function share(p: HomeSummary) {
+    setSharing(p)
+    if (!preview) track(p.id, 'share')
   }
   return (
     <>
@@ -319,6 +342,7 @@ export function Explore({
         <button
           className="location-pill"
           disabled={!areas.length}
+          aria-expanded={sheet === 'area'}
           aria-haspopup="dialog"
           onClick={() => setSheet('area')}
         >
@@ -339,44 +363,48 @@ export function Explore({
           {(!savedOnly || base.length > 0) && (
             <>
               <div className="search-bar">
-                <label className="search-field">
+                <div className="search-field" role="search">
                   <Search size={20} />
                   <input
                     type="search"
                     aria-label="Search properties"
                     placeholder="Property, area or city"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    ref={input}
+                    maxLength={160}
+                    enterKeyHint="search"
+                    value={filters.query}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') e.currentTarget.blur()
+                    }}
+                    onChange={(e) => change({ query: e.target.value })}
                   />
-                </label>
+                  {filters.query && (
+                    <button
+                      className="clear-search"
+                      aria-label="Clear search"
+                      onClick={() => {
+                        change({ query: '' })
+                        input.current?.focus()
+                      }}
+                    >
+                      <X size={16} />
+                    </button>
+                  )}
+                </div>
                 <button
                   className="filter-button"
                   aria-label="Filter properties"
-                  onClick={() => {
-                    setEditing(filters)
-                    setSheet('filters')
-                  }}
+                  aria-haspopup="dialog"
+                  aria-expanded={sheet === 'filters'}
+                  onClick={() => setSheet('filters')}
                 >
                   <SlidersHorizontal size={21} />
                   <span className="wide-only">Filters</span>
-                  {(filters.type ||
-                    filters.configuration ||
-                    filters.sort !== 'featured') && <i />}
+                  {advanced && <i />}
                 </button>
               </div>
               <div className="type-tabs">
-                <div className="kind-switch" role="group" aria-label="Listing type">
-                  {kinds.map(({ v, title, icon: Icon }) => (
-                    <button
-                      key={v}
-                      aria-pressed={kind === v}
-                      onClick={() => setKind(v)}
-                    >
-                      <Icon size={16} strokeWidth={1.8} />
-                      {title}
-                    </button>
-                  ))}
-                </div>
+                <ListingType value={filters} change={change} />
                 {!savedOnly && found.length > 0 && (
                   <button
                     className="map-switch"
@@ -391,30 +419,21 @@ export function Explore({
             </>
           )}
         </div>
-        {narrowed && (
-          <div className="applied-filters">
-            {[
-              filters.area,
-              filters.type && readable(filters.type),
-              filters.configuration,
-            ]
-              .filter(Boolean)
-              .map((v) => (
-                <span key={v}>{v}</span>
-              ))}
-            <button onClick={reset}>
-              Clear filters <X size={12} />
-            </button>
-          </div>
-        )}
+        <ActiveFilters value={filters} change={change} />
+
         {!savedOnly && found.length > 0 && (
           <Discovery
             key={resultsKey}
             items={found}
+            share={share}
             mapOpen={mapOpen}
           />
         )}
-        <section ref={resultsRef} className="results-block" aria-label="Property results">
+        <section
+          ref={resultsRef}
+          className="results-block"
+          aria-label="Property results"
+        >
           <div className="section-line">
             <h2>
               {savedOnly
@@ -423,16 +442,35 @@ export function Explore({
                   ? 'Matching properties'
                   : 'All properties'}
             </h2>
-            <span className="muted-count">
-              {found.length} {found.length === 1 ? 'property' : 'properties'}
+            <span
+              className={
+                savedOnly && base.length > 1 ? 'sr-only' : 'muted-count'
+              }
+              aria-live="polite"
+              aria-atomic="true"
+            >
+              {propertyCount(found.length)}
             </span>
+            {savedOnly && base.length > 1 && (
+              <button
+                className="compare-button"
+                aria-haspopup="dialog"
+                onClick={() => setSheet('compare')}
+              >
+                <Columns2 size={17} /> Compare
+              </button>
+            )}
           </div>
           {found.map((p) => (
-            <CompactProperty p={p} key={p.id} />
+            <CompactProperty share={share} p={p} key={p.id} />
           ))}
           {!found.length && (
             <div className="empty-list">
-              <Search size={27} />
+              {savedOnly && !base.length ? (
+                <Bookmark size={29} />
+              ) : (
+                <Search size={27} />
+              )}
               <h3>
                 {savedOnly && !base.length
                   ? 'Your shortlist starts here'
@@ -442,14 +480,17 @@ export function Explore({
               </h3>
               <p>
                 {savedOnly && !base.length
-                  ? 'Tap the bookmark on a property to keep its card here.'
+                  ? 'Bookmark homes to compare them here on this device.'
                   : narrowed
                     ? 'Try a different locality or clear your filters.'
                     : 'Published property cards will appear here.'}
               </p>
-              {narrowed ? (
-                <button className="primary" onClick={reset}>
-                  Clear filters
+              {narrowed && (!savedOnly || base.length > 0) ? (
+                <button
+                  className="primary"
+                  onClick={() => change(defaultSearch)}
+                >
+                  Show all properties
                 </button>
               ) : savedOnly ? (
                 <Link className="primary" href="/">
@@ -471,101 +512,47 @@ export function Explore({
       </main>
       <BottomTabs preview={preview} />
       <Sheet
-        open={sheet === 'area'}
+        open={sheet !== null}
         onOpenChange={(open) => {
           if (!open) setSheet(null)
         }}
-        title="Choose an area"
+        title={
+          sheet === 'area'
+            ? 'Choose an area'
+            : sheet === 'compare'
+              ? 'Compare homes'
+              : 'Filter properties'
+        }
       >
-        <div className="area-list">
-          {['', ...areas].map((a) => (
-            <button key={a} onClick={() => applyArea(a)}>
-              <MapPinned size={19} />
-              <span>
-                {a || 'All locations'}
-                <small>
-                  {a
-                    ? options(homesByArea.get(a)!.map((p) => p.city)).join(', ')
-                    : 'Entire collection'}
-                </small>
-              </span>
-              {filters.area === a && <Check size={18} />}
-            </button>
-          ))}
-        </div>
+        {sheet === 'area' && (
+          <AreaList
+            homes={base}
+            areas={areas}
+            current={filters.area}
+            apply={(area) => apply({ area })}
+          />
+        )}
+        {sheet === 'filters' && (
+          <FilterForm homes={base} initial={filters} apply={apply} />
+        )}
+        {sheet === 'compare' && base.length >= 2 && (
+          <CompareHomes homes={base} />
+        )}
       </Sheet>
       <Sheet
-        open={sheet === 'filters'}
+        open={!!sharing}
         onOpenChange={(open) => {
-          if (!open) setSheet(null)
+          if (!open) setSharing(undefined)
         }}
-        title="Filter properties"
+        title="Share property card"
       >
-        <form
-          className="public-form"
-          onSubmit={(e) => {
-            e.preventDefault()
-            setFilters(editing)
-            setSheet(null)
-          }}
-        >
-          {(
-            [
-              { key: 'area', label: 'Locality', list: areas },
-              {
-                key: 'type',
-                label: 'Property type',
-                list: options(base.map((p) => p.propertyType)),
-              },
-              {
-                key: 'configuration',
-                label: 'Configuration',
-                list: options(base.map((p) => p.configuration)),
-              },
-            ] as const
-          ).map((field) => (
-            <label key={field.key} htmlFor={id + field.key}>
-              {field.label}
-              <select
-                id={id + field.key}
-                value={editing[field.key]}
-                onChange={(e) =>
-                  setEditing({ ...editing, [field.key]: e.target.value })
-                }
-              >
-                <option value="">Any</option>
-                {field.list.map((v) => (
-                  <option key={v} value={v}>
-                    {field.key === 'type' ? readable(v) : v}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
-          <label>
-            Sort by
-            <select
-              value={editing.sort}
-              onChange={(e) => setEditing({ ...editing, sort: e.target.value })}
-            >
-              <option value="featured">Featured order</option>
-              <option value="low">Price · low to high</option>
-              <option value="high">Price · high to low</option>
-            </select>
-          </label>
-          <div className="form-actions">
-            <button
-              className="secondary"
-              type="button"
-              onClick={() => setEditing(defaults)}
-            >
-              Reset
-            </button>
-            <button className="primary">
-              Show properties <ArrowRight size={16} />
-            </button>
-          </div>
-        </form>
+        {sharing && (
+          <CardSharePanel
+            property={sharing}
+            siteUrl={siteUrl}
+            onExplore={() => setSharing(undefined)}
+          />
+        )}
       </Sheet>
     </>
   )

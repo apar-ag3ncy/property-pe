@@ -3,7 +3,14 @@ import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, ArrowRight, Eye, EyeOff, KeyRound } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LoaderCircle,
+} from 'lucide-react'
 import { Feedback, request, message } from './client'
 import './broker.css'
 
@@ -26,6 +33,7 @@ export default function Auth({
     [busy, setBusy] = useState(false)
   const [error, setError] = useState(''),
     [notice, setNotice] = useState('')
+  const [finished, setFinished] = useState(false)
   const [demo, setDemo] = useState<{ email: string; password: string } | null>(
     null,
   )
@@ -83,6 +91,7 @@ export default function Auth({
         await request('/api/auth/reset', 'PUT', { ...recovery, password })
         setRecovery(null)
         setPassword('')
+        setFinished(true)
         setNotice('Your new password is saved. Return to sign in.')
       } else {
         const credentials = local && demo ? demo : { email, password }
@@ -96,11 +105,13 @@ export default function Auth({
       setBusy(false)
     }
   }
-  const title = reset
-    ? recovery
-      ? 'Choose a password'
-      : 'Reset password'
-    : 'Admin sign in'
+  const title = finished
+    ? 'Password updated'
+    : reset
+      ? recovery
+        ? 'Choose a password'
+        : 'Reset password'
+      : 'Admin sign in'
   return (
     <main className="bk-root bk-auth">
       <header className="bk-header">
@@ -115,6 +126,7 @@ export default function Auth({
             alt="Property Pe"
           />
         </Link>
+        <span className="bk-workspace-label">Agent workspace</span>
       </header>
       <div className="bk-auth-main">
         <Link className="bk-back" href={reset ? '/login' : '/'}>
@@ -122,23 +134,41 @@ export default function Auth({
           {reset ? 'Back to sign in' : 'Browse properties'}
         </Link>
         <h1>{title}</h1>
-        <p>
-          {preview
-            ? 'This site is showing sample listings. Admin sign-in becomes available when the agency connects its Supabase project.'
-            : reset
-              ? recovery
-                ? 'Set a new password to access your workspace.'
-                : 'Enter your account email to request a reset link.'
-              : 'Manage your property cards and buyer enquiries.'}
-        </p>
-        {!preview && (
-          <form className="bk-form" onSubmit={submit}>
+        {finished ? (
+          <>
+            <p>{notice}</p>
+            <Link href="/login" className="bk-primary">
+              Sign in <ArrowRight size={17} aria-hidden />
+            </Link>
+          </>
+        ) : (
+          <p>
+            {preview
+              ? 'This site is showing sample listings. Admin sign-in becomes available when the agency connects its Supabase project.'
+              : reset
+                ? recovery
+                  ? 'Set a new password to access your workspace.'
+                  : 'Enter your account email to request a reset link.'
+                : 'Manage your property cards and buyer enquiries.'}
+          </p>
+        )}
+        {!preview && !finished && (
+          <form
+            className="bk-form"
+            onSubmit={submit}
+            aria-busy={busy}
+            onChange={() => {
+              if (error) setError('')
+              if (notice) setNotice('')
+            }}
+          >
             {!recovery && (
               <label>
                 {useUsername ? 'Username or email' : 'Email address'}
                 <input
                   type={useUsername ? 'text' : 'email'}
                   name={useUsername ? 'username' : 'email'}
+                  maxLength={254}
                   autoComplete={useUsername ? 'username' : 'email'}
                   autoCapitalize="none"
                   autoCorrect="off"
@@ -150,13 +180,21 @@ export default function Auth({
               </label>
             )}
             {(!reset || recovery) && (
-              <label>
-                {recovery ? 'New password' : 'Password'}
+              <div className="bk-password-field">
+                <label htmlFor="agent-password">
+                  {recovery ? 'New password' : 'Password'}
+                </label>
                 <span className="bk-password">
                   <input
+                    id="agent-password"
+                    name="password"
                     type={visible ? 'text' : 'password'}
-                    autoComplete={recovery ? 'new-password' : 'current-password'}
+                    autoComplete={
+                      recovery ? 'new-password' : 'current-password'
+                    }
                     minLength={recovery ? 10 : 1}
+                    maxLength={recovery ? 200 : 300}
+                    aria-describedby={recovery ? 'password-hint' : undefined}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
@@ -169,7 +207,12 @@ export default function Auth({
                     {visible ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </span>
-              </label>
+                {recovery && (
+                  <small className="bk-hint" id="password-hint">
+                    Use at least 10 characters.
+                  </small>
+                )}
+              </div>
             )}
             {!reset && allowRecovery && (
               <Link className="bk-text-link" href="/forgot-password">
@@ -185,7 +228,11 @@ export default function Auth({
                     ? 'Save password'
                     : 'Request reset link'
                   : 'Sign in'}
-              <ArrowRight size={17} />
+              {busy ? (
+                <LoaderCircle size={17} className="bk-spin" aria-hidden />
+              ) : (
+                <ArrowRight size={17} aria-hidden />
+              )}
             </button>
             {!reset && demo && (
               <button

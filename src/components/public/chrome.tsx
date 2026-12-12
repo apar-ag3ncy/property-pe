@@ -1,5 +1,5 @@
 'use client'
-import Link from 'next/link'
+import Link, { useLinkStatus } from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import {
@@ -7,11 +7,13 @@ import {
   Bookmark,
   CalendarDays,
   Compass,
+  Check,
+  Undo2,
+  X,
   UserRound,
 } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { toggleSaved, useSaved } from './local'
-import { useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { setSaved, useSaved } from './local'
 
 const destinations = [
   { path: '/', label: 'Explore', icon: Compass },
@@ -57,6 +59,7 @@ export function BrandHeader({
       )}
       <Navigation className="header-tabs" preview={preview} />
       {children}
+      <SaveNotice />
     </header>
   )
 }
@@ -68,6 +71,7 @@ function Navigation({
   preview: boolean
 }) {
   const current = usePathname()
+  const saved = useSaved()
   const links = preview
     ? destinations.filter(({ path }) => path !== '/visits')
     : destinations
@@ -81,11 +85,84 @@ function Navigation({
         >
           <span>
             <Icon size={21} strokeWidth={current === path ? 2.3 : 1.65} />
+            {path === '/saved' && saved.length > 0 && (
+              <b className="saved-badge" aria-hidden>
+                {saved.length > 99 ? '99+' : saved.length}
+              </b>
+            )}
           </span>
           {label}
+          <OpeningPage />
         </Link>
       ))}
     </nav>
+  )
+}
+function OpeningPage() {
+  const { pending } = useLinkStatus()
+  return (
+    pending && (
+      <i role="status" aria-label="Opening page" className="opening-property" />
+    )
+  )
+}
+
+type SavedChange = {
+  id: string
+  title: string
+  saved: boolean
+  failed?: boolean
+}
+
+// Mount above the results. Removing a saved card unmounts its own button.
+function SaveNotice() {
+  const [change, setChange] = useState<SavedChange>()
+  useEffect(() => {
+    function receive(event: Event) {
+      setChange((event as CustomEvent<SavedChange>).detail)
+    }
+    window.addEventListener('pp:bookmark', receive)
+    return () => window.removeEventListener('pp:bookmark', receive)
+  }, [])
+  useEffect(() => {
+    if (!change) return
+    const timer = window.setTimeout(() => setChange(undefined), 4800)
+    return () => window.clearTimeout(timer)
+  }, [change])
+  if (!change) return null
+  return (
+    <div className="saved-notice">
+      <span role="status">
+        {change.failed ? (
+          'Storage unavailable on this device.'
+        ) : (
+          <>
+            {change.saved ? <Check size={18} /> : <Bookmark size={16} />}
+            <span>
+              {change.saved ? 'Saved ' : 'Removed '}
+              {change.title}
+            </span>
+          </>
+        )}
+      </span>
+      {!change.failed && (
+        <button
+          onClick={() => {
+            if (setSaved(change.id, !change.saved)) setChange(undefined)
+            else setChange({ ...change, failed: true })
+          }}
+        >
+          <Undo2 size={16} />
+          Undo
+        </button>
+      )}
+      <button
+        aria-label="Dismiss notification"
+        onClick={() => setChange(undefined)}
+      >
+        <X size={17} />
+      </button>
+    </div>
   )
 }
 export function BottomTabs({ preview = false }: { preview?: boolean }) {
@@ -101,7 +178,6 @@ export function SaveButton({
   overlay?: boolean
 }) {
   const active = useSaved().includes(id)
-  const [failed, setFailed] = useState(false)
   return (
     <button
       className={'icon-button save-button' + (overlay ? ' overlay-btn' : '')}
@@ -111,14 +187,16 @@ export function SaveButton({
         (active ? ' from saved homes' : '')
       }
       aria-pressed={active}
-      onClick={() => setFailed(!toggleSaved(id))}
+      onClick={() => {
+        const failed = !setSaved(id, !active)
+        window.dispatchEvent(
+          new CustomEvent<SavedChange>('pp:bookmark', {
+            detail: { id, title, saved: !active, failed },
+          }),
+        )
+      }}
     >
       <Bookmark size={19} fill={active ? 'currentColor' : 'none'} />
-      {failed && (
-        <span role="alert" className="save-warning">
-          Browser storage is unavailable.
-        </span>
-      )}
     </button>
   )
 }

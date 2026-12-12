@@ -19,17 +19,32 @@ export function priceLabel(
 }
 
 type ListingPrice = Pick<Property, 'price' | 'priceDisplayType' | 'listingType'>
-const downPaymentPercent = 60
-const annualInterestPercent = 8
-const loanYears = 20
-export const emiAssumptionsLabel = `${downPaymentPercent}% down · ${annualInterestPercent}% p.a. · ${loanYears} years`
+export const defaultLoanTerms = {
+  downPaymentPercent: 60,
+  annualInterestPercent: 8,
+  loanYears: 20,
+}
+export function loanTermsLabel({
+  downPaymentPercent,
+  annualInterestPercent,
+  loanYears,
+} = defaultLoanTerms) {
+  return `${downPaymentPercent}% down · ${annualInterestPercent}% p.a. · ${loanYears} years`
+}
+export const emiAssumptionsLabel = loanTermsLabel()
 
-export function emiEstimate(p: ListingPrice) {
+export function emiEstimate(
+  p: ListingPrice,
+  { downPaymentPercent, annualInterestPercent, loanYears } = defaultLoanTerms,
+) {
   if (
     p.listingType !== 'sale' ||
     p.priceDisplayType === 'on-request' ||
     !p.price ||
-    p.price <= 0
+    p.price <= 0 ||
+    !(downPaymentPercent >= 0 && downPaymentPercent < 100) ||
+    !(annualInterestPercent >= 0 && annualInterestPercent <= 100) ||
+    !(loanYears > 0 && Number.isFinite(loanYears))
   ) {
     return null
   }
@@ -37,7 +52,9 @@ export function emiEstimate(p: ListingPrice) {
   const loan = p.price - downPayment
   const rate = annualInterestPercent / 1200
   const monthly = Math.round(
-    (loan * rate) / (1 - (1 + rate) ** (-loanYears * 12)),
+    rate === 0
+      ? loan / (loanYears * 12)
+      : (loan * rate) / (1 - (1 + rate) ** (-loanYears * 12)),
   )
   return { monthly, loan, downPayment }
 }

@@ -81,12 +81,13 @@ export default function WorkspaceShell({
           </Link>
           <span className="bk-workspace-label">Agent workspace</span>
           <Link href="/" className="bk-public-link">
-            View site <ExternalLink size={13} />
+            View site <ExternalLink size={15} aria-hidden />
           </Link>
           <Link
             className="bk-account"
             href="/dashboard/more"
             aria-label="Workspace settings"
+            aria-current={path === '/dashboard/more' ? 'page' : undefined}
           >
             {initials || <UserRound size={18} aria-hidden />}
           </Link>
@@ -127,7 +128,11 @@ export default function WorkspaceShell({
                 href={href}
                 aria-current={current === i ? 'page' : undefined}
               >
-                <Icon size={21} strokeWidth={current === i ? 2.3 : 1.7} />
+                <Icon
+                  size={21}
+                  aria-hidden
+                  strokeWidth={current === i ? 2.3 : 1.7}
+                />
                 <NavLabel label={label} />
               </Link>
             ))}

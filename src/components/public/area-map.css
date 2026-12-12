@@ -278,3 +278,94 @@
     transition: none !important;
   }
 }
+
+.area-map-expand,
+.area-map-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  position: absolute;
+  background: white;
+  border-radius: 30px;
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: var(--floating-shadow);
+  padding: 10px 14px;
+}
+.area-map-expand {
+  top: 14px;
+  left: 14px;
+  min-height: 44px;
+}
+.area-map-loading {
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: #454545;
+  pointer-events: none;
+}
+.area-map-controls button {
+  width: 44px;
+  height: 44px;
+}
+.area-map .area-map-note {
+  padding: 12px 15px;
+}
+.pp-sheet:has(.area-map-large) {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 1080px);
+  height: 94dvh;
+  max-height: 94dvh;
+}
+.pp-sheet .area-map-large {
+  flex: 1;
+  min-height: 0;
+}
+.area-map-large .area-map-rates {
+  display: flex;
+}
+.area-map-large .area-map-directions {
+  display: none;
+}
+.area-map-large .area-map-card {
+  width: min(540px, calc(100% - 24px));
+}
+.area-map-large .area-map-card .area-map-rates {
+  padding: 11px;
+}
+@media (min-width: 768px) {
+  .pp-sheet:has(.area-map-large) {
+    width: min(calc(100% - 48px), 1080px);
+    height: min(90dvh, 880px);
+  }
+}
+@media (max-height: 480px) {
+  .pp-sheet .area-map-large {
+    flex: auto;
+    min-height: 310px;
+  }
+}
+@media (hover: hover) {
+  .area-map-expand:hover {
+    background: #f6f6f6;
+    box-shadow: 0 4px 14px #0003;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .area-map-loading svg,
+  .area-map-controls button[aria-label='Use my location']:disabled svg {
+    animation: map-spin 0.8s linear infinite;
+  }
+  .area-map-expand {
+    transition:
+      background-color 0.18s,
+      box-shadow 0.18s;
+  }
+  @keyframes map-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}

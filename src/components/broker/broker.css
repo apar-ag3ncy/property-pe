@@ -80,11 +80,9 @@
 .bk-edit-main {
   padding-bottom: calc(32px + env(safe-area-inset-bottom));
 }
-.bk-workspace:has(
-    > .bk-main:is([data-view='overview'], [data-view='properties'])
-  ) {
-  background: radial-gradient(ellipse at 15% 0%, #e7e7e5, transparent 60vw),
-    #f1f1ef;
+.bk-workspace:has(> .bk-main:not(.bk-edit-main)) {
+  background:
+    radial-gradient(ellipse at 15% 0%, #e7e7e5, transparent 60vw), #f1f1ef;
 }
 .bk-tabs,
 .bk-desktop-nav {
@@ -152,7 +150,7 @@
 .bk-workspace .bk-header .bk-public-link {
   background: #fff;
   margin-left: auto;
-  min-height: 40px;
+  min-height: 44px;
 }
 .bk-header .bk-account {
   display: grid;
@@ -166,7 +164,7 @@
   font-weight: 700;
   font-size: 15px;
 }
-.bk-workspace .bk-workspace-label {
+.bk-header .bk-workspace-label {
   color: #171717;
   display: block;
   font-size: clamp(15px, 4.3vw, 20px);
@@ -280,11 +278,11 @@
   background: transparent;
   border: 0;
   font-size: 14px;
-  min-height: 36px;
   padding: 0;
   font-weight: 700;
   text-align: left;
   align-self: flex-start;
+  min-height: 44px;
 }
 .bk-link {
   min-height: 40px;
@@ -441,10 +439,11 @@
   height: 36px;
 }
 .bk-menu-group {
-  border-top: 1px solid var(--bk-rule);
+  display: grid;
+  gap: 10px;
 }
 .bk-signout {
-  margin-top: 32px;
+  margin-top: 22px;
 }
 .bk-list-tools {
   display: flex;
@@ -479,7 +478,8 @@
   justify-items: start;
   gap: 10px;
   border: 1px solid var(--bk-rule);
-  border-radius: 13px;
+  background: white;
+  border-radius: 21px;
   padding: 20px;
   margin-top: 12px;
 }
@@ -491,7 +491,7 @@
   line-height: 1.46;
 }
 .bk-accordion {
-  padding: 12px 0;
+  padding: 4px 0;
   border-top: 1px solid var(--bk-rule);
   border-bottom: 1px solid var(--bk-rule);
 }
@@ -502,7 +502,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 29px;
+  min-height: 44px;
   cursor: pointer;
   font-size: 15px;
   font-weight: 700;
@@ -550,9 +550,12 @@
 }
 .bk-error,
 .bk-notice {
-  padding: 11px 12px;
-  border: 1px solid #a7a7a7;
-  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border: 1px solid var(--bk-rule);
+  border-radius: 14px;
   background: #f8f8f8;
   font-size: 14px;
   overflow-wrap: anywhere;
@@ -567,7 +570,7 @@
   border: 0;
   background: transparent;
 }
-.bk-auth .bk-form input {
+.bk-auth .bk-form input:not([type='checkbox']) {
   border-color: #dadad8;
   border-radius: 16px;
   min-height: 48px;
@@ -613,8 +616,8 @@ fieldset.bk-fields {
   padding: 10px 12px;
   background: white;
   color: #111;
-  border: 1px solid #c9c9c9;
-  border-radius: 9px;
+  border: 1px solid #cdcdcb;
+  border-radius: 14px;
   line-height: 1.32;
   font-weight: 400;
   font-size: 16px;
@@ -668,7 +671,8 @@ fieldset.bk-fields {
   justify-content: center;
   align-items: center;
   font-size: 15px;
-  min-height: 38px;
+  min-height: 44px;
+  gap: 7px;
   border-radius: 28px;
 }
 .bk-switch a[aria-current] {
@@ -677,14 +681,35 @@ fieldset.bk-fields {
   box-shadow: 0 2px 8px #0001;
   font-weight: 700;
 }
-.bk-small-select {
-  border: 1px solid var(--bk-rule);
-  border-radius: 8px;
-  padding: 6px 10px;
-  font-size: 14px;
-  max-width: 60%;
-  min-height: 38px;
+.bk-status-filter {
+  display: flex;
+  align-items: center;
+  position: relative;
+  max-width: 62%;
+}
+.bk-status-filter svg {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+}
+.bk-status-filter .bk-small-select {
+  appearance: none;
   background: white;
+  border-radius: 24px;
+  padding: 6px 34px 6px 15px;
+  font-size: 15px;
+  font-weight: 700;
+  min-width: 0;
+  min-height: 44px;
+  text-overflow: ellipsis;
+}
+@media (forced-colors: active) {
+  .bk-status-filter .bk-small-select {
+    appearance: auto;
+  }
+  .bk-status-filter svg {
+    display: none;
+  }
 }
 .bk-record strong,
 .bk-record small {
@@ -700,6 +725,7 @@ fieldset.bk-fields {
   color: var(--bk-muted);
 }
 .bk-record-icon {
+  flex: none;
   width: 42px;
   height: 42px;
   display: grid;
@@ -715,9 +741,13 @@ fieldset.bk-fields {
   align-items: center;
   gap: 12px;
   overflow-wrap: anywhere;
-  min-height: 34px;
+  min-height: 46px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--bk-soft);
 }
 .bk-sheet {
+  overscroll-behavior: contain;
   position: fixed;
   inset: auto 0 0;
   width: min(100%, var(--mobile, 480px));
@@ -1124,9 +1154,7 @@ fieldset.bk-fields {
   .bk-main .bk-switch {
     width: min(100%, 390px);
   }
-  .bk-main > .bk-record,
-  .bk-directory .bk-record,
-  .bk-menu-group .bk-menu-link {
+  .bk-main > .bk-record {
     border: 1px solid var(--bk-rule);
     border-radius: 12px;
     padding: 14px 16px;
@@ -1150,20 +1178,15 @@ fieldset.bk-fields {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 22px 18px;
-    max-width: 850px;
-    padding: 24px;
-    border: 1px solid var(--bk-rule);
-    border-radius: 14px;
+    max-width: 900px;
+    padding: 28px;
   }
   .bk-main[data-view='settings']
     > .bk-form
-    > :is(button, [role='alert'], [role='status']) {
+    > :is(.bk-profile-actions, [role='alert'], [role='status']) {
     grid-column: 1 / -1;
   }
-  .bk-main[data-view='settings'] > .bk-form > button {
-    width: auto;
-    justify-self: start;
-  }
+
   .bk-empty {
     padding: 28px;
   }
@@ -1295,18 +1318,14 @@ fieldset.bk-fields {
 }
 
 .bk-inbox-records {
-  display: contents;
+  background: white;
+  border-radius: 18px;
+  overflow: hidden;
 }
 .bk-inbox-columns {
   display: none;
 }
 @media (min-width: 1024px) {
-  .bk-inbox-records {
-    display: block;
-    border: 1px solid var(--bk-rule);
-    border-radius: 14px;
-    overflow: hidden;
-  }
   .bk-inbox-records .bk-record,
   .bk-inbox-columns {
     display: grid;
@@ -1544,5 +1563,237 @@ fieldset.bk-fields {
   from {
     opacity: 0.82;
     transform: translateY(7px);
+  }
+}
+
+.bk-auth .bk-header {
+  justify-content: flex-start;
+  gap: 14px;
+}
+.bk-auth-main > .bk-primary {
+  margin-top: 24px;
+}
+.bk-password-field,
+.bk-contact-list {
+  display: grid;
+  gap: 6px;
+}
+.bk-password button {
+  border-radius: 50%;
+}
+.bk-auth-main .bk-text-link {
+  align-self: flex-end;
+  margin-block: -10px;
+}
+.bk-main > :is(.bk-error, .bk-notice) {
+  margin-block: 14px;
+}
+:is(.bk-error, .bk-notice) > svg {
+  flex: none;
+}
+.bk-root .bk-error button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 36px;
+  gap: 5px;
+  margin-left: auto;
+  font-weight: 700;
+}
+.bk-menu-link,
+.bk-directory .bk-record {
+  border: 0;
+  border-radius: 20px;
+  padding: 17px;
+}
+.bk-menu-link > svg:first-child,
+.bk-empty > svg {
+  box-sizing: content-box;
+  border-radius: 13px;
+  background: var(--bk-soft);
+  padding: 11px;
+  width: 20px;
+  height: 20px;
+}
+.bk-menu-link span {
+  font-size: 18px;
+  font-weight: 700;
+}
+.bk-menu-link small {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--bk-muted);
+  margin-top: 3px;
+}
+.bk-root .bk-signout {
+  background: #fff;
+  padding-inline: 24px;
+}
+.bk-inbox-tools,
+.bk-directory-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.bk-inbox-tools .bk-switch {
+  margin: 0;
+}
+:is(.bk-directory-tools, .bk-inbox-tools) .bk-search {
+  background: white;
+  padding: 0 16px;
+  border-radius: 28px;
+}
+.bk-search svg {
+  flex: none;
+}
+.bk-search:focus-within {
+  box-shadow: 0 0 0 2px #171717;
+}
+.bk-root .bk-search input:focus-visible {
+  outline: none;
+}
+.bk-root .bk-inbox-records button:focus-visible {
+  outline-offset: -3px;
+}
+.bk-root .bk-record-status[data-fresh='true'] {
+  font-weight: 700;
+  color: #171717;
+}
+.bk-record-status[data-fresh='true']::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  margin-right: 6px;
+  border-radius: 50%;
+  vertical-align: 2px;
+}
+.bk-record > svg {
+  flex: none;
+}
+.bk-main[data-view='settings'] > .bk-form {
+  background: white;
+  border-radius: 22px;
+}
+.bk-profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 18px;
+}
+.bk-root .bk-profile-actions button {
+  align-self: center;
+}
+@media (max-width: 767px) {
+  .bk-directory {
+    display: grid;
+    gap: 10px;
+  }
+  .bk-main[data-view='settings'] > .bk-form {
+    padding: 17px;
+  }
+  .bk-profile-actions {
+    justify-content: center;
+  }
+}
+@media (max-width: 1023px) {
+  .bk-record .bk-record-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 8px;
+  }
+  .bk-record-separator {
+    display: none;
+  }
+  .bk-record-status {
+    font-weight: 700;
+  }
+  .bk-inbox-records .bk-record {
+    padding: 16px;
+  }
+  .bk-inbox-details strong {
+    margin-block: 3px;
+  }
+  .bk-inbox-records .bk-record:last-child {
+    border: 0;
+  }
+}
+@media (min-width: 768px) {
+  .bk-inbox-tools,
+  .bk-directory-tools {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .bk-inbox-tools .bk-search,
+  .bk-directory-tools .bk-search {
+    max-width: 390px;
+    min-height: 48px;
+  }
+  .bk-root :is(.bk-directory-tools, .bk-profile-actions) .bk-primary {
+    width: auto;
+    padding-inline: 22px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .bk-root .bk-public-link:hover,
+  .bk-workspace .bk-menu-link:hover,
+  .bk-workspace .bk-directory .bk-record:hover {
+    background: white;
+    box-shadow: 0 6px 20px #0001;
+  }
+  .bk-contact:hover,
+  .bk-password button:hover {
+    background: #e8e8e6;
+  }
+  .bk-back:hover,
+  .bk-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bk-spin {
+    animation: bk-spin 850ms linear infinite;
+  }
+  .bk-record,
+  .bk-menu-link,
+  .bk-contact,
+  .bk-password button,
+  .bk-search,
+  .bk-record > svg,
+  .bk-menu-link > svg,
+  .bk-back svg,
+  .bk-accordion summary svg {
+    transition:
+      background-color 170ms,
+      box-shadow 170ms,
+      transform 170ms ease-out;
+  }
+  .bk-record:active,
+  .bk-menu-link:active,
+  .bk-contact:active {
+    transform: scale(0.99);
+  }
+  .bk-notice,
+  .bk-error {
+    animation: agent-sheet-in 0.17s ease-out;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    :is(.bk-menu-link, .bk-record):hover > svg:last-child {
+      transform: translateX(3px);
+    }
+    .bk-back:hover svg {
+      transform: translateX(-3px);
+    }
+  }
+}
+@keyframes bk-spin {
+  to {
+    transform: rotate(1turn);
   }
 }

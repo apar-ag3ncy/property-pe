@@ -18,8 +18,6 @@ import {
   areaLabel,
   cardRateLabel,
   dateLabel,
-  emiAssumptionsLabel,
-  emiEstimate,
   locationLabel,
   priceLabel,
   readable,
@@ -32,6 +30,7 @@ import { BrandHeader, SaveButton } from '@/components/public/chrome'
 import { ShareCard } from '@/components/public/share'
 import {
   ContactActions,
+  EmiIllustration,
   Gallery,
   ViewEvent,
 } from '@/components/public/detail-actions'
@@ -127,7 +126,6 @@ export default async function PropertyPage({ params }: Props) {
     site = siteOrigin(),
     s = summary(p)
   const gallery = [...new Set([p.coverUrl, ...p.images].filter(Boolean))]
-  const estimate = emiEstimate(p)
   const specs: [string, string | number | null][] = [
     ['Type', readable(p.propertyType)],
     ['Bedrooms', p.bedrooms],
@@ -149,7 +147,7 @@ export default async function PropertyPage({ params }: Props) {
   ]
   const charges: [string, string | null][] = [
     [
-      'Price per sq ft',
+      p.listingType === 'rent' ? 'Monthly rent per sq ft' : 'Price per sq ft',
       p.price != null && p.carpetArea && p.priceDisplayType !== 'on-request'
         ? rupees(Math.round(p.price / p.carpetArea))
         : null,
@@ -169,13 +167,18 @@ export default async function PropertyPage({ params }: Props) {
       (m) => m.kind === 'floor-plan' || m.kind === 'brochure',
     ),
     loc = locationLabel(p)
+  const address = [p.address, p.locality, p.city, p.state, p.postalCode]
+    .filter(Boolean)
+    .join(', ')
+  const query =
+    p.latitude != null && p.longitude != null
+      ? `${p.latitude},${p.longitude}`
+      : address
   const maps =
     p.mapsUrl ||
-    (p.latitude != null && p.longitude != null
+    (query
       ? 'https://www.google.com/maps/search/?api=1&query=' +
-        p.latitude +
-        ',' +
-        p.longitude
+        encodeURIComponent(query)
       : '')
   return (
     <>
@@ -213,26 +216,18 @@ export default async function PropertyPage({ params }: Props) {
           {loc && (
             <p className="detail-location">
               <MapPin size={16} />
-              {loc}
+              <a href={maps} target="_blank" rel="noreferrer">
+                {loc} <ArrowUpRight size={14} />
+              </a>
             </p>
           )}
-          <div className="price-line">
-            <strong>{priceLabel(p)}</strong>
-            {p.negotiable && <small>Negotiable</small>}
-          </div>
-          {estimate && (
-            <div className="emi-illustration">
-              <strong>
-                Estimated EMI · ₹{estimate.monthly.toLocaleString('en-IN')}
-                /month
-              </strong>
-              <p>{emiAssumptionsLabel}</p>
-              <p>
-                {rupees(estimate.downPayment)} upfront and a{' '}
-                {rupees(estimate.loan)} loan. Actual lender terms may vary.
-              </p>
+          <div className="listing-rate-panel">
+            <div className="price-line">
+              <strong>{priceLabel(p)}</strong>
+              {p.negotiable && <small>Negotiable</small>}
             </div>
-          )}
+            <EmiIllustration property={s} />
+          </div>
           <div className="spec-strip">
             {p.configuration && (
               <div>
@@ -298,11 +293,7 @@ export default async function PropertyPage({ params }: Props) {
           )}
           {!!(loc || p.address || p.landmarks || maps) && (
             <Disclosure title="Location">
-              <p>
-                {[p.address, p.locality, p.city, p.state, p.postalCode]
-                  .filter(Boolean)
-                  .join(', ')}
-              </p>
+              {address && <p>{address}</p>}
               {p.landmarks && <p>Nearby · {p.landmarks}</p>}
               {maps && (
                 <a
@@ -311,7 +302,7 @@ export default async function PropertyPage({ params }: Props) {
                   target="_blank"
                   rel="noreferrer"
                 >
-                  Open map <ArrowUpRight size={16} />
+                  View area on map <ArrowUpRight size={16} />
                 </a>
               )}
             </Disclosure>

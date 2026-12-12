@@ -2,11 +2,12 @@
 import { useState } from 'react'
 import {
   Clock3,
-  ChevronRight,
   Plus,
   Building2,
   Users,
   Settings2,
+  LogOut,
+  ArrowUpRight,
 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import {
@@ -70,7 +71,7 @@ export function Overview() {
           <Clock3 size={15} aria-hidden /> All time
         </span>
       </div>
-      <Feedback error={error} />
+      <Feedback error={error} retry={refresh} />
       {!stats && !error && <Loading />}
       {stats && recent && (
         <>
@@ -80,7 +81,7 @@ export function Overview() {
             <div className="bk-section-heading">
               <h2>Recently updated</h2>
               <Link href={listingPath(scope)} className="bk-link">
-                See all <ChevronRight size={15} aria-hidden />
+                See all <ArrowUpRight size={15} aria-hidden />
               </Link>
             </div>
             {recent.length ? (
@@ -136,13 +137,25 @@ export function More() {
     <>
       <PageTitle title="Workspace settings" />
       <div className="bk-menu-group">
-        <MenuLink href="/dashboard/projects" icon={<Building2 />}>
+        <MenuLink
+          href="/dashboard/projects"
+          icon={<Building2 />}
+          detail="Buildings, addresses and registration"
+        >
           Projects
         </MenuLink>
-        <MenuLink href="/dashboard/developers" icon={<Users />}>
+        <MenuLink
+          href="/dashboard/developers"
+          icon={<Users />}
+          detail="Developer details and websites"
+        >
           Developers
         </MenuLink>
-        <MenuLink href="/dashboard/settings" icon={<Settings2 />}>
+        <MenuLink
+          href="/dashboard/settings"
+          icon={<Settings2 />}
+          detail="Contact details and default card style"
+        >
           Agency profile
         </MenuLink>
       </div>
@@ -150,8 +163,10 @@ export function More() {
       <button
         className="bk-secondary bk-signout"
         disabled={busy}
+        aria-busy={busy}
         onClick={async () => {
           setBusy(true)
+          setError('')
           try {
             await request('/api/auth/logout', 'POST')
             router.replace('/login')
@@ -162,6 +177,7 @@ export function More() {
           }
         }}
       >
+        <LogOut size={16} aria-hidden />
         {busy ? 'Signing out…' : 'Sign out'}
       </button>
     </>

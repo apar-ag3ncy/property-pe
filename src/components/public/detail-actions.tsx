@@ -1,5 +1,6 @@
 'use client'
 import Image from 'next/image'
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
@@ -12,11 +13,22 @@ import {
   Mail,
   MessageCircle,
   Phone,
+  RotateCcw,
+  SlidersHorizontal,
 } from 'lucide-react'
 import { Sheet } from '@/components/ui/sheet'
-import { type HomeSummary } from '@/lib/presentation'
+import {
+  dateLabel,
+  defaultLoanTerms,
+  emiEstimate,
+  loanTermsLabel,
+  locationLabel,
+  rupees,
+  type HomeSummary,
+} from '@/lib/presentation'
 import { rememberVisit, track } from './local'
 import { usePropertyCarousel } from './use-property-carousel'
+import { visitClock, visitTimeLabel } from './visit-time'
 export function ViewEvent({ id }: { id: string }) {
   const last = useRef('')
   useEffect(() => {
@@ -198,14 +210,152 @@ function EnlargedPhotos({
     </>
   )
 }
-function localDay() {
-  const d = new Date()
-  return [
-    d.getFullYear(),
-    String(d.getMonth() + 1).padStart(2, '0'),
-    String(d.getDate()).padStart(2, '0'),
-  ].join('-')
+const loanSliders = [
+  ['downPaymentPercent', 'Down payment', 5, 95, 1, '%'],
+  ['annualInterestPercent', 'Annual interest', 0, 20, 0.1, '%'],
+  ['loanYears', 'Loan term', 2, 35, 1, ' years'],
+] as const
+
+export function EmiIllustration({ property }: { property: HomeSummary }) {
+  const [open, setOpen] = useState(false)
+  const [terms, setTerms] = useState(defaultLoanTerms)
+  const estimate = emiEstimate(property, terms)
+  if (!estimate) return null
+  const monthly = '₹' + estimate.monthly.toLocaleString('en-IN')
+  const split = (
+    <span className="emi-split">
+      {rupees(estimate.downPayment)} upfront · {rupees(estimate.loan)} loan
+    </span>
+  )
+  return (
+    <div className="emi-illustration">
+      <div className="emi-heading">
+        <div>
+          <span>Estimated EMI</span>
+          <b>
+            {monthly}
+            <small>/month</small>
+          </b>
+        </div>
+        <button className="emi-adjust" onClick={() => setOpen(true)}>
+          <SlidersHorizontal size={15} /> Adjust EMI
+        </button>
+      </div>
+      <p>{loanTermsLabel(terms)}</p>
+      {split}
+      <Sheet open={open} onOpenChange={setOpen} title="Adjust EMI">
+        <div className="emi-calculator">
+          <div className="emi-total" aria-live="polite" aria-atomic="true">
+            <span>Estimated monthly payment</span>
+            <b>{monthly}</b>
+            {split}
+          </div>
+          {loanSliders.map(([key, label, min, max, step, suffix]) => (
+            <label key={key}>
+              <span>{label}</span>
+              <b>
+                {terms[key]}
+                {suffix}
+              </b>
+              <input
+                type="range"
+                min={min}
+                max={max}
+                step={step}
+                aria-label={label}
+                aria-valuetext={terms[key] + suffix}
+                value={terms[key]}
+                onChange={({ target }) =>
+                  setTerms({ ...terms, [key]: target.valueAsNumber })
+                }
+              />
+            </label>
+          ))}
+          <p>
+            Illustration for {property.title}. Actual lender terms may vary.
+          </p>
+          <div className="request-actions">
+            <button
+              className="secondary"
+              disabled={loanSliders.every(
+                ([key]) => terms[key] === defaultLoanTerms[key],
+              )}
+              onClick={() => setTerms(defaultLoanTerms)}
+            >
+              <RotateCcw size={16} /> Reset
+            </button>
+            <button className="primary" onClick={() => setOpen(false)}>
+              Done <Check size={17} />
+            </button>
+          </div>
+        </div>
+      </Sheet>
+    </div>
+  )
 }
+function VisitSchedule({
+  clearError,
+  disabled,
+  invalidField,
+}: {
+  clearError: () => void
+  disabled: boolean
+  invalidField: string
+}) {
+  const [today] = useState(() => visitClock().date)
+  const [date, setDate] = useState('')
+  const [time, setTime] = useState('')
+  const tomorrow = new Date(today + 'T00:00:00Z')
+  tomorrow.setUTCDate(tomorrow.getUTCDate() + 1)
+  const nextDay = tomorrow.toISOString().slice(0, 10)
+  return (
+    <fieldset className="visit-schedule" disabled={disabled}>
+      <legend>Preferred visit</legend>
+      <div className="date-shortcuts">
+        {[today, nextDay].map((day, i) => (
+          <button
+            type="button"
+            key={day}
+            aria-pressed={date === day}
+            onClick={() => {
+              clearError()
+              setDate(day)
+            }}
+          >
+            {i === 0 ? 'Today' : 'Tomorrow'}
+          </button>
+        ))}
+      </div>
+      <div className="form-split">
+        <label>
+          Preferred date
+          <input
+            required
+            type="date"
+            name="preferredDate"
+            aria-invalid={invalidField === 'preferredDate'}
+            min={today}
+            value={date}
+            onChange={({ target }) => setDate(target.value)}
+          />
+        </label>
+        <label>
+          Preferred time (IST)
+          <input
+            required
+            type="time"
+            name="preferredTime"
+            aria-invalid={invalidField === 'preferredTime'}
+            value={time}
+            onChange={({ target }) => setTime(target.value)}
+          />
+        </label>
+      </div>
+      <p>Times are in India. The agent will confirm availability.</p>
+    </fieldset>
+  )
+}
+
 export function ContactActions({
   property: p,
   phone,
@@ -218,10 +368,14 @@ export function ContactActions({
   siteUrl: string
 }) {
   const [mode, setMode] = useState<'enquiry' | 'visit' | null>(null),
-    [done, setDone] = useState(false),
+    [receipt, setReceipt] = useState<{ when: string; saved: boolean } | null>(
+      null,
+    ),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState('')
+    [error, setError] = useState(''),
+    [invalidField, setInvalidField] = useState('')
   const confirmation = useRef<HTMLSpanElement>(null)
+  const done = !!receipt
   useEffect(() => {
     const mark = confirmation.current
     if (
@@ -251,9 +405,18 @@ export function ContactActions({
     }
   }, [done])
   const visit = mode === 'visit'
-  const start = (v: 'visit' | 'enquiry') => {
-    setDone(false)
+  function clearError() {
+    setInvalidField('')
     setError('')
+  }
+  const warning = error && (
+    <p role="alert" className="form-error">
+      {error}
+    </p>
+  )
+  const start = (v: 'visit' | 'enquiry') => {
+    setReceipt(null)
+    clearError()
     setMode(v)
   }
   function close() {
@@ -262,36 +425,72 @@ export function ContactActions({
   async function send(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (busy) return
-    const form = Object.fromEntries(new FormData(e.currentTarget))
+    const element = e.currentTarget
+    const form = Object.fromEntries(new FormData(element))
+    function invalid(name: string, message: string) {
+      const field = element.elements.namedItem(name)
+      if (field instanceof HTMLInputElement) field.focus()
+      setInvalidField(name)
+      setError(message)
+    }
+    if (String(form.customerName).trim().length < 2)
+      return invalid(
+        'customerName',
+        'Enter at least two characters for your name.',
+      )
+    const number = String(form.customerPhone).trim()
+    if (
+      !/^\+?[\d\s()-]+$/.test(number) ||
+      !/^\d{7,15}$/.test(number.replace(/\D/g, ''))
+    )
+      return invalid(
+        'customerPhone',
+        'Enter a phone number with 7 to 15 digits.',
+      )
+    const date = String(form.preferredDate)
+    const time = String(form.preferredTime)
+    const now = visitClock()
+    if (visit && date < now.date)
+      return invalid('preferredDate', 'Choose today or a later date in India.')
+    if (visit && date === now.date && time <= now.time)
+      return invalid(
+        'preferredTime',
+        'Choose a future time in India or select another day.',
+      )
     setBusy(true)
-    setError('')
+    clearError()
     try {
       const res = await fetch(visit ? '/api/site-visits' : '/api/enquiries', {
         method: 'POST',
+        signal: AbortSignal.timeout(20000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...form, propertyId: p.id }),
       })
-      const obj = await res.json()
-      if (!res.ok)
-        throw Error(
-          typeof obj.error === 'string'
+      const obj = await res.json().catch(() => null)
+      if (!res.ok || !obj?.data?.id) {
+        setError(
+          typeof obj?.error === 'string'
             ? obj.error
-            : 'Please check your details and try again.',
+            : 'We couldn’t confirm your request. Please try again.',
         )
-      if (visit)
+        return
+      }
+      const saved =
+        visit &&
         rememberVisit({
-          id: obj.data?.id || crypto.randomUUID(),
+          id: obj.data.id,
           slug: p.slug,
           title: p.title,
-          date: String(form.preferredDate),
-          time: String(form.preferredTime),
+          date,
+          time,
         })
-      setDone(true)
-    } catch (err) {
+      setReceipt({
+        saved,
+        when: visit ? dateLabel(date) + ' · ' + visitTimeLabel(time) : '',
+      })
+    } catch {
       setError(
-        err instanceof Error
-          ? err.message
-          : 'Unable to submit. Please try again.',
+        'We couldn’t confirm your request. Check your connection and try again.',
       )
     } finally {
       setBusy(false)
@@ -300,7 +499,7 @@ export function ContactActions({
   const contact = Boolean(phone || whatsapp)
   return (
     <>
-      <div className={contact ? 'inline-request' : 'contact-bar'}>
+      <div className="contact-bar">
         <button className="secondary" onClick={() => start('enquiry')}>
           <Mail size={17} /> Enquire
         </button>
@@ -309,7 +508,7 @@ export function ContactActions({
         </button>
       </div>
       {contact && (
-        <div className="contact-bar">
+        <div className="inline-request">
           {phone && (
             <a
               className={whatsapp ? 'secondary' : 'primary'}
@@ -362,24 +561,42 @@ export function ContactActions({
         }
       >
         {done ? (
-          <div className="success-body">
+          <div className="success-body request-success">
             <span ref={confirmation} className="done-mark">
               <Check />
             </span>
-            <p>
-              {visit
-                ? 'Your agent will contact you to confirm the date and time for '
-                : 'Your enquiry has been sent to the agent for '}
-              {p.title}.
-            </p>
-            <button className="primary" onClick={close}>
-              Done
-            </button>
+            <div role="status">
+              <strong>{p.title}</strong>
+              {receipt.when && <p>{receipt.when}</p>}
+              <p>
+                {visit
+                  ? 'Awaiting confirmation from the agent.'
+                  : 'Your enquiry has been sent to the agent.'}
+              </p>
+              {visit && !receipt.saved && (
+                <p>This browser couldn’t save a copy.</p>
+              )}
+            </div>
+            <div className="request-actions">
+              {receipt.saved && (
+                <Link className="secondary" href="/visits">
+                  <CalendarDays size={17} /> View requests
+                </Link>
+              )}
+              <button className="primary" onClick={close}>
+                Done
+              </button>
+            </div>
           </div>
         ) : (
-          <form className="public-form" onSubmit={send}>
+          <form
+            className="public-form request-form"
+            onSubmit={send}
+            onInput={clearError}
+            aria-busy={busy}
+          >
             <p className="form-property">
-              {p.title} · {p.locality || p.city}
+              {[p.title, locationLabel(p)].filter(Boolean).join(' · ')}
             </p>
             <label>
               Your name
@@ -388,10 +605,13 @@ export function ContactActions({
                 minLength={2}
                 maxLength={100}
                 name="customerName"
+                disabled={busy}
+                aria-invalid={invalidField === 'customerName'}
                 autoComplete="name"
                 placeholder="Full name"
               />
             </label>
+            {invalidField === 'customerName' && warning}
             <label>
               Phone number
               <input
@@ -399,47 +619,43 @@ export function ContactActions({
                 type="tel"
                 inputMode="tel"
                 name="customerPhone"
+                disabled={busy}
+                aria-invalid={invalidField === 'customerPhone'}
                 maxLength={24}
                 autoComplete="tel"
                 placeholder="+91"
               />
             </label>
+            {invalidField === 'customerPhone' && warning}
             {visit ? (
-              <div className="form-split">
-                <label>
-                  Preferred date
-                  <input
-                    required
-                    type="date"
-                    name="preferredDate"
-                    min={localDay()}
-                  />
-                </label>
-                <label>
-                  Preferred time
-                  <input required type="time" name="preferredTime" />
-                </label>
-              </div>
+              <VisitSchedule
+                disabled={busy}
+                clearError={clearError}
+                invalidField={invalidField}
+              />
             ) : (
               <label>
                 Email <small>(optional)</small>
                 <input
                   name="customerEmail"
+                  disabled={busy}
                   type="email"
                   maxLength={254}
                   autoComplete="email"
                 />
               </label>
             )}
+            {invalidField.startsWith('preferred') && warning}
             <label>
               Message <small>(optional)</small>
-              <textarea name="message" rows={2} maxLength={2000} />
+              <textarea
+                disabled={busy}
+                name="message"
+                rows={2}
+                maxLength={2000}
+              />
             </label>
-            {error && (
-              <p role="alert" className="form-error">
-                {error}
-              </p>
-            )}
+            {!invalidField && warning}
             <button className="primary" disabled={busy}>
               {busy
                 ? 'Submitting…'

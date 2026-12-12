@@ -41,13 +41,13 @@ export function useSaved() {
   )
   return parse(value).filter((v): v is string => typeof v === 'string')
 }
-export function toggleSaved(id: string) {
+export function setSaved(id: string, save: boolean) {
   const list = parse(read('property-pe:saved')).filter(
     (v) => typeof v === 'string',
   )
   return write(
     'property-pe:saved',
-    list.includes(id) ? list.filter((v) => v !== id) : [id, ...list],
+    save ? [...new Set([id, ...list])] : list.filter((v) => v !== id),
   )
 }
 export type Receipt = {
@@ -58,7 +58,7 @@ export type Receipt = {
   id: string
 }
 export function rememberVisit(r: Receipt) {
-  write(
+  return write(
     'property-pe:visits',
     [r, ...parse(read('property-pe:visits'))].slice(0, 80),
   )

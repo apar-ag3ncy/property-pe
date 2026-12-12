@@ -32,22 +32,29 @@ const format = new Intl.NumberFormat('en-IN')
 
 function Count({ value }: { value: number }) {
   const output = useRef<HTMLSpanElement>(null)
-  const previous = useRef(0)
+  const current = useRef(0)
   useLayoutEffect(() => {
     const node = output.current
     if (!node) return
-    const start = previous.current
-    previous.current = value
+    const start = current.current
+    node.textContent = format.format(value)
     if (start === value) return
+    current.current = value
     const media = gsap.matchMedia()
     media.add('(prefers-reduced-motion: no-preference)', () => {
+      current.current = start
+      node.textContent = format.format(start)
       const counter = { n: start }
       gsap.to(counter, {
         n: value,
         duration: 0.45,
         ease: 'power3.out',
         onUpdate: () => {
-          node.textContent = format.format(Math.round(counter.n))
+          const next = Math.round(counter.n)
+          if (next !== current.current) {
+            current.current = next
+            node.textContent = format.format(next)
+          }
         },
       })
       return () => {

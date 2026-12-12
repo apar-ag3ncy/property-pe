@@ -19,14 +19,34 @@ export function CardStylePicker({
     <div className="card-style-picker" role="group" aria-label="Card style">
       <div className="card-style-heading">
         <span>Card style</span>
-        <span role="status">{saving ? 'Saving…' : null}</span>
+        <span role="status">
+          {saving
+            ? 'Saving…'
+            : themes.find((theme) => theme.value === value)?.name}
+        </span>
       </div>
       <div className="card-style-options">
-        {themes.map((theme) => (
+        {themes.map((theme, index) => (
           <button
             type="button"
             key={theme.value}
             aria-label={theme.name}
+            title={theme.name}
+            onKeyDown={(event) => {
+              const delta =
+                event.key === 'ArrowLeft'
+                  ? -1
+                  : event.key === 'ArrowRight'
+                    ? 1
+                    : 0
+              if (!delta) return
+              event.preventDefault()
+              const next = (index + delta + themes.length) % themes.length
+              event.currentTarget.parentElement
+                ?.querySelectorAll('button')
+                [next]?.focus()
+              onChange(themes[next].value)
+            }}
             aria-pressed={theme.value === value}
             onClick={() => onChange(theme.value)}
           >

@@ -151,6 +151,11 @@ function PreparedCard({
   const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>(
     'idle',
   )
+  useEffect(() => {
+    if (copyState !== 'copied') return
+    const timer = window.setTimeout(() => setCopyState('idle'), 3200)
+    return () => window.clearTimeout(timer)
+  }, [copyState])
 
   useEffect(() => {
     let current = true
@@ -247,10 +252,7 @@ function PreparedCard({
           onClick={image && onExplore}
           aria-busy={!decoded}
         >
-          <span
-            className="share-paper"
-            style={{ aspectRatio: width / height }}
-          >
+          <span className="share-paper" style={{ aspectRatio: width / height }}>
             <CardPlaceholder ready={decoded} />
             {image && (
               <Image
@@ -290,10 +292,15 @@ function PreparedCard({
             type="button"
             className="primary"
             disabled={!image || sending}
+            aria-busy={sending}
             onClick={share}
           >
             <Share2 size={18} aria-hidden />
-            {shareError ? 'Try sharing again' : 'Share card & link'}
+            {sending
+              ? 'Opening share options…'
+              : shareError
+                ? 'Try sharing again'
+                : 'Share card & link'}
           </button>
         ) : (
           save('primary')

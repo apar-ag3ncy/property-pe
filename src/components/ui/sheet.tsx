@@ -18,6 +18,11 @@ export function Sheet({
 }) {
   const opener = useRef<HTMLElement | null>(null),
     descriptionId = useId()
+  const drag = useRef<{ y: number; sheet: HTMLElement } | null>(null)
+  function release() {
+    drag.current?.sheet.style.removeProperty('translate')
+    drag.current = null
+  }
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
@@ -36,7 +41,30 @@ export function Sheet({
             }
           }}
         >
-          <div className="sheet-handle" aria-hidden="true" />
+          <div
+            className="sheet-handle"
+            aria-hidden="true"
+            onPointerDown={(event) => {
+              if (!event.isPrimary || event.button !== 0) return
+              const sheet = event.currentTarget.parentElement
+              if (!sheet) return
+              event.currentTarget.setPointerCapture(event.pointerId)
+              drag.current = { y: event.clientY, sheet }
+            }}
+            onPointerMove={(event) => {
+              if (!event.isPrimary || !drag.current) return
+              const { sheet, y } = drag.current
+              if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+                sheet.style.translate =
+                  '0 ' + Math.max(0, event.clientY - y) + 'px'
+            }}
+            onPointerUp={(event) => {
+              if (!event.isPrimary || !drag.current) return
+              if (event.clientY - drag.current.y > 68) onOpenChange(false)
+              release()
+            }}
+            onLostPointerCapture={release}
+          />
           <div className="sheet-head">
             <Dialog.Title>{title}</Dialog.Title>
             <Dialog.Close className="icon-button" aria-label="Close sheet">

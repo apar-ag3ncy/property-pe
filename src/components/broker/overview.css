@@ -245,6 +245,15 @@
 }
 .bk-recent-listings .bk-link {
   align-self: center;
+  background: white;
+  border-radius: 24px;
+  padding-inline: 15px;
+  min-height: 44px;
+}
+.bk-buyer-activity dd,
+.bk-activity-links strong,
+.bk-metric strong {
+  font-variant-numeric: tabular-nums;
 }
 .bk-recent-grid {
   display: grid;
@@ -414,6 +423,9 @@
   .bk-activity-links a:hover {
     background: #363636;
   }
+  .bk-recent-listings .bk-link:hover {
+    box-shadow: 0 4px 12px #0001;
+  }
   .bk-metrics .bk-metric:hover {
     box-shadow: 0 7px 18px #1111;
   }
@@ -425,6 +437,7 @@
 @media (prefers-reduced-motion: no-preference) {
   .bk-metric,
   .bk-activity-links a,
+  .bk-recent-listings .bk-link,
   .bk-metric-link svg {
     transition:
       transform 180ms ease-out,

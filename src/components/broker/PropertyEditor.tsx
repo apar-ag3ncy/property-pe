@@ -27,6 +27,8 @@ import type {
   Property,
 } from '@/lib/server/types'
 import {
+  constructionOptions,
+  reraOptions,
   Feedback,
   Loading,
   PageTitle,
@@ -38,9 +40,16 @@ import {
   WorkspaceLink as Link,
   useData,
 } from './client'
-import { shareImagePath } from '@/lib/presentation'
+import {
+  cardRateLabel,
+  emiAssumptionsLabel,
+  emiEstimate,
+  locationLabel,
+  shareImagePath,
+} from '@/lib/presentation'
 import { ListingActions, listingPrice } from './ListingActions'
 import { preparePhoto } from './prepare-photo'
+import './property-editor.css'
 
 const steps = [
   'Property details',
@@ -63,18 +72,6 @@ const amenityOptions = [
   'Parking',
   'Jogging track',
   'Indoor games',
-]
-export const constructionOptions = [
-  'ready-to-move',
-  'under-construction',
-  'upcoming',
-]
-export const reraOptions = [
-  'registered',
-  'not-registered',
-  'exempt',
-  'not-applicable',
-  'unverified',
 ]
 type Draft = Partial<Property>
 type FieldType = 'text' | 'number' | 'url' | 'date' | 'textarea'
@@ -139,7 +136,11 @@ function PropertyLocation({
         <LocateFixed size={17} />
         {finding ? 'Finding your location…' : 'Use current location'}
       </button>
-      {error && <p role="status" className="bk-hint">{error}</p>}
+      {error && (
+        <p role="status" className="bk-hint">
+          {error}
+        </p>
+      )}
     </>
   )
 }
@@ -222,6 +223,8 @@ export default function PropertyEditor({
   const { data: projects } = useData<Project[]>('/api/projects'),
     { data: developers } = useData<Company[]>('/api/developers')
   const actionLock = useRef(false)
+  const form = useRef<HTMLFormElement>(null)
+  const [retry, setRetry] = useState(0)
   useEffect(() => {
     if (!id) return
     let live = true
@@ -242,7 +245,7 @@ export default function PropertyEditor({
     return () => {
       live = false
     }
-  }, [id, read])
+  }, [id, read, retry])
   function set<K extends Key>(key: K, value: Property[K] | undefined) {
     setDraft((prev) => ({ ...prev, [key]: value }))
     setChanges((prev) => ({ ...prev, [key]: value }))
@@ -270,7 +273,7 @@ export default function PropertyEditor({
           <textarea
             value={value}
             rows={3}
-            maxLength={extras.maxLength || 6000}
+            maxLength={extras.maxLength ?? 6000}
             onChange={(e) => set(key, e.target.value)}
           />
         ) : (
@@ -287,6 +290,11 @@ export default function PropertyEditor({
               )
             }
           />
+        )}
+        {key === 'shortDescription' && (
+          <span className="bk-caption-count" aria-hidden>
+            {String(value).length} / {extras.maxLength}
+          </span>
         )}
       </label>
     )
@@ -362,6 +370,7 @@ export default function PropertyEditor({
   async function perform(
     action: 'save' | 'next' | 'publish' | 'theme',
     extra: Draft = {},
+    target = step + 1,
   ) {
     if (actionLock.current || mediaBusy) return
     actionLock.current = true
@@ -384,7 +393,7 @@ export default function PropertyEditor({
         setDraft(p)
         setShare(true)
       } else if (action === 'next') {
-        const next = Math.min(5, step + 1)
+        const next = Math.min(steps.length - 1, target)
         if (!id) {
           router.replace(
             '/dashboard/properties/' + p.id + '/edit?step=' + (next + 1),
@@ -411,6 +420,10 @@ export default function PropertyEditor({
       actionLock.current = false
       setBusy(false)
     }
+  }
+  function jumpTo(target: number) {
+    if (target === step || !form.current?.reportValidity()) return
+    void perform('next', {}, target)
   }
   function goStep(n: number) {
     setStep(n)
@@ -439,8 +452,31 @@ export default function PropertyEditor({
       cardVersion: p.cardVersion,
     }))
   }
+  function addAmenity() {
+    const name = custom.trim()
+    if (!name || selectedAmenities.length >= 40) return
+    if (!selectedAmenities.some((a) => a.toLowerCase() === name.toLowerCase()))
+      set('amenities', [...selectedAmenities, name])
+    setCustom('')
+  }
+  const pricing = {
+    listingType: draft.listingType || 'sale',
+    priceDisplayType: draft.priceDisplayType || 'amount',
+    price: draft.price ?? null,
+  }
+  // These are the same three requirements enforced by editProperty on publish.
+  const missing = saved
+    ? [
+        ...(!saved.title ? [{ step: 0, label: 'Add a property title' }] : []),
+        ...(!locationLabel(saved)
+          ? [{ step: 3, label: 'Add a city or locality' }]
+          : []),
+        ...(!saved.coverUrl ? [{ step: 4, label: 'Add a cover photo' }] : []),
+      ]
+    : []
   function submit(e: FormEvent) {
     e.preventDefault()
+    if (step === 5 && missing.length) return
     void perform(step === 5 ? 'publish' : 'next')
   }
   if (loading) return <Loading />
@@ -448,7 +484,14 @@ export default function PropertyEditor({
     return (
       <>
         <PageTitle title="Edit listing" back="/dashboard/properties" />
-        <Feedback error={error} />
+        <Feedback
+          error={error}
+          retry={() => {
+            setLoading(true)
+            setError('')
+            setRetry((value) => value + 1)
+          }}
+        />
       </>
     )
   return (
@@ -469,9 +512,22 @@ export default function PropertyEditor({
       </div>
       <div className="bk-step-heading">
         <span>{saved?.referenceNumber || 'New property'}</span>
-        <span>
+        <label className="bk-jump">
           Step {step + 1} of {steps.length}
-        </span>
+          <ChevronDown size={15} aria-hidden />
+          <select
+            aria-label="Go to listing step"
+            value={step}
+            disabled={busy || mediaBusy}
+            onChange={(event) => jumpTo(Number(event.target.value))}
+          >
+            {steps.map((name, index) => (
+              <option value={index} key={name}>
+                {index + 1}. {name}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
       <div className="bk-progress" aria-hidden="true">
         {steps.map((s, i) => (
@@ -484,19 +540,26 @@ export default function PropertyEditor({
         <ol>
           {steps.map((name, index) => (
             <li key={name} aria-current={index === step ? 'step' : undefined}>
-              <span aria-hidden>{index + 1}</span>
-              {name}
+              <button
+                type="button"
+                disabled={busy || mediaBusy}
+                onClick={() => jumpTo(index)}
+              >
+                <span aria-hidden>{index + 1}</span>
+                {name}
+              </button>
             </li>
           ))}
         </ol>
       </aside>
-      <form className="bk-form" onSubmit={submit}>
-        <fieldset className="bk-fields" disabled={busy || mediaBusy}>
+      <form className="bk-form bk-listing-form" ref={form} onSubmit={submit}>
+        <fieldset key={step} className="bk-fields" disabled={busy || mediaBusy}>
           {step === 0 && (
             <>
               {textField('title', 'Property title', 'text', {
                 required: true,
                 maxLength: 160,
+                placeholder: 'e.g. Palm Court',
               })}
               <div className="bk-double">
                 {selectField('listingType', 'Listing', ['sale', 'rent'], '')}
@@ -540,6 +603,7 @@ export default function PropertyEditor({
                     'developerDescription',
                     'About the developer',
                     'textarea',
+                    { maxLength: 4000 },
                   )}
                 </div>
               </details>
@@ -632,6 +696,11 @@ export default function PropertyEditor({
                     : ''}
                 </p>
               )}
+              <div className="bk-rate-sample">
+                <span>On your share card</span>
+                <strong>{cardRateLabel(pricing)}</strong>
+                {emiEstimate(pricing) && <small>{emiAssumptionsLabel}</small>}
+              </div>
               <label className="bk-check">
                 <input
                   type="checkbox"
@@ -664,10 +733,14 @@ export default function PropertyEditor({
             <>
               {textField('locality', 'Locality')}
               {textField('city', 'City')}
-              {textField('address', 'Street address', 'textarea')}
+              {textField('address', 'Street address', 'textarea', {
+                maxLength: 600,
+              })}
               <div className="bk-double">
                 {textField('state', 'State')}
-                {textField('postalCode', 'Postal code')}
+                {textField('postalCode', 'Postal code', 'text', {
+                  maxLength: 16,
+                })}
               </div>
               <details className="bk-accordion">
                 <summary>
@@ -675,7 +748,9 @@ export default function PropertyEditor({
                 </summary>
                 <div className="bk-fields">
                   {textField('mapsUrl', 'Google Maps link', 'url')}
-                  {textField('landmarks', 'Nearby landmarks', 'textarea')}
+                  {textField('landmarks', 'Nearby landmarks', 'textarea', {
+                    maxLength: 1200,
+                  })}
                   <PropertyLocation
                     onLocate={(latitude, longitude) => {
                       set('latitude', latitude)
@@ -722,7 +797,12 @@ export default function PropertyEditor({
                 />
               )}
               <div className="bk-form-section">
-                <h2>Amenities</h2>
+                <h2>
+                  Amenities{' '}
+                  <small className="bk-amenity-count">
+                    {selectedAmenities.length} / 40
+                  </small>
+                </h2>
                 <div className="bk-chips">
                   {Array.from(
                     new Set([...amenityOptions, ...selectedAmenities]),
@@ -731,6 +811,10 @@ export default function PropertyEditor({
                       type="button"
                       key={a}
                       aria-pressed={selectedAmenities.includes(a)}
+                      disabled={
+                        !selectedAmenities.includes(a) &&
+                        selectedAmenities.length >= 40
+                      }
                       onClick={() => toggle(a)}
                     >
                       {selectedAmenities.includes(a) && <Check size={12} />} {a}
@@ -744,20 +828,21 @@ export default function PropertyEditor({
                       value={custom}
                       maxLength={80}
                       onChange={(e) => setCustom(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                          e.preventDefault()
+                          addAmenity()
+                        }
+                      }}
                     />
                     <button
                       type="button"
                       className="bk-round"
                       aria-label="Add amenity"
-                      disabled={!custom.trim()}
-                      onClick={() => {
-                        if (!selectedAmenities.includes(custom.trim()))
-                          set('amenities', [
-                            ...selectedAmenities,
-                            custom.trim(),
-                          ])
-                        setCustom('')
-                      }}
+                      disabled={
+                        !custom.trim() || selectedAmenities.length >= 40
+                      }
+                      onClick={addAmenity}
                     >
                       <Plus size={17} />
                     </button>
@@ -769,6 +854,20 @@ export default function PropertyEditor({
           )}
           {step === 5 && saved && (
             <>
+              {missing.length > 0 && (
+                <section className="bk-publish-check">
+                  <strong>Before you publish</strong>
+                  {missing.map((item) => (
+                    <button
+                      type="button"
+                      key={item.step}
+                      onClick={() => goStep(item.step)}
+                    >
+                      {item.label} <ArrowRight size={16} aria-hidden />
+                    </button>
+                  ))}
+                </section>
+              )}
               <CardStylePicker
                 value={draft.cardTheme || saved.cardTheme}
                 saving={busy && saved.cardTheme !== draft.cardTheme}
@@ -778,17 +877,17 @@ export default function PropertyEditor({
                   void perform('theme', { cardTheme })
                 }}
               />
-              <ReviewCard property={saved} theme={draft.cardTheme || saved.cardTheme} />
+              <ReviewCard
+                property={saved}
+                theme={draft.cardTheme || saved.cardTheme}
+              />
               <details className="bk-accordion" open>
                 <summary>
                   Property preview <ChevronDown size={15} />
                 </summary>
                 <div className="bk-review">
                   <strong>{saved.title}</strong>
-                  <p>
-                    {[saved.locality, saved.city].filter(Boolean).join(', ') ||
-                      'No location added'}
-                  </p>
+                  <p>{locationLabel(saved) || 'No location added'}</p>
                   <b>{listingPrice(saved)}</b>
                   <p>
                     {[
@@ -831,7 +930,7 @@ export default function PropertyEditor({
           )}
           <button
             className="bk-primary"
-            disabled={busy || mediaBusy}
+            disabled={busy || mediaBusy || (step === 5 && missing.length > 0)}
             type="submit"
           >
             {busy
@@ -876,6 +975,11 @@ function upload(
     form.set('kind', kind)
     xhr.open('POST', '/api/uploads')
     xhr.responseType = 'json'
+    xhr.timeout = 90000
+    xhr.ontimeout = () =>
+      reject(
+        new Error('Upload timed out. Check the file list before retrying.'),
+      )
     xhr.upload.onprogress = (e) => {
       if (e.lengthComputable) onProgress(Math.round((100 * e.loaded) / e.total))
     }
@@ -902,7 +1006,9 @@ function MediaPanel({
 }) {
   const [progress, setProgress] = useState(''),
     [error, setError] = useState(''),
-    [working, setWorking] = useState(false)
+    [working, setWorking] = useState(false),
+    [dragging, setDragging] = useState(false),
+    [percent, setPercent] = useState(0)
   const lock = useRef(false)
   async function work(operation: () => Promise<void>) {
     if (lock.current) return
@@ -923,20 +1029,25 @@ function MediaPanel({
       setWorking(false)
       lock.current = false
       setProgress('')
+      setPercent(0)
       onBusy(false)
     }
   }
   function add(files: File[], kind: MediaKind) {
+    if (!files.length) return
     void work(async () => {
-      for (const f of files) {
-        setProgress('Preparing ' + f.name)
+      for (const [index, f] of files.entries()) {
+        const position =
+          files.length > 1 ? index + 1 + ' of ' + files.length + ' · ' : ''
+        setProgress(position + 'Preparing ' + f.name)
         const file = kind === 'image' ? await preparePhoto(f) : f
         if (file.size > 4 * 1024 * 1024)
           throw new Error(f.name + ' exceeds the 4 MB upload limit.')
-        setProgress('Uploading ' + f.name)
-        await upload(property.id, file, kind, (n) =>
-          setProgress(f.name + ' · ' + n + '%'),
-        )
+        setProgress(position + 'Uploading ' + f.name)
+        await upload(property.id, file, kind, (n) => {
+          setPercent(Math.round((index * 100 + n) / files.length))
+          if (n === 100) setProgress(position + 'Saving ' + f.name)
+        })
       }
     })
   }
@@ -953,18 +1064,26 @@ function MediaPanel({
     })
   }
   const media = property.media
+  const protectedPhoto =
+    property.publicationStatus === 'published' && property.images.length === 1
   return (
     <div className="bk-media">
       <label
         className="bk-drop"
-        onDragOver={(e) => e.preventDefault()}
+        data-dragging={dragging}
+        onDragOver={(e) => {
+          e.preventDefault()
+          if (!working) setDragging(true)
+        }}
+        onDragLeave={() => setDragging(false)}
         onDrop={(e) => {
           e.preventDefault()
+          setDragging(false)
           if (!working) add(Array.from(e.dataTransfer.files), 'image')
         }}
       >
         <ImagePlus size={23} />
-        <strong>Add property photos</strong>
+        <strong>{dragging ? 'Drop photos here' : 'Add property photos'}</strong>
         <span>JPEG, PNG or WebP · Large photos resize automatically</span>
         <input
           type="file"
@@ -979,13 +1098,20 @@ function MediaPanel({
         />
       </label>
       {progress && (
-        <p role="status" className="bk-hint">
-          {progress}
-        </p>
+        <div role="status" className="bk-transfer">
+          <span>{progress}</span>
+          <b>{percent}%</b>
+          <progress value={percent} max={100} aria-label="Upload progress" />
+        </div>
       )}
       <Feedback error={error} />
+      {protectedPhoto && (
+        <p className="bk-hint">
+          Add a second photo before removing your published cover.
+        </p>
+      )}
       {media.map((m, i) => (
-        <div className="bk-media-row" key={m.id}>
+        <div className="bk-media-row" data-cover={m.isCover} key={m.id}>
           {m.kind === 'image' ||
           (m.kind === 'floor-plan' &&
             !m.name.toLowerCase().endsWith('.pdf')) ? (
@@ -1038,6 +1164,7 @@ function MediaPanel({
             </button>
             <button
               type="button"
+              disabled={m.kind === 'image' && protectedPhoto}
               aria-label={'Delete ' + m.name}
               onClick={() => {
                 if (window.confirm('Remove this file from the property?'))
