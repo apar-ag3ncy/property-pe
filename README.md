@@ -58,6 +58,8 @@ With no Supabase configuration or gateway token, a fresh Vercel import opens the
 
 ### Hosted configuration
 
+The production functions use Singapore (`sin1`) to keep the API close to the connected Supabase project. If you migrate to another region, update the region in `vercel.json` to match.
+
 Choose **one** deployment mode per Supabase project. Both use `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` (the final HTTPS origin) and `PROPERTY_PE_DEMO=0` in Vercel. The equivalent integration names `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ANON_KEY` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are supported. Set the server-only `PROPERTY_PE_ADMIN_EMAIL` to the admin's email to allow `propertype` as a sign-in name. The same account password works with its actual email address. Keep passwords out of Vercel and Git.
 
 ### Shared project with isolated tables

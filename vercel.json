@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["sin1"],
   "env": {
     "PROPERTY_PE_PUBLIC_PREVIEW": "1"
   },
