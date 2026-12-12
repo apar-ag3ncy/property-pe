@@ -3,10 +3,8 @@ import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { ImageResponse } from 'next/og'
 import sharp from 'sharp'
-import qrcode from 'qrcode-generator'
 import { z } from 'zod'
-import { propertyRatesPath } from '@/lib/presentation'
-import { siteOrigin } from '@/lib/site'
+import { cardDesignVersion } from '@/lib/presentation'
 import { getAgency, getCardProperty, readMedia } from '@/lib/server/data'
 import type { Property } from '@/lib/server/types'
 import { AppError } from '@/lib/server/validation'
@@ -67,35 +65,6 @@ async function photoData(property: Property) {
     .toBuffer()
   return 'data:image/jpeg;base64,' + image.toString('base64')
 }
-async function registrationData(property: Property) {
-  const qr = property.media.find((item) => item.kind === 'rera-qr')
-  if (!qr) return null
-  const media = await readMedia(qr.id)
-  if (!media || !media.contentType.startsWith('image/'))
-    throw new AppError(503, 'The uploaded registration QR is unavailable.')
-  // Use the broker's image as provided. Contain, rather than crop, the supplied
-  // artwork and add a white margin beyond its own quiet zone.
-  const square = await sharp(media.bytes, { limitInputPixels: 36000000 })
-    .rotate()
-    .flatten({ background: '#fff' })
-    .greyscale()
-    .resize(320, 320, { fit: 'contain', background: '#fff', kernel: 'nearest' })
-    .extend({ top: 64, right: 64, bottom: 64, left: 64, background: '#fff' })
-    .png()
-    .toBuffer()
-  return pngData(square)
-}
-async function ratesCode(target: string) {
-  const code = qrcode(0, 'M')
-  code.addData(target)
-  code.make()
-  // Integer module size and a four-module quiet zone keep the source crisp.
-  return pngData(
-    await sharp(Buffer.from(code.createSvgTag(6, 24)))
-      .png()
-      .toBuffer(),
-  )
-}
 function failure(message: string, status: number) {
   return Response.json(
     { error: message },
@@ -136,14 +105,13 @@ export async function serveCard(
     const agency = await getAgency(property.agencyId)
     const format = query.data.format || (download ? 'portrait' : 'landscape')
     const theme = query.data.theme || property.cardTheme
-    const ratesTarget = siteOrigin() + propertyRatesPath(property.slug)
     const key = createHash('sha256')
       .update(
         JSON.stringify([
           property.id,
           property.cardVersion,
           property.viewCount,
-          ratesTarget,
+          cardDesignVersion,
           agency?.updatedAt,
           theme,
           format,
@@ -178,11 +146,9 @@ export async function serveCard(
         return new Response(null, { status: 304, headers })
     }
     async function render() {
-      const [brand, cover, registrationQr, ratesQr] = await Promise.all([
+      const [brand, cover] = await Promise.all([
         (brandFiles ??= loadBrand()),
         photoData(property!),
-        registrationData(property!),
-        ratesCode(ratesTarget),
       ])
       const result = new ImageResponse(
         <CardLayout
@@ -191,8 +157,6 @@ export async function serveCard(
           format={format}
           theme={theme}
           cover={cover}
-          registrationQr={registrationQr}
-          ratesQr={ratesQr}
           blackLogo={brand.blackLogo}
           whiteLogo={brand.whiteLogo}
         />,

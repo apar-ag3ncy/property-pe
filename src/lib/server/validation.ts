@@ -199,7 +199,7 @@ export const visitStatus = z.enum([
   'completed',
   'cancelled',
 ])
-export const mediaKind = z.enum(['image', 'floor-plan', 'brochure', 'rera-qr'])
+export const mediaKind = z.enum(['image', 'floor-plan', 'brochure'])
 export function isPublicPreview() {
   const { url, authKey, serviceKey, edgeToken } = supabaseConfig()
   return (

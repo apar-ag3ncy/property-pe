@@ -20,8 +20,6 @@ type CardProps = {
   theme: Theme
   format: CardFormat
   cover: string | null
-  registrationQr: string | null
-  ratesQr: string
   blackLogo: string
   whiteLogo: string
 }
@@ -80,14 +78,10 @@ function Photo({
   src,
   width,
   height,
-  registration,
-  rates,
 }: {
   src: string | null
   width: number
   height: number
-  registration?: ReactNode
-  rates?: ReactNode
 }) {
   return (
     <div
@@ -125,25 +119,6 @@ function Photo({
           </svg>
         </Column>
       )}
-      {registration && (
-        <div
-          style={{
-            display: 'flex',
-            position: 'absolute',
-            bottom: 16,
-            left: 16,
-          }}
-        >
-          {registration}
-        </div>
-      )}
-      {rates && (
-        <div
-          style={{ display: 'flex', position: 'absolute', top: 16, right: 16 }}
-        >
-          {rates}
-        </div>
-      )}
     </div>
   )
 }
@@ -154,46 +129,6 @@ function verificationHost(address: string) {
   } catch {
     return ''
   }
-}
-function Registration({
-  src,
-  projectNumber,
-  agentNumber,
-  host,
-  wide,
-}: {
-  src: string
-  projectNumber: string
-  agentNumber: string
-  host: string
-  wide: boolean
-}) {
-  const size = wide ? 156 : 180
-  return (
-    <Row
-      style={{
-        background: '#fff',
-        color: '#101010',
-        paddingRight: 16,
-        flexShrink: 0,
-      }}
-    >
-      <img src={src} alt="" width={size} height={size} />
-      <Column
-        style={{
-          maxWidth: wide ? 267 : 345,
-          gap: 4,
-          fontSize: wide ? 19 : 23,
-          wordBreak: 'break-word',
-        }}
-      >
-        <span style={{ fontWeight: 700 }}>Project registration</span>
-        {projectNumber && <span>{projectNumber}</span>}
-        {agentNumber && <span>Agent RERA {agentNumber}</span>}
-        {host && <span>{host}</span>}
-      </Column>
-    </Row>
-  )
 }
 function CardTitle({
   text,
@@ -247,29 +182,20 @@ function Specs({
     </Row>
   )
 }
-function RatesCode({ src, wide }: { src: string; wide: boolean }) {
-  const size = wide ? 144 : 170
+function RatesLabel({ wide }: { wide: boolean }) {
+  const size = wide ? 22 : 28
   return (
-    <Column
-      style={{
-        width: size,
-        flexShrink: 0,
-        background: '#fff',
-        alignItems: 'center',
-      }}
-    >
-      <img src={src} alt="" width={size} height={size} />
-      <span
-        style={{
-          fontSize: wide ? 21 : 25,
-          color: '#111',
-          fontWeight: 700,
-          paddingBottom: 8,
-        }}
-      >
-        Explore Rates
-      </span>
-    </Column>
+    <Row style={{ fontSize: size, fontWeight: 700, gap: 7, flexShrink: 0 }}>
+      Explore Rates
+      <svg width={size} height={size} viewBox="0 0 24 24">
+        <path
+          d="M5 19L19 5M6 5h13v13"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+        />
+      </svg>
+    </Row>
   )
 }
 
@@ -279,8 +205,6 @@ export function CardLayout({
   theme,
   format,
   cover,
-  registrationQr,
-  ratesQr,
   blackLogo,
   whiteLogo,
 }: CardProps) {
@@ -310,7 +234,7 @@ export function CardLayout({
       ? emiAssumptionsLabel
       : ''
   const views = viewCountLabel(p.viewCount)
-  const rates = <RatesCode src={ratesQr} wide={wide} />
+  const rates = <RatesLabel wide={wide} />
   const desc = pretty(p.constructionStatus || '')
   const reference = trim(p.referenceNumber, 34)
   const rera =
@@ -321,18 +245,7 @@ export function CardLayout({
     ? 'Agent RERA ' + trim(agency.agentReraNumber, 32)
     : ''
   const host = verificationHost(p.reraVerificationUrl)
-  const registration = registrationQr ? (
-    <Registration
-      src={registrationQr}
-      projectNumber={p.reraNumber}
-      agentNumber={agency?.agentReraNumber || ''}
-      host={host}
-      wide={wide}
-    />
-  ) : null
-  const footer = registration
-    ? ''
-    : [rera, agentRera, host].filter(Boolean).join('   /   ')
+  const footer = [rera, agentRera, host].filter(Boolean).join('   /   ')
   const label = p.listingType === 'rent' ? 'For rent' : 'For sale'
   const credit = trim(
     p.developerName ||
@@ -363,13 +276,7 @@ export function CardLayout({
           color: '#fff',
         }}
       >
-        <Photo
-          src={cover}
-          width={imageWidth}
-          height={imageHeight}
-          registration={registration}
-          rates={rates}
-        />
+        <Photo src={cover} width={imageWidth} height={imageHeight} />
         <Column
           style={{
             width: wide ? width - imageWidth : width,
@@ -417,12 +324,10 @@ export function CardLayout({
             style={{ borderTop: '1px solid #666', paddingTop: 13, gap: 7 }}
           >
             <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ fontSize: wide ? 17 : 22, color: '#ddd' }}>
-                {reference}
-              </span>
               <span style={{ fontSize: wide ? 18 : 23, color: '#ddd' }}>
-                {views}
+                {[reference, views].filter(Boolean).join(' · ')}
               </span>
+              {rates}
             </Row>
             {footer && (
               <span style={{ fontSize: wide ? 16 : 21, color: '#ccc' }}>
@@ -462,13 +367,7 @@ export function CardLayout({
           text={title}
           size={titleSize(wide ? 55 : square ? 64 : 78)}
         />
-        <Photo
-          src={cover}
-          width={width - 2 * border}
-          height={imageHeight}
-          registration={registration}
-          rates={rates}
-        />
+        <Photo src={cover} width={width - 2 * border} height={imageHeight} />
         <Row
           style={{
             alignItems: 'flex-start',
@@ -518,11 +417,9 @@ export function CardLayout({
           <span
             style={{ maxWidth: '70%', fontSize: wide ? 16 : 20, color: '#555' }}
           >
-            {footer}
+            {[views, footer].filter(Boolean).join(' · ')}
           </span>
-          <span style={{ fontSize: wide ? 18 : 23, color: '#555' }}>
-            {views}
-          </span>
+          {rates}
         </Row>
       </Column>
     )
@@ -551,19 +448,17 @@ export function CardLayout({
         >
           <Logo src={blackLogo} size={wide ? 69 : 85} />
         </div>
-        {registration || (
-          <span
-            style={{
-              background: 'white',
-              color: '#111',
-              padding: '10px 17px',
-              fontSize: wide ? 21 : 26,
-              fontWeight: 700,
-            }}
-          >
-            {label}
-          </span>
-        )}
+        <span
+          style={{
+            background: 'white',
+            color: '#111',
+            padding: '10px 17px',
+            fontSize: wide ? 21 : 26,
+            fontWeight: 700,
+          }}
+        >
+          {label}
+        </span>
       </Row>
       <Column
         style={{
@@ -581,9 +476,7 @@ export function CardLayout({
           }}
         >
           <span>{reference}</span>
-          <span>
-            {[registration ? label : '', desc].filter(Boolean).join('  /  ')}
-          </span>
+          <span>{desc}</span>
         </Row>
         <CardTitle text={title} size={titleSize(wide ? 49 : 75)} />
         {place && (

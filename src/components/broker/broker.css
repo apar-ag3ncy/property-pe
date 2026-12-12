@@ -857,10 +857,6 @@ fieldset.bk-fields {
   }
 }
 
-.bk-upload-small[data-kind='rera-qr'] {
-  grid-column: 1 / -1;
-}
-
 .bk-workspace-label,
 .bk-desktop-nav,
 .bk-editor-steps {

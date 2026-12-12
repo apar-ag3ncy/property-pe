@@ -14,7 +14,7 @@ import {
   type Row,
 } from './store'
 import { getSession } from './auth'
-import { AppError, isDemo, isPublicPreview, now } from './validation'
+import { AppError, isDemo, isPublicPreview, mediaKind, now } from './validation'
 import type {
   Agency,
   Media,
@@ -26,6 +26,10 @@ import type {
 export { getSession } from './auth'
 export const PUBLIC = 'published'
 const text = (v: unknown) => (typeof v === 'string' ? v : '')
+// Keep retired file types in storage without serving them or counting them as uploads.
+function supportedMedia(row: Row) {
+  return mediaKind.options.some((kind) => row.kind === kind)
+}
 function mediaView(r: Row): Media {
   const file = text(r.storagePath)
   return {
@@ -126,7 +130,10 @@ function projectListing(
     values.developerDescription || authorizedDeveloper?.description || ''
   const order = Array.isArray(row.mediaOrder) ? row.mediaOrder.map(String) : []
   const media = rawMedia
-    .filter((m) => m.agencyId === row.agencyId && m.propertyId === row.id)
+    .filter(
+      (m) =>
+        m.agencyId === row.agencyId && m.propertyId === row.id && supportedMedia(m),
+    )
     .sort((a, b) => {
       const ai = order.indexOf(a.id),
         bi = order.indexOf(b.id)
@@ -169,6 +176,7 @@ function projectListing(
     referenceNumber: text(row.referenceNumber),
     viewCount,
     media,
+    mediaOrder: order.filter((id) => media.some((item) => item.id === id)),
     images: photos,
     coverUrl: cover?.url || '',
     coverMediaId: cover?.id || null,
@@ -285,7 +293,9 @@ async function validateRefs(
       throw new AppError(400, 'Choose a record from your agency.')
   if (p.coverMediaId || p.mediaOrder) {
     const media = id
-      ? await list('property_media', { agencyId: s.agencyId, propertyId: id })
+      ? (
+          await list('property_media', { agencyId: s.agencyId, propertyId: id })
+        ).filter(supportedMedia)
       : []
     if (
       p.coverMediaId &&
@@ -396,15 +406,13 @@ export async function uploadMedia(
     propertyId,
     agencyId: s.agencyId,
   })
-  const previousQr =
-    kind === 'rera-qr' ? records.find((m) => m.kind === 'rera-qr') : undefined
-  if (records.length >= 60 && !previousQr)
+  if (records.filter(supportedMedia).length >= 60)
     throw new AppError(400, 'This property already has 60 files.')
   let bytes = Buffer.from(await file.arrayBuffer()),
     ext = 'jpg',
     contentType = 'image/jpeg'
   if (bytes.subarray(0, 5).toString() === '%PDF-') {
-    if (kind === 'image' || kind === 'rera-qr')
+    if (kind === 'image')
       throw new AppError(400, 'Choose a JPEG, PNG or WebP image.')
     ext = 'pdf'
     contentType = 'application/pdf'
@@ -428,14 +436,9 @@ export async function uploadMedia(
           withoutEnlargement: true,
         })
         .flatten({ background: '#fff' })
-      if (kind === 'rera-qr') {
-        ext = 'png'
-        contentType = 'image/png'
-        bytes = Buffer.from(await raster.png().toBuffer())
-      } else
-        bytes = Buffer.from(
-          await raster.jpeg({ quality: 87, mozjpeg: true }).toBuffer(),
-        )
+      bytes = Buffer.from(
+        await raster.jpeg({ quality: 87, mozjpeg: true }).toBuffer(),
+      )
       if (bytes.length > 4 * 1024 * 1024)
         throw new Error('Encoded image is too large')
     } catch {
@@ -451,9 +454,7 @@ export async function uploadMedia(
         ? 'images'
         : kind === 'floor-plan'
           ? 'floor-plans'
-          : kind === 'rera-qr'
-            ? 'registration'
-            : 'documents'
+          : 'documents'
   const key = [s.agencyId, propertyId, folder, id + '.' + ext].join('/')
   if (isDemo()) {
     const full = path.join(localDir(), 'media', key)
@@ -469,48 +470,27 @@ export async function uploadMedia(
     file.name.replace(/[\x00-\x1f/\\]/g, ' ').slice(0, 200) || 'Property file'
   let record: Row
   try {
-    const details = {
+    record = await insert('property_media', {
+      id,
+      agencyId: s.agencyId,
+      propertyId,
       storagePath: key,
       kind,
       name,
       alt: name,
       contentType,
       createdAt: now(),
-    }
-    if (previousQr) {
-      const [replacement] = await update(
-        'property_media',
-        {
-          id: previousQr.id,
-          agencyId: s.agencyId,
-          storagePath: text(previousQr.storagePath),
-        },
-        details,
-      )
-      if (!replacement)
-        throw new AppError(
-          409,
-          'The QR image changed. Refresh before replacing it.',
-        )
-      record = replacement
-    } else
-      record = await insert('property_media', {
-        ...details,
-        id,
-        agencyId: s.agencyId,
-        propertyId,
-      })
+    })
   } catch (error) {
     await eraseObject(key)
     throw error
   }
   await editProperty(propertyId, {}, s)
-  if (previousQr) await eraseObject(text(previousQr.storagePath))
   return mediaView(record)
 }
 export async function deleteMedia(id: string, s: Session) {
   const row = await one('property_media', { id, agencyId: s.agencyId })
-  if (!row) throw new AppError(404, 'File not found.')
+  if (!row || !supportedMedia(row)) throw new AppError(404, 'File not found.')
   const propertyId = String(row.propertyId),
     p = await getOwned(propertyId, s)
   if (
@@ -532,7 +512,7 @@ export async function readMedia(
   id: string,
 ): Promise<{ bytes: Uint8Array; contentType: string; name: string } | null> {
   const row = await one('property_media', { id })
-  if (!row) return null
+  if (!row || !supportedMedia(row)) return null
   const p = await one('properties', {
     id: String(row.propertyId),
     agencyId: String(row.agencyId),

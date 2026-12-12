@@ -150,6 +150,8 @@ export function summary(p: Property): HomeSummary {
     viewCount,
   }
 }
+// Refresh cached social images whenever the shared card artwork changes.
+export const cardDesignVersion = '2'
 export function cardPath(
   p: Pick<Property, 'slug' | 'cardTheme' | 'cardVersion'>,
   format = 'landscape',
@@ -161,7 +163,11 @@ export function cardPath(
     encodeURIComponent(p.slug) +
     (download ? '/download' : '') +
     '?' +
-    new URLSearchParams({ format, theme, v: p.cardVersion }).toString()
+    new URLSearchParams({
+      format,
+      theme,
+      v: cardDesignVersion + '-' + p.cardVersion,
+    }).toString()
   )
 }
 

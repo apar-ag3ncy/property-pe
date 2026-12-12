@@ -26,15 +26,6 @@ export function listingPrice(p: Property) {
         money(p.price) +
         (p.listingType === 'rent' && p.price != null ? ' / month' : '')
 }
-export function cardUrl(p: Property, format = 'landscape', download = false) {
-  return (
-    '/api/cards/' +
-    encodeURIComponent(p.slug) +
-    (download ? '/download' : '') +
-    '?' +
-    new URLSearchParams({ format, theme: p.cardTheme, v: p.cardVersion })
-  )
-}
 export function ListingActions({
   property,
   onClose,

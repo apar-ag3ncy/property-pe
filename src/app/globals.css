@@ -1312,35 +1312,3 @@ a svg {
     opacity: 1;
   }
 }
-
-.official-registration {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin: 18px 0;
-  border: 1px solid #ddd;
-  padding: 9px;
-  border-radius: 10px;
-}
-.official-registration img {
-  width: 96px;
-  height: 96px;
-  flex: none;
-  object-fit: contain;
-  background: white;
-}
-.official-registration h2 {
-  font-size: 18px;
-  font-weight: 700;
-}
-.official-registration p,
-.official-registration a {
-  font-size: 13px;
-  overflow-wrap: anywhere;
-}
-.official-registration a {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  text-decoration: underline;
-}

@@ -12,7 +12,6 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import sharp from 'sharp'
 import jsQR from 'jsqr'
-import qrcode from 'qrcode-generator'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
 
@@ -167,92 +166,21 @@ async function png(response, width, height, verifyPixels = false) {
   return bytes
 }
 
-async function decodedLinks(bytes, expectedCount) {
-  const { width, height } = await sharp(bytes).metadata()
-  const regions = [{ left: 0, top: 0, width, height }]
-  if (expectedCount > 1) {
-    // A QR reader selects one code at a time. Frame overlapping regions of the
-    // actual card as a recipient would when aiming at one of the two labels.
-    const frameWidth = Math.ceil(width * 0.62)
-    const frameHeight = Math.ceil(height * 0.62)
-    for (const top of [0, height - frameHeight]) {
-      for (const left of [0, width - frameWidth]) {
-        regions.push({ left, top, width: frameWidth, height: frameHeight })
-      }
-    }
-  }
-  const links = new Set()
-  for (const frame of regions) {
-    const rgba = await sharp(bytes)
-      .extract(frame)
-      .toColourspace('srgb')
-      .ensureAlpha()
-      .raw()
-      .toBuffer()
-    const code = jsQR(new Uint8ClampedArray(rgba), frame.width, frame.height, {
-      inversionAttempts: 'dontInvert',
-    })
-    if (code) links.add(code.data)
-    if (links.size === expectedCount) break
-  }
-  assert.equal(
-    links.size,
-    expectedCount,
-    'Each printed QR should decode independently from the finished card.',
-  )
-  return [...links].sort()
-}
-
-// A non-encoded calibration pattern stands in for a broker's QR image. Sampling
-// its distinct cells catches substitution, cropping and loss of the white border.
-const artworkCells = ['10011', '01000', '10101', '01101', '11010']
-async function registrationFixture() {
-  const pixels = Buffer.from(
-    artworkCells
-      .join('')
-      .split('')
-      .map((cell) => (cell === '1' ? 0 : 255)),
-  )
-  return sharp(pixels, { raw: { width: 5, height: 5, channels: 1 } })
-    .resize(200, 200, { kernel: 'nearest' })
-    .png()
-    .toBuffer()
-}
-async function assertRegistrationArtwork(bytes) {
+async function assertNoQr(bytes) {
   const { data, info } = await sharp(bytes)
-    .greyscale()
+    .toColourspace('srgb')
+    .ensureAlpha()
     .raw()
     .toBuffer({ resolveWithObject: true })
-  const tile = { x: 16, y: info.height - 16 - 156, size: 156 }
-  const pixel = (x, y) =>
-    data[
-      Math.floor(tile.y + y * tile.size) * info.width +
-        Math.floor(tile.x + x * tile.size)
-    ]
-  for (const [row, line] of artworkCells.entries()) {
-    for (const [column, cell] of [...line].entries()) {
-      const sample = pixel((column + 1.5) / 7, (row + 1.5) / 7)
-      assert.ok(
-        cell === '1' ? sample < 12 : sample > 242,
-        'Uploaded registration artwork should retain its black and white cells.',
-      )
-    }
-  }
-  for (const [x, y] of [
-    [0.06, 0.5],
-    [0.94, 0.5],
-    [0.5, 0.06],
-    [0.5, 0.94],
-  ]) {
-    assert.ok(
-      pixel(x, y) > 248,
-      'There should be uninterrupted white space around the uploaded registration artwork.',
-    )
-  }
+  assert.equal(
+    jsQR(new Uint8ClampedArray(data), info.width, info.height),
+    null,
+    'The exported card must not contain a QR code.',
+  )
 }
 
 test(
-  'digital cards preserve photo colour, rates links, registration artwork and publication privacy',
+  'digital cards omit QR codes and preserve colour, registration text and publication privacy',
   { timeout: 120000 },
   async (t) => {
     const { origin, directory } = await startIsolatedApp(t)
@@ -327,19 +255,18 @@ test(
     form.set('propertyId', property.id)
     form.set('kind', 'image')
     form.set('file', new File([colour], 'cover.jpg', { type: 'image/jpeg' }))
-    await api(origin, 'uploads', { method: 'POST', cookie, form })
+    const { data: upload } = await api(origin, 'uploads', { method: 'POST', cookie, form })
     await api(origin, edit + '/publish', { method: 'POST', cookie })
     const shared = await card('?format=landscape&theme=signature')
     const etag = shared.headers.get('etag')
     assert.ok(etag)
     assert.match(shared.headers.get('cache-control'), /must-revalidate/)
     const originalImage = await png(shared, 1200, 630, true)
-    const ratesPath = '/p/' + property.slug + '#rates'
     const page = await (await fetch(origin + '/p/' + property.slug)).text()
     const canonical = page.match(/<link rel="canonical" href="([^"]+)"/)[1]
     assert.equal(new URL(canonical).pathname, '/p/' + property.slug)
-    const ratesUrl = new URL(ratesPath, canonical).href
-    assert.deepEqual(await decodedLinks(originalImage, 1), [ratesUrl])
+    assert.match(page, /id="rates"/)
+    await assertNoQr(originalImage)
     const ogUrl = page.match(/<meta property="og:image" content="([^"]+)"/)[1]
     const twitterUrl = page.match(
       /<meta name="twitter:image" content="([^"]+)"/,
@@ -366,7 +293,7 @@ test(
       [imageInfo.format, imageInfo.width, imageInfo.height],
       ['jpeg', 1200, 630],
     )
-    assert.deepEqual(await decodedLinks(jpeg, 1), [ratesUrl])
+    await assertNoQr(jpeg)
     assert.equal(
       (await card(socialUrl.search, { 'if-none-match': socialTag })).status,
       304,
@@ -397,23 +324,39 @@ test(
       'A genuine view event updates the printed view-count label.',
     )
 
-    const registration = new FormData()
-    registration.set('propertyId', property.id)
-    registration.set('kind', 'rera-qr')
-    registration.set(
-      'file',
-      new File([await registrationFixture()], 'registration-art.png', {
-        type: 'image/png',
-      }),
-    )
-    const { data: upload } = await api(origin, 'uploads', {
+    // Old clients cannot reintroduce registration artwork. A pre-existing
+    // upload should be hidden from the API, editor and card renderer.
+    form.set('kind', 'rera-qr')
+    const retired = await fetch(origin + '/api/uploads', {
       method: 'POST',
-      cookie,
-      form: registration,
+      headers: { origin, cookie },
+      body: form,
     })
-    const withQr = await card('?theme=signature', { 'if-none-match': etag })
-    assert.notEqual(withQr.headers.get('etag'), etag)
-    await assertRegistrationArtwork(await png(withQr, 1200, 630, true))
+    assert.equal(retired.status, 400)
+    const legacyId = crypto.randomUUID()
+    const legacy = new DatabaseSync(path.join(directory, 'workspace.sqlite'))
+    try {
+      const existing = JSON.parse(
+        legacy.prepare('SELECT record FROM property_media WHERE id=?').get(upload.id).record,
+      )
+      legacy.prepare('INSERT INTO property_media(id,record) VALUES(?,?)').run(
+        legacyId,
+        JSON.stringify({ ...existing, id: legacyId, kind: 'rera-qr' }),
+      )
+    } finally {
+      legacy.close()
+    }
+    for (const [endpoint, headers] of [
+      ['public/properties/' + property.slug, {}],
+      [edit, { cookie }],
+    ]) {
+      const listing = await fetch(origin + '/api/' + endpoint, { headers })
+      assert.equal(listing.status, 200)
+      assert.doesNotMatch(await listing.text(), new RegExp(legacyId))
+      const file = await fetch(origin + '/api/media/' + legacyId, { headers })
+      assert.equal(file.status, 404)
+    }
+
     const changeRegistration = async (registrationFields) => {
       await api(origin, edit, {
         method: 'PATCH',
@@ -458,39 +401,12 @@ test(
       newReference.image,
       'The supplied registration reference must appear on the card.',
     )
-    const officialUrl = 'https://registry.example.test/official-project-qr'
-    const official = qrcode(0, 'M')
-    official.addData(officialUrl)
-    official.make()
-    const officialForm = new FormData()
-    officialForm.set('propertyId', property.id)
-    officialForm.set('kind', 'rera-qr')
-    officialForm.set(
-      'file',
-      new File(
-        [
-          await sharp(Buffer.from(official.createSvgTag(6, 24)))
-            .png()
-            .toBuffer(),
-        ],
-        'official.png',
-        { type: 'image/png' },
-      ),
-    )
-    const { data: officialUpload } = await api(origin, 'uploads', {
-      method: 'POST',
-      cookie,
-      form: officialForm,
-    })
     for (const theme of ['signature', 'editorial', 'classic']) {
       const jpeg = await card('?social=1&theme=' + theme)
       assert.equal(jpeg.status, 200)
       const compressed = Buffer.from(await jpeg.arrayBuffer())
       assert.ok(compressed.byteLength <= 500_000)
-      assert.deepEqual(
-        await decodedLinks(compressed, 2),
-        [ratesUrl, officialUrl].sort(),
-      )
+      await assertNoQr(compressed)
       for (const [format, width, height] of [
         ['landscape', 1200, 630],
         ['square', 1080, 1080],
@@ -501,11 +417,7 @@ test(
           width,
           height,
         )
-        assert.deepEqual(
-          await decodedLinks(bytes, 2),
-          [ratesUrl, officialUrl].sort(),
-          theme + ' ' + format + ' should contain both distinct scan targets.',
-        )
+        await assertNoQr(bytes)
       }
     }
     const portrait = await card('/download?theme=editorial')
@@ -525,10 +437,6 @@ test(
     assert.notDeepEqual(await png(changed, 1200, 630), newReference.image)
     await api(origin, edit + '/unpublish', { method: 'POST', cookie })
     assert.equal((await fetch(origin + '/api/media/' + upload.id)).status, 404)
-    assert.equal(
-      (await fetch(origin + '/api/media/' + officialUpload.id)).status,
-      404,
-    )
     for (const suffix of ['', '?social=1', '/download']) {
       const denied = await card(suffix, { 'if-none-match': etag })
       assert.equal(denied.status, 404)

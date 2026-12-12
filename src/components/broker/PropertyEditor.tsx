@@ -37,7 +37,8 @@ import {
   themes,
   useData,
 } from './client'
-import { cardUrl, ListingActions, listingPrice } from './ListingActions'
+import { cardPath } from '@/lib/presentation'
+import { ListingActions, listingPrice } from './ListingActions'
 import { preparePhoto } from './prepare-photo'
 
 const steps = [
@@ -730,7 +731,7 @@ export default function PropertyEditor({
                 height={630}
                 className="bk-card-image"
                 alt={'Marketing card for ' + saved.title}
-                src={cardUrl(saved)}
+                src={cardPath(saved)}
               />
               <details className="bk-accordion" open>
                 <summary>
@@ -940,7 +941,6 @@ function MediaPanel({
       {media.map((m, i) => (
         <div className="bk-media-row" key={m.id}>
           {m.kind === 'image' ||
-          m.kind === 'rera-qr' ||
           (m.kind === 'floor-plan' &&
             !m.name.toLowerCase().endsWith('.pdf')) ? (
             <Image
@@ -1014,14 +1014,9 @@ function MediaPanel({
               'image/jpeg,image/png,image/webp,application/pdf',
             ],
             ['brochure', 'Brochure', 'application/pdf'],
-            [
-              'rera-qr',
-              'Official project QR image',
-              'image/jpeg,image/png,image/webp',
-            ],
           ] as const
         ).map(([kind, name, accept]) => (
-          <label key={kind} className="bk-upload-small" data-kind={kind}>
+          <label key={kind} className="bk-upload-small">
             <Plus size={15} />
             {name}
             <input

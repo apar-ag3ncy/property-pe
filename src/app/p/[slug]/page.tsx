@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
 import { cache, type ReactNode } from 'react'
 import { notFound } from 'next/navigation'
-import Image from 'next/image'
 import {
   ArrowUpRight,
   BedDouble,
@@ -170,7 +169,6 @@ export default async function PropertyPage({ params }: Props) {
       (m) => m.kind === 'floor-plan' || m.kind === 'brochure',
     ),
     loc = locationLabel(p)
-  const officialQR = p.media.find((m) => m.kind === 'rera-qr')
   const maps =
     p.mapsUrl ||
     (p.latitude != null && p.longitude != null
@@ -381,32 +379,6 @@ export default async function PropertyPage({ params }: Props) {
             </div>
             <ShareCard property={s} siteUrl={site} preview={preview} />
           </section>
-          {officialQR && (
-            <section className="official-registration">
-              <Image
-                src={officialQR.url}
-                width={114}
-                height={114}
-                unoptimized
-                alt="Broker-supplied project registration QR code"
-              />
-              <div>
-                <h2>Project registration</h2>
-                {p.reraNumber && <p>Project · {p.reraNumber}</p>}
-                {a?.agentReraNumber && <p>Agent · {a.agentReraNumber}</p>}
-                {p.reraVerificationUrl && (
-                  <a
-                    href={p.reraVerificationUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {new URL(p.reraVerificationUrl).hostname}
-                    <ArrowUpRight size={13} />
-                  </a>
-                )}
-              </div>
-            </section>
-          )}
         </div>
         {!preview && (
           <aside

@@ -1,5 +1,5 @@
 export type Theme = 'signature' | 'editorial' | 'classic'
-export type MediaKind = 'image' | 'floor-plan' | 'brochure' | 'rera-qr'
+export type MediaKind = 'image' | 'floor-plan' | 'brochure'
 export interface Media {
   id: string
   url: string
