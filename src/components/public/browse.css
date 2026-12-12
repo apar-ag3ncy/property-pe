@@ -1,15 +1,56 @@
 /* The same sharing action is available on the cover and every result. */
-.feature-image .quick-share {
+.feature-image .quick-share,
+.feature-image .overlay-btn {
   position: absolute;
-  bottom: 16px;
+  top: 12px;
+  width: 39px;
+  height: 39px;
+  border: 0;
+  background: #fffffff2;
+  color: var(--ink);
+  box-shadow: 0 1px 8px #0001;
+}
+.feature-image .overlay-btn {
   right: 12px;
-  background: rgb(20 20 20 / 48%);
-  backdrop-filter: blur(10px);
-  color: white;
-  border-color: #fff6;
+}
+.feature-image .quick-share {
+  right: 59px;
 }
 .feature-image .feature-title {
-  right: 64px;
+  bottom: 12px;
+}
+.home-facts,
+.home-facts > span {
+  display: flex;
+  align-items: center;
+}
+.home-facts {
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 14px;
+  margin-top: 8px;
+  line-height: 1.25;
+}
+.home-facts:empty {
+  display: none;
+}
+.home-facts > span {
+  gap: 6px;
+}
+.feature-card .card-rates {
+  border-top: 1px solid #ffffff26;
+}
+.budget-help {
+  font-size: 15px;
+  color: #535353;
+  margin-top: -6px;
+}
+.area-list button:disabled {
+  cursor: default;
+  color: #737373;
+}
+.area-list button:disabled img {
+  opacity: 0.5;
 }
 .feature-title p {
   overflow-wrap: anywhere;
@@ -255,7 +296,7 @@
   padding-inline: 5px;
 }
 @media (hover: hover) {
-  .area-chooser button:hover,
+  .area-chooser button:enabled:hover,
   .clear-search:hover svg {
     background: #f2f2f1;
   }
@@ -265,6 +306,7 @@
   .compare-button:hover,
   .feature-image .quick-share:hover {
     background: #333;
+    color: white;
     box-shadow: 0 4px 10px #0002;
   }
 }
@@ -301,9 +343,25 @@
   }
 }
 @media (min-width: 768px) {
+  .feature-image .quick-share,
+  .feature-image .overlay-btn {
+    top: 16px;
+    width: 42px;
+    height: 42px;
+  }
+  .feature-image .overlay-btn {
+    right: 17px;
+  }
   .feature-image .quick-share {
-    bottom: 24px;
-    right: 18px;
+    right: 68px;
+  }
+  .feature-image .feature-title {
+    bottom: 19px;
+  }
+  .home-facts {
+    gap: 5px 20px;
+    font-size: 16px;
+    margin-top: 10px;
   }
   .result-actions {
     position: absolute;
@@ -342,15 +400,24 @@
 }
 @media (max-width: 359px) {
   .feature-image .feature-title {
-    right: 55px;
     left: 12px;
-    bottom: 12px;
-  }
-  .feature-image .quick-share {
-    right: 10px;
     bottom: 10px;
-    width: 36px;
-    height: 36px;
+    right: 12px;
+  }
+  .home-facts {
+    gap: 4px 10px;
+    font-size: 13px;
+    margin-top: 5px;
+  }
+  .result-position {
+    gap: 8px;
+  }
+  .result-position h2 {
+    font-size: 16px;
+  }
+  .map-switch {
+    padding-inline: 9px;
+    font-size: 14px;
   }
   .feature-title p {
     font-size: 13px;
@@ -361,5 +428,38 @@
   .filter-footer .form-actions button {
     padding: 9px;
     font-size: 15px;
+  }
+}
+
+@media (max-width: 767px) and (max-height: 629px) {
+  /* Reserve the first screen for the controls and the complete rate action. */
+  .home-browse[data-explore='true']:has(.search-bar) .browse-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .home-browse .search-bar {
+    margin-top: 6px;
+  }
+  .home-browse .feature-title h3 {
+    -webkit-line-clamp: 1;
+  }
+}
+
+@media (max-width: 767px) and (max-height: 680px) {
+  .results-toolbar {
+    margin-bottom: 6px;
+  }
+  .home-browse .feature-image {
+    max-height: clamp(188px, calc(100svh - 410px), 238px);
+  }
+  .home-browse .type-tabs {
+    margin: 8px 0;
+  }
+  .home-browse .browse-heading h1 {
+    font-size: 30px;
   }
 }

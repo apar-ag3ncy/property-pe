@@ -27,6 +27,7 @@ import {
   defaultSearch,
   findHomes,
   sortLabels,
+  sortOptions,
   type HomeSearch,
 } from '@/lib/home-search'
 import { PropertyLink } from './property-link'
@@ -62,7 +63,14 @@ export function ListingType({
           key={v}
           aria-pressed={value.kind === v}
           onClick={() => {
-            if (value.kind !== v) change({ kind: v, max: '' })
+            if (value.kind !== v)
+              change({
+                kind: v,
+                max: '',
+                sort: sortOptions(v).includes(value.sort)
+                  ? value.sort
+                  : 'featured',
+              })
           }}
         >
           <Icon size={16} strokeWidth={1.8} />
@@ -109,7 +117,9 @@ export function FilterForm({
           </button>
         </div>
       )}
-      {form.kind !== 'all' && (
+      {form.kind === 'all' ? (
+        <p className="budget-help">Choose Buy or Rent to set a budget.</p>
+      ) : (
         <label>
           {form.kind === 'sale' ? 'Maximum budget' : 'Maximum monthly rent'} (₹)
           <input
@@ -131,8 +141,12 @@ export function FilterForm({
         [
           ['area', 'Locality', homes.map((p) => p.locality)],
           ['type', 'Property type', homes.map((p) => p.propertyType)],
-          ['configuration', 'Configuration', homes.map((p) => p.configuration)],
-          ['sort', 'Sort by', Object.keys(sortLabels)],
+          [
+            'configuration',
+            'Home size (BHK)',
+            homes.map((p) => p.configuration),
+          ],
+          ['sort', 'Sort by', sortOptions(form.kind)],
         ] as const
       ).map(([key, title, options]) => (
         <label key={key}>
@@ -228,11 +242,13 @@ export function ActiveFilters({
 
 export function AreaList({
   homes,
+  matching,
   areas,
   current,
   apply,
 }: {
   homes: HomeSummary[]
+  matching: HomeSummary[]
   areas: string[]
   current: string
   apply: (area: string) => void
@@ -241,6 +257,7 @@ export function AreaList({
   const choices = areas.map((name) => ({
     name,
     items: homes.filter((p) => p.locality === name),
+    count: matching.filter((p) => p.locality === name).length,
   }))
   const results = choices.filter(({ name, items }) =>
     [name, ...items.map((p) => p.city)].some((item) =>
@@ -260,36 +277,40 @@ export function AreaList({
         />
       </label>
       <div className="area-list">
-        {[{ name: '', items: homes }, ...results].map(({ name, items }) => {
-          const photo = name && items.find((p) => p.coverUrl)?.coverUrl
-          return (
-            <button
-              key={name}
-              onClick={() => apply(name)}
-              aria-pressed={current === name}
-            >
-              {photo ? (
-                <Image
-                  src={photo}
-                  alt=""
-                  width={46}
-                  height={46}
-                  unoptimized={photo.startsWith('/api/')}
-                />
-              ) : (
-                <MapPinned size={22} />
-              )}
-              <span>
-                {name || 'All locations'}
-                <small>
-                  {name && unique(items.map((p) => p.city)).join(', ') + ' · '}
-                  {propertyCount(items.length)}
-                </small>
-              </span>
-              {current === name && <Check size={18} />}
-            </button>
-          )
-        })}
+        {[{ name: '', items: homes, count: matching.length }, ...results].map(
+          ({ name, items, count }) => {
+            const photo = name && items.find((p) => p.coverUrl)?.coverUrl
+            return (
+              <button
+                key={name}
+                disabled={!!name && count === 0}
+                onClick={() => apply(name)}
+                aria-pressed={current === name}
+              >
+                {photo ? (
+                  <Image
+                    src={photo}
+                    alt=""
+                    width={46}
+                    height={46}
+                    unoptimized={photo.startsWith('/api/')}
+                  />
+                ) : (
+                  <MapPinned size={22} />
+                )}
+                <span>
+                  {name || 'All locations'}
+                  <small>
+                    {name &&
+                      unique(items.map((p) => p.city)).join(', ') + ' · '}
+                    {count ? propertyCount(count) : 'No matches'}
+                  </small>
+                </span>
+                {current === name && <Check size={18} />}
+              </button>
+            )
+          },
+        )}
         {!results.length && <p role="status">No areas match your search.</p>}
       </div>
     </div>

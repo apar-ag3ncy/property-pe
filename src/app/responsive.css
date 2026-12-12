@@ -43,6 +43,10 @@
     max-width: min(23vw, 250px);
   }
 
+  .app-header .agent-login {
+    margin-left: 0;
+  }
+
   .header-tabs {
     display: flex;
     align-items: center;
@@ -93,8 +97,8 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
-    gap: 18px;
-    padding-block: 20px 22px;
+    gap: 18px 22px;
+    padding-block: 16px 18px;
   }
 
   .browse-heading {
@@ -111,32 +115,25 @@
     line-height: 1.02;
   }
 
-  .search-bar {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .filter-button {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding-inline: 19px;
-    font-weight: 700;
-  }
-
-  .filter-button .wide-only {
-    display: inline;
-  }
-
-  .type-tabs {
+  .browse-intro .type-tabs {
     margin: 0;
-    width: clamp(270px, 27vw, 324px);
+    width: clamp(344px, 36vw, 445px);
   }
-
+  .type-tabs .filter-button {
+    padding-inline: 20px;
+    min-height: 48px;
+  }
+  .results-toolbar {
+    margin-bottom: 14px;
+  }
+  .result-position h2 {
+    font-size: 21px;
+  }
   .section-line h2 {
     font-size: clamp(24px, 2.1vw, 30px);
   }
 
-  .type-tabs .map-switch {
+  .map-switch {
     display: none;
   }
   .discover-layout {
@@ -158,16 +155,6 @@
   }
   .feature-card .card-rates {
     flex: 1;
-  }
-  .rail-tools {
-    top: 16px;
-  }
-  .rail-arrow {
-    width: 36px;
-    height: 36px;
-  }
-  .rail-tools > span {
-    font-size: 14px;
   }
   .feature-title {
     bottom: 24px;
@@ -340,16 +327,18 @@
 
 @media (min-width: 1024px) {
   .browse-intro {
-    grid-template-columns: minmax(0, 1fr) minmax(360px, 43%);
-    gap: 18px 28px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: clamp(16px, 2vw, 30px);
+    padding-block: 22px 26px;
   }
-  .browse-intro .search-bar {
-    grid-column: 2;
-    grid-row: 2;
+  .browse-intro .browse-heading {
+    grid-column: auto;
+  }
+  .browse-intro .browse-heading h1 {
+    font-size: clamp(37px, 3.4vw, 48px);
   }
   .browse-intro .type-tabs {
-    grid-column: 1;
-    grid-row: 2;
+    width: clamp(344px, 32vw, 408px);
   }
   .type-tabs button {
     min-height: 42px;
@@ -362,7 +351,8 @@
 }
 
 @media (min-width: 1152px) {
-  .results-block {
+  .results-block:not(.more-homes),
+  .more-homes:has(> article:nth-of-type(4)) {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

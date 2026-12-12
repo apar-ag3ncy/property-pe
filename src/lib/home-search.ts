@@ -30,6 +30,12 @@ const names: Record<keyof HomeSearch, string> = {
 }
 const fields = Object.keys(names) as (keyof HomeSearch)[]
 
+export function sortOptions(kind: string) {
+  const keys = Object.keys(sortLabels)
+  // Comparing a monthly rent with an asking price gives a misleading order.
+  return kind === 'all' ? keys.filter((k) => k !== 'low' && k !== 'high') : keys
+}
+
 export function searchFromParams(params: Pick<URLSearchParams, 'get'>) {
   const value = { ...defaultSearch }
   for (const key of fields) {
@@ -37,7 +43,7 @@ export function searchFromParams(params: Pick<URLSearchParams, 'get'>) {
     if (entry) value[key] = entry.slice(0, 160)
   }
   if (!['sale', 'rent'].includes(value.kind)) value.kind = 'all'
-  if (!Object.hasOwn(sortLabels, value.sort)) value.sort = 'featured'
+  if (!sortOptions(value.kind).includes(value.sort)) value.sort = 'featured'
   if (value.kind === 'all' || !/^[1-9]\d{0,11}$/.test(value.max)) value.max = ''
   return value
 }
@@ -53,9 +59,30 @@ function normalize(value: string) {
   return value.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, '')
 }
 
+const typeKeywords: Record<string, string> = {
+  apartment: 'apartments flats homes',
+  'independent-house': 'independent houses homes',
+  villa: 'villas homes',
+  office: 'offices',
+  shop: 'shops',
+  land: 'plots',
+}
+
+function searchTerms(text: string) {
+  const words = text
+    .replace(/(\d+)[\s-]*bhks?\b/gi, '$1bhk')
+    .split(/\s+/)
+    .map(normalize)
+    .filter(Boolean)
+  const terms = words.filter(
+    (word) => !['in', 'at', 'for', 'a', 'an', 'to'].includes(word),
+  )
+  return terms.length ? terms : words
+}
+
 export function findHomes(homes: HomeSummary[], filters: HomeSearch) {
   const { query, kind, type, area, configuration, max, sort } = filters
-  const terms = query.split(/\s+/).map(normalize).filter(Boolean)
+  const terms = searchTerms(query)
   const result = homes.filter((p) => {
     if (kind !== 'all' && kind !== p.listingType) return false
     if (area && area !== p.locality) return false
@@ -75,10 +102,23 @@ export function findHomes(homes: HomeSummary[], filters: HomeSearch) {
       p.city,
       p.configuration,
       p.propertyType,
-      p.listingType === 'sale' ? 'buy sale' : 'rent',
+      typeKeywords[p.propertyType] ?? '',
+      p.listingType === 'sale' ? 'buy sale' : 'rent rentals lease',
     ].map(normalize)
-    return terms.every((term) => text.some((field) => field.includes(term)))
+    return terms.every((term) =>
+      /^\d+bhk$/.test(term)
+        ? normalize(p.configuration || p.title)
+            .match(/\d+bhk/g)
+            ?.includes(term)
+        : text.some((field) => field.includes(term)),
+    )
   })
+  if (sort === 'featured')
+    result.sort(
+      (a, b) =>
+        Number(b.availabilityStatus === 'available') -
+        Number(a.availabilityStatus === 'available'),
+    )
   if (sort === 'views') result.sort((a, b) => b.viewCount - a.viewCount)
   if (sort === 'space')
     result.sort((a, b) => (b.carpetArea ?? 0) - (a.carpetArea ?? 0))

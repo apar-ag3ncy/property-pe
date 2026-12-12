@@ -6,6 +6,7 @@ import { BrandHeader, BottomTabs } from './chrome'
 import { useVisits, type Receipt } from './local'
 import { visitClock, visitTimeLabel } from './visit-time'
 import { dateLabel } from '@/lib/presentation'
+import { PropertyLink } from './property-link'
 import './visits.css'
 
 function VisitList({ title, items }: { title: string; items: Receipt[] }) {
@@ -17,7 +18,7 @@ function VisitList({ title, items }: { title: string; items: Receipt[] }) {
       </h2>
       <div className="visit-list">
         {items.map((r) => (
-          <Link
+          <PropertyLink
             key={r.id}
             className="visit-item"
             href={'/p/' + encodeURIComponent(r.slug)}
@@ -32,7 +33,7 @@ function VisitList({ title, items }: { title: string; items: Receipt[] }) {
               </p>
             </div>
             <ChevronRight size={18} />
-          </Link>
+          </PropertyLink>
         ))}
       </div>
     </section>

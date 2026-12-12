@@ -5,6 +5,8 @@ import { useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import {
   ArrowRight,
+  BedDouble,
+  Maximize2,
   ArrowUpRight,
   Building2,
   Bookmark,
@@ -14,7 +16,7 @@ import {
   ChevronRight,
   Share2,
   Eye,
-  Images,
+  PanelsTopLeft,
   Map as MapIcon,
   MapPin,
   Search,
@@ -114,27 +116,28 @@ function CardRates({
   p: HomeSummary
   featured?: boolean
 }) {
-  const specs = [p.configuration, p.carpetArea && areaLabel(p.carpetArea)]
-    .filter(Boolean)
-    .join(' · ')
+  const rental =
+    p.listingType === 'rent' &&
+    p.priceDisplayType !== 'on-request' &&
+    p.price != null
+  const action = rental ? 'View rent' : 'Explore Rates'
   return (
     <div className="card-rates">
       <div className="card-rate-summary">
-        <strong>{cardRateLabel(p)}</strong>
-        <div className="card-rate-facts">
-          {featured && specs && <span>{specs}</span>}
+        <strong>{rental ? 'Monthly rent' : cardRateLabel(p)}</strong>
+        {!featured && p.viewCount > 0 && (
           <span className="card-view-count">
             <Eye size={14} aria-hidden />
             {viewCountLabel(p.viewCount)}
           </span>
-        </div>
+        )}
       </div>
       <PropertyLink
         className="card-rates-link"
         href={propertyRatesPath(p.slug)}
-        aria-label={'Explore Rates for ' + p.title}
+        aria-label={action + ' for ' + p.title}
       >
-        Explore Rates <ArrowUpRight size={16} aria-hidden />
+        {action} <ArrowUpRight size={16} aria-hidden />
       </PropertyLink>
     </div>
   )
@@ -163,80 +166,152 @@ function listingLabel(p: HomeSummary) {
 function Discovery({
   share,
   items,
-  mapOpen,
+  residential,
 }: {
   share: Share
   items: HomeSummary[]
-  mapOpen: boolean
+  residential: boolean
 }) {
+  const params = useSearchParams()
+  const mapOpen = params.get('view') === 'map'
+  const selectedHome = params.get('home')
+  const initial = Math.max(
+    0,
+    items.findIndex((p) => p.slug === selectedHome),
+  )
+  function setView(key: 'view' | 'home', value?: string) {
+    const url = new URL(window.location.href)
+    if (value) url.searchParams.set(key, value)
+    else url.searchParams.delete(key)
+    window.history.replaceState(null, '', url)
+  }
   const {
     index: active,
     trackRef,
     select,
     onScroll,
-  } = usePropertyCarousel(items.length)
+  } = usePropertyCarousel(items.length, initial, (index) =>
+    setView('home', index ? items[index].slug : undefined),
+  )
+  const rest = items.filter((_, index) => active !== index)
+  const othersRef = useResultMotion(items[active].id)
+  const noun = residential
+    ? items.length === 1
+      ? 'home'
+      : 'homes'
+    : items.length === 1
+      ? 'property'
+      : 'properties'
   return (
-    <div className="discover-layout" data-map={mapOpen}>
-      <section aria-label="Featured properties" className="featured-section">
-        {items.length > 1 && (
-          <div className="rail-tools">
-            <span aria-live="polite">
-              {active + 1} / {items.length}
-            </span>
-            <button
-              className="rail-arrow"
-              aria-label="Previous featured property"
-              disabled={active === 0}
-              onClick={() => select(active - 1)}
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <button
-              className="rail-arrow"
-              aria-label="Next featured property"
-              disabled={active === items.length - 1}
-              onClick={() => select(active + 1)}
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        )}
-        <div ref={trackRef} className="feature-rail" onScroll={onScroll}>
-          {items.map((p, i) => (
-            <article className="feature-card" key={p.id} inert={active !== i}>
-              <div className="feature-image">
-                <PropertyLink
-                  href={'/p/' + p.slug}
-                  aria-label={'View ' + p.title}
-                >
-                  <Cover p={p} priority={i === 0} slot="featured" />
-                  <div className="photo-scrim" />
-                  <span className="sale-tag">
-                    <i />
-                    {listingLabel(p)}
-                  </span>
-                  <div className="feature-title">
-                    <h3>{p.title}</h3>
-                    <p>
-                      <MapPin size={14} />
-                      {locationLabel(p)}
-                    </p>
-                  </div>
-                </PropertyLink>
-                <SaveButton id={p.id} title={p.title} overlay />
-                <QuickShare p={p} share={share} />
-              </div>
-              <CardRates p={p} featured />
-            </article>
-          ))}
+    <>
+      <div className="results-toolbar">
+        <div className="result-position">
+          <h2 aria-live="polite" aria-atomic="true">
+            {items.length > 1 ? active + 1 + ' of ' : ''}
+            {items.length} {noun}
+          </h2>
+          {items.length > 1 && (
+            <div className="rail-tools">
+              <button
+                className="rail-arrow"
+                type="button"
+                aria-label="Previous property"
+                disabled={active === 0}
+                onClick={() => select(active - 1)}
+              >
+                <ChevronLeft size={19} />
+              </button>
+              <button
+                className="rail-arrow"
+                type="button"
+                aria-label="Next property"
+                disabled={active === items.length - 1}
+                onClick={() => select(active + 1)}
+              >
+                <ChevronRight size={19} />
+              </button>
+            </div>
+          )}
         </div>
-      </section>
-      <AreaMap
-        properties={items}
-        activeId={items[active]?.id}
-        onSelect={(id) => select(items.findIndex((item) => item.id === id))}
-      />
-    </div>
+        <button
+          type="button"
+          className="map-switch"
+          onClick={() => setView('view', mapOpen ? undefined : 'map')}
+        >
+          {mapOpen ? <PanelsTopLeft size={17} /> : <MapIcon size={17} />}
+          {mapOpen ? 'Card view' : 'Map view'}
+        </button>
+      </div>
+      <div className="discover-layout" data-map={mapOpen}>
+        <section aria-label="Property carousel" className="featured-section">
+          <div ref={trackRef} className="feature-rail" onScroll={onScroll}>
+            {items.map((p, i) => (
+              <article className="feature-card" key={p.id} inert={active !== i}>
+                <div className="feature-image">
+                  <PropertyLink
+                    href={'/p/' + p.slug}
+                    aria-label={'View ' + p.title}
+                  >
+                    <Cover p={p} priority={i === initial} slot="featured" />
+                    <div className="photo-scrim" />
+                    <span className="sale-tag">
+                      <i />
+                      {listingLabel(p)}
+                    </span>
+                    <div className="feature-title">
+                      <h3>{p.title}</h3>
+                      <p>
+                        <MapPin size={14} />
+                        {locationLabel(p)}
+                      </p>
+                      <div className="home-facts">
+                        {p.configuration && (
+                          <span>
+                            <BedDouble size={16} /> {p.configuration}
+                          </span>
+                        )}
+                        {!!p.carpetArea && (
+                          <span>
+                            <Maximize2 size={14} /> {areaLabel(p.carpetArea)}
+                          </span>
+                        )}
+                        {p.viewCount > 0 && (
+                          <span>
+                            <Eye size={15} /> {viewCountLabel(p.viewCount)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </PropertyLink>
+                  <SaveButton id={p.id} title={p.title} overlay />
+                  <QuickShare p={p} share={share} />
+                </div>
+                <CardRates p={p} featured />
+              </article>
+            ))}
+          </div>
+        </section>
+        <AreaMap
+          properties={items}
+          activeId={items[active]?.id}
+          onSelect={(id) => select(items.findIndex((item) => item.id === id))}
+        />
+      </div>
+      {rest.length > 0 && (
+        <section
+          className="results-block more-homes"
+          ref={othersRef}
+          aria-label="Other properties"
+        >
+          <div className="section-line">
+            <h2>More {noun}</h2>
+          </div>
+          {rest.map((p) => (
+            <CompactProperty share={share} p={p} key={p.id} />
+          ))}
+        </section>
+      )}
+    </>
   )
 }
 function CompactProperty({ p, share }: { p: HomeSummary; share: Share }) {
@@ -252,8 +327,8 @@ function CompactProperty({ p, share }: { p: HomeSummary; share: Share }) {
         </div>
         <div className="compact-text">
           <small>
-            {listingLabel(p)} ·{' '}
-            {p.configuration || readable(p.propertyType)}
+            {listingLabel(p)} · {p.configuration || readable(p.propertyType)}
+            {p.carpetArea ? ' · ' + areaLabel(p.carpetArea) : ''}
           </small>
           <h3>{p.title}</h3>
           <p>{locationLabel(p)}</p>
@@ -288,7 +363,6 @@ export function Explore({
     value: HomeSearch
   }>()
   const filters = edit?.from === params ? edit.value : searchFromParams(params)
-  const [mapOpen, setMapOpen] = useState(false)
   const [sheet, setSheet] = useState<'filters' | 'area' | 'compare' | null>(
     null,
   )
@@ -312,12 +386,21 @@ export function Explore({
     filters.sort !== 'featured'
   )
   const narrowed = advanced || !!filters.query.trim() || filters.kind !== 'all'
-  const location = filters.area || (cities.length === 1 ? cities[0] : '')
+  const residential =
+    base.length > 0 &&
+    base.every((home) =>
+      ['apartment', 'villa', 'independent-house'].includes(home.propertyType),
+    )
   const heading = savedOnly
     ? 'Saved properties'
-    : location
-      ? 'Homes in ' + location
-      : 'Explore properties'
+    : residential
+      ? 'Find your home'
+      : 'Find a property'
+  const acrossAreas =
+    sheet === 'area' || (!found.length && filters.area)
+      ? findHomes(base, { ...filters, area: '' })
+      : []
+  const otherAreas = !found.length && filters.area && acrossAreas.length > 0
 
   // Keep back navigation and shared searches useful without a server round trip.
   function change(patch: Partial<HomeSearch>) {
@@ -325,6 +408,7 @@ export function Explore({
     setEdit({ from: params, value: next })
     const url = new URL(window.location.href)
     setSearchParams(url.searchParams, next)
+    url.searchParams.delete('home')
     if (url.href !== window.location.href)
       window.history.replaceState(null, '', url)
   }
@@ -339,28 +423,30 @@ export function Explore({
   return (
     <>
       <BrandHeader preview={preview}>
-        <button
-          className="location-pill"
-          disabled={!areas.length}
-          aria-expanded={sheet === 'area'}
-          aria-haspopup="dialog"
-          onClick={() => setSheet('area')}
-        >
-          <MapPin size={16} />
-          <span>
-            {filters.area ||
-              (cities.length === 1 ? cities[0] : 'All locations')}
-          </span>
-          <ChevronDown size={14} />
-        </button>
+        {areas.length > 0 && (
+          <button
+            className="location-pill"
+            title="Choose an area"
+            aria-expanded={sheet === 'area'}
+            aria-haspopup="dialog"
+            onClick={() => setSheet('area')}
+          >
+            <MapPin size={16} />
+            <span>
+              {filters.area ||
+                (cities.length === 1 ? cities[0] : 'All locations')}
+            </span>
+            <ChevronDown size={14} />
+          </button>
+        )}
       </BrandHeader>
-      <main className="browse-body">
+      <main className="browse-body home-browse" data-explore={!savedOnly}>
         <div className="browse-intro">
           <div className="browse-heading">
             <h1>{heading}</h1>
             {preview && <p className="preview-caption">Sample properties</p>}
           </div>
-          {(!savedOnly || base.length > 0) && (
+          {base.length > 0 && (
             <>
               <div className="search-bar">
                 <div className="search-field" role="search">
@@ -368,7 +454,7 @@ export function Explore({
                   <input
                     type="search"
                     aria-label="Search properties"
-                    placeholder="Property, area or city"
+                    placeholder="Search by area, property or BHK"
                     ref={input}
                     maxLength={160}
                     enterKeyHint="search"
@@ -391,30 +477,20 @@ export function Explore({
                     </button>
                   )}
                 </div>
+              </div>
+              <div className="type-tabs">
+                <ListingType value={filters} change={change} />
                 <button
                   className="filter-button"
-                  aria-label="Filter properties"
+                  aria-label="Filters"
                   aria-haspopup="dialog"
                   aria-expanded={sheet === 'filters'}
                   onClick={() => setSheet('filters')}
                 >
-                  <SlidersHorizontal size={21} />
-                  <span className="wide-only">Filters</span>
-                  {advanced && <i />}
+                  <SlidersHorizontal size={17} />
+                  Filters
+                  {advanced && <i aria-hidden />}
                 </button>
-              </div>
-              <div className="type-tabs">
-                <ListingType value={filters} change={change} />
-                {!savedOnly && found.length > 0 && (
-                  <button
-                    className="map-switch"
-                    aria-pressed={mapOpen}
-                    onClick={() => setMapOpen(!mapOpen)}
-                  >
-                    {mapOpen ? <Images size={16} /> : <MapIcon size={16} />}
-                    {mapOpen ? 'Photos' : 'Map'}
-                  </button>
-                )}
               </div>
             </>
           )}
@@ -426,84 +502,90 @@ export function Explore({
             key={resultsKey}
             items={found}
             share={share}
-            mapOpen={mapOpen}
+            residential={residential}
           />
         )}
-        <section
-          ref={resultsRef}
-          className="results-block"
-          aria-label="Property results"
-        >
-          <div className="section-line">
-            <h2>
-              {savedOnly
-                ? 'Your shortlist'
-                : narrowed
-                  ? 'Matching properties'
-                  : 'All properties'}
-            </h2>
-            <span
-              className={
-                savedOnly && base.length > 1 ? 'sr-only' : 'muted-count'
-              }
-              aria-live="polite"
-              aria-atomic="true"
-            >
-              {propertyCount(found.length)}
-            </span>
-            {savedOnly && base.length > 1 && (
-              <button
-                className="compare-button"
-                aria-haspopup="dialog"
-                onClick={() => setSheet('compare')}
-              >
-                <Columns2 size={17} /> Compare
-              </button>
-            )}
-          </div>
-          {found.map((p) => (
-            <CompactProperty share={share} p={p} key={p.id} />
-          ))}
-          {!found.length && (
-            <div className="empty-list">
-              {savedOnly && !base.length ? (
-                <Bookmark size={29} />
-              ) : (
-                <Search size={27} />
-              )}
-              <h3>
-                {savedOnly && !base.length
-                  ? 'Your shortlist starts here'
-                  : narrowed
-                    ? 'No matching properties'
-                    : 'No published properties yet'}
-              </h3>
-              <p>
-                {savedOnly && !base.length
-                  ? 'Bookmark homes to compare them here on this device.'
-                  : narrowed
-                    ? 'Try a different locality or clear your filters.'
-                    : 'Published property cards will appear here.'}
-              </p>
-              {narrowed && (!savedOnly || base.length > 0) ? (
-                <button
-                  className="primary"
-                  onClick={() => change(defaultSearch)}
+        {(savedOnly || !found.length) && (
+          <section
+            ref={resultsRef}
+            className="results-block"
+            aria-label="Property results"
+          >
+            {savedOnly && found.length > 0 && (
+              <div className="section-line">
+                <h2>Your shortlist</h2>
+                <span
+                  className={
+                    savedOnly && base.length > 1 ? 'sr-only' : 'muted-count'
+                  }
+                  aria-live="polite"
+                  aria-atomic="true"
                 >
-                  Show all properties
-                </button>
-              ) : savedOnly ? (
-                <Link className="primary" href="/">
-                  Explore properties <ArrowRight size={16} />
-                </Link>
-              ) : !preview ? (
-                <Link className="primary" href="/dashboard">
-                  Open agent workspace <ArrowRight size={16} />
-                </Link>
-              ) : null}
-            </div>
-          )}
-        </section>
+                  {propertyCount(found.length)}
+                </span>
+                {savedOnly && base.length > 1 && (
+                  <button
+                    className="compare-button"
+                    aria-haspopup="dialog"
+                    onClick={() => setSheet('compare')}
+                  >
+                    <Columns2 size={17} /> Compare
+                  </button>
+                )}
+              </div>
+            )}
+            {found.map((p) => (
+              <CompactProperty share={share} p={p} key={p.id} />
+            ))}
+            {!found.length && (
+              <div className="empty-list" role="status">
+                {savedOnly && !base.length ? (
+                  <Bookmark size={29} />
+                ) : (
+                  <Search size={27} />
+                )}
+                <h2>
+                  {savedOnly && !base.length
+                    ? 'Your shortlist starts here'
+                    : base.length
+                      ? 'No matching properties'
+                      : 'No properties to browse yet'}
+                </h2>
+                <p>
+                  {savedOnly && !base.length
+                    ? 'Save homes to compare them here on this device.'
+                    : !base.length
+                      ? 'Check back soon for new listings.'
+                      : otherAreas
+                        ? propertyCount(acrossAreas.length) +
+                          (acrossAreas.length === 1 ? ' matches' : ' match') +
+                          ' outside ' +
+                          filters.area +
+                          '.'
+                        : 'Try another area, change your budget or clear your search.'}
+                </p>
+                {narrowed && base.length > 0 ? (
+                  <button
+                    className="primary"
+                    onClick={() =>
+                      change(otherAreas ? { area: '' } : defaultSearch)
+                    }
+                  >
+                    {otherAreas
+                      ? 'Search all areas'
+                      : savedOnly
+                        ? 'Show saved properties'
+                        : 'Show all properties'}
+                  </button>
+                ) : savedOnly ? (
+                  <Link className="primary" href="/">
+                    Explore properties <ArrowRight size={16} />
+                  </Link>
+                ) : null}
+              </div>
+            )}
+          </section>
+        )}
         {demo && !preview && (
           <p className="demo-note">
             Demo collection · Illustrative listings and photography
@@ -528,6 +610,7 @@ export function Explore({
           <AreaList
             homes={base}
             areas={areas}
+            matching={acrossAreas}
             current={filters.area}
             apply={(area) => apply({ area })}
           />

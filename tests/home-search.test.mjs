@@ -40,6 +40,37 @@ test('search words can span fields in either order and ignore spacing', () => {
   )
   assert.deepEqual(matches({ query: 'Mumbai', area: 'Powai' }), [])
 })
+test('common property searches match listing language without changing the chosen filters', () => {
+  assert.deepEqual(matches({ query: '3 BHK flat for sale in Bandra' }), [
+    'Palm Court',
+    'West Park',
+  ])
+  assert.deepEqual(matches({ query: 'apartments to rent in Mumbai' }), [
+    'Lake House',
+  ])
+  assert.deepEqual(matches({ query: '2-BHK in Bandra', kind: 'sale' }), [])
+  assert.deepEqual(matches({ query: '3 BHK in Bandra', kind: 'rent' }), [])
+  const larger = [
+    { ...home, configuration: '13 BHK' },
+    { ...home, configuration: '3 BHK + study' },
+  ]
+  assert.deepEqual(findHomes(larger, { ...defaultSearch, query: '3bhk' }), [
+    larger[1],
+  ])
+})
+test('available homes appear first and price sorts need one listing type', () => {
+  const sold = { ...home, availabilityStatus: 'sold' }
+  const open = { ...home, availabilityStatus: 'available' }
+  assert.deepEqual(findHomes([sold, open], defaultSearch), [open, sold])
+  assert.equal(
+    searchFromParams(new URLSearchParams('sort=low')).sort,
+    'featured',
+  )
+  assert.equal(
+    searchFromParams(new URLSearchParams('listing=rent&sort=low')).sort,
+    'low',
+  )
+})
 test('budget respects listing type and hidden rates, sorting is stable and non-mutating', () => {
   assert.deepEqual(matches({ kind: 'sale', max: '20000000' }), ['Palm Court'])
   assert.deepEqual(matches({ kind: 'rent', max: '79999' }), [])

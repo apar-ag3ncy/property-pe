@@ -3,23 +3,22 @@ import Link, { useLinkStatus } from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
 import {
-  ArrowLeft,
+  ArrowUpRight,
   Bookmark,
   CalendarDays,
   Compass,
   Check,
   Undo2,
   X,
-  UserRound,
 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { setSaved, useSaved } from './local'
+import { PropertyBackLink } from './property-link'
 
 const destinations = [
   { path: '/', label: 'Explore', icon: Compass },
   { path: '/saved', label: 'Saved', icon: Bookmark },
   { path: '/visits', label: 'Visits', icon: CalendarDays },
-  { path: '/login', label: 'Admin', icon: UserRound },
 ]
 
 export function BrandHeader({
@@ -34,9 +33,7 @@ export function BrandHeader({
   return (
     <header className={back ? 'app-header property-header' : 'app-header'}>
       {back ? (
-        <Link href="/" className="icon-button" aria-label="Back to explore">
-          <ArrowLeft size={21} />
-        </Link>
+        <PropertyBackLink />
       ) : (
         <Link href="/" className="brand-home" aria-label="Property Pe home">
           <Image
@@ -59,6 +56,12 @@ export function BrandHeader({
       )}
       <Navigation className="header-tabs" preview={preview} />
       {children}
+      {!back && (
+        <Link className="agent-login" href="/login">
+          Agent login <ArrowUpRight size={15} />
+          <OpeningPage />
+        </Link>
+      )}
       <SaveNotice />
     </header>
   )
