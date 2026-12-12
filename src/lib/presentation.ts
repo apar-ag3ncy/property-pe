@@ -150,8 +150,14 @@ export function summary(p: Property): HomeSummary {
     viewCount,
   }
 }
+export const shareSizes = {
+  portrait: { width: 1080, height: 1350 },
+  story: { width: 1080, height: 1920 },
+} as const
+export type ShareFormat = keyof typeof shareSizes
+
 // Refresh cached social images whenever the shared card artwork changes.
-export const cardDesignVersion = '2'
+export const cardDesignVersion = '3'
 export function cardPath(
   p: Pick<Property, 'slug' | 'cardTheme' | 'cardVersion'>,
   format = 'landscape',
@@ -171,6 +177,14 @@ export function cardPath(
   )
 }
 
-export function shareImagePath(p: Pick<Property, 'slug' | 'cardTheme' | 'cardVersion'>) {
-  return cardPath(p) + '&social=1'
+export function shareImagePath(
+  p: Pick<Property, 'slug' | 'cardTheme' | 'cardVersion'>,
+  format: ShareFormat | 'landscape' = 'landscape',
+) {
+  return cardPath(p, format) + '&social=1'
+}
+
+export function shareFilename(slug: string, format: ShareFormat) {
+  const { width, height } = shareSizes[format]
+  return `${slug}-${width}x${height}.jpg`
 }

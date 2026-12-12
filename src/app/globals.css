@@ -1004,10 +1004,6 @@ a svg {
   margin-top: 2px;
   color: var(--muted);
 }
-.share-preview-link {
-  display: block;
-  border-radius: 10px;
-}
 .spec-strip {
   display: flex;
   margin: 18px 0 24px;
@@ -1135,18 +1131,9 @@ a svg {
   min-width: 0;
   font-size: 15px;
 }
-.share-preview {
-  width: 100%;
-  height: auto;
-  border-radius: 10px;
-  border: 1px solid #ddd;
-}
 .image-share-actions {
   display: grid;
   gap: 8px;
-}
-.pp-sheet .image-share-actions {
-  margin-top: 14px;
 }
 .image-share-actions .primary {
   color: #fff;
@@ -1165,12 +1152,6 @@ a svg {
   color: var(--muted);
   font-size: 13px;
   line-height: 1.4;
-}
-.image-share-retry {
-  justify-self: start;
-  min-height: 40px;
-  font-weight: 700;
-  text-decoration: underline;
 }
 .fallback-url {
   margin-top: 12px;

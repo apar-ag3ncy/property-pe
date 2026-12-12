@@ -1,128 +1,173 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Copy, Download, MessageCircle, Share2 } from 'lucide-react'
 import { cardShareData } from '@/lib/card-share'
+import {
+  propertyRatesPath,
+  shareFilename,
+  shareImagePath,
+  shareSizes,
+  type HomeSummary,
+  type ShareFormat,
+} from '@/lib/presentation'
 import './image-share.css'
 
-type ImageState =
-  | { kind: 'loading' | 'unsupported' | 'load-error' }
-  | { kind: 'ready' | 'share-error'; payload: ShareData }
+const choices = [
+  { format: 'portrait', label: 'WhatsApp & DMs' },
+  { format: 'story', label: 'Stories & status' },
+] as const
 
-// The two share controls on a listing prepare the same image. Reuse the request
-// while it runs, then release it so later visits fetch the current published card.
-const pendingImages = new Map<string, Promise<Blob>>()
-function getCardImage(imageUrl: string) {
-  const pending = pendingImages.get(imageUrl)
-  if (pending) return pending
-  const request = fetch(imageUrl, { signal: AbortSignal.timeout?.(15000) })
-    .then(async (response) => {
+export function CardSharePanel({
+  property,
+  siteUrl,
+  onExplore,
+  busy = false,
+  children,
+}: {
+  property: Pick<HomeSummary, 'slug' | 'title' | 'cardTheme' | 'cardVersion'>
+  siteUrl?: string
+  onExplore?: () => void
+  busy?: boolean
+  children?: ReactNode
+}) {
+  const [format, setFormat] = useState<ShareFormat>('portrait')
+  const imageUrl = shareImagePath(property, format)
+  const path = propertyRatesPath(property.slug)
+  const origin =
+    siteUrl || (typeof window !== 'undefined' && window.location.origin)
+  const ratesUrl = origin ? new URL(path, origin).href : path
+
+  return (
+    <div className="card-share-panel">
+      <div className="share-sizes" role="group" aria-label="Card size">
+        {choices.map((choice) => {
+          const { width, height } = shareSizes[choice.format]
+          return (
+            <button
+              type="button"
+              key={choice.format}
+              aria-pressed={choice.format === format}
+              onClick={() => setFormat(choice.format)}
+            >
+              <span
+                aria-hidden
+                className="share-aspect"
+                style={{ aspectRatio: width / height }}
+              />
+              <span>
+                {choice.label}
+                <small>
+                  {width} × {height}
+                </small>
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      {children}
+      {/* A new selection must never offer the previous file, even during loading. */}
+      <PreparedCard
+        key={imageUrl}
+        imageUrl={imageUrl}
+        title={property.title}
+        ratesUrl={ratesUrl}
+        format={format}
+        filename={shareFilename(property.slug, format)}
+        onExplore={onExplore}
+        busy={busy}
+      />
+    </div>
+  )
+}
+
+type PreparedImage = { url: string; payload: ShareData | null }
+
+function PreparedCard({
+  imageUrl,
+  ratesUrl,
+  format,
+  title,
+  filename,
+  onExplore,
+  busy,
+}: {
+  imageUrl: string
+  ratesUrl: string
+  format: ShareFormat
+  title: string
+  filename: string
+  onExplore?: () => void
+  busy: boolean
+}) {
+  const [image, setImage] = useState<PreparedImage>()
+  const [loadError, setLoadError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const [sending, setSending] = useState(false)
+  const [shareError, setShareError] = useState(false)
+  const sendLock = useRef(false)
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>(
+    'idle',
+  )
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 20000)
+    let current = true
+    let url: string | undefined
+    async function prepare() {
+      const response = await fetch(imageUrl, { signal: controller.signal })
       if (!response.ok) throw new Error('Image unavailable')
       const blob = await response.blob()
       if (!blob.size || blob.type !== 'image/jpeg')
         throw new Error('Invalid image')
-      return blob
-    })
-    .finally(() => pendingImages.delete(imageUrl))
-  pendingImages.set(imageUrl, request)
-  return request
-}
+      if (!current) return
 
-export function useCardShare(imageUrl: string, ratesUrl: string, slug: string) {
-  const [prepared, setPrepared] = useState<{
-    imageUrl: string
-    ratesUrl: string
-    state: ImageState
-  }>()
-  const image: ImageState =
-    prepared?.imageUrl === imageUrl && prepared.ratesUrl === ratesUrl
-      ? prepared.state
-      : { kind: 'loading' }
-  const [attempt, setAttempt] = useState(0)
-  const [sending, setSending] = useState(false)
-  const sendLock = useRef(false)
-  const filename = slug + '-property-card.jpg'
-
-  useEffect(() => {
-    let current = true
-    async function prepare(): Promise<ImageState> {
+      // The preview, download and native share all use the same JPEG bytes.
+      url = URL.createObjectURL(blob)
+      let payload: ShareData | null = null
       if (
-        !imageUrl ||
-        typeof File !== 'function' ||
-        typeof navigator.share !== 'function' ||
-        typeof navigator.canShare !== 'function'
-      )
-        return { kind: 'unsupported' }
-      const blob = await getCardImage(imageUrl)
-      const file = new File([blob], filename, { type: 'image/jpeg' })
-      const payload = cardShareData(file, ratesUrl, (data) =>
-        navigator.canShare(data),
-      )
-      return payload ? { kind: 'ready', payload } : { kind: 'unsupported' }
+        typeof File === 'function' &&
+        typeof navigator.share === 'function' &&
+        typeof navigator.canShare === 'function'
+      ) {
+        const file = new File([blob], filename, { type: blob.type })
+        payload = cardShareData(file, ratesUrl, (data) =>
+          navigator.canShare(data),
+        )
+      }
+      setImage({ url, payload })
     }
-    const finish = (state: ImageState) => {
-      if (current) setPrepared({ imageUrl, ratesUrl, state })
-    }
-    prepare().then(finish, () => finish({ kind: 'load-error' }))
+    prepare()
+      .catch(() => {
+        if (current) setLoadError(true)
+      })
+      .finally(() => clearTimeout(timer))
     return () => {
       current = false
+      clearTimeout(timer)
+      controller.abort()
+      if (url) URL.revokeObjectURL(url)
     }
-  }, [imageUrl, ratesUrl, filename, attempt])
+  }, [imageUrl, filename, ratesUrl, attempt])
 
-  async function share(fallback?: () => void) {
-    if (sendLock.current) return
-    if (image.kind !== 'ready' && image.kind !== 'share-error') {
-      fallback?.()
-      return
-    }
+  async function share() {
+    if (sendLock.current || !image?.payload || busy) return
     sendLock.current = true
     setSending(true)
     try {
-      // Invoke synchronously from the tap while browser user activation is valid.
+      // Open the app picker directly in the tap that authorized sharing.
       await navigator.share(image.payload)
-      setPrepared({ imageUrl, ratesUrl, state: { ...image, kind: 'ready' } })
+      setShareError(false)
     } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') return
-      setPrepared({
-        imageUrl,
-        ratesUrl,
-        state: { ...image, kind: 'share-error' },
-      })
-      fallback?.()
+      if (!(err instanceof Error && err.name === 'AbortError'))
+        setShareError(true)
     } finally {
       sendLock.current = false
       setSending(false)
     }
   }
-
-  function retry() {
-    setPrepared(undefined)
-    setAttempt((n) => n + 1)
-  }
-  const pending = image.kind === 'loading' || sending
-  const showOptions = image.kind === 'ready' || image.kind === 'share-error'
-  return {
-    image,
-    imageUrl,
-    ratesUrl,
-    filename,
-    pending,
-    showOptions,
-    sending,
-    share,
-    retry,
-  }
-}
-
-export function ImageShareActions({
-  card,
-}: {
-  card: ReturnType<typeof useCardShare>
-}) {
-  const { image, ratesUrl, imageUrl, filename, sending, share, retry } = card
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>(
-    'idle',
-  )
 
   async function copy() {
     try {
@@ -133,89 +178,113 @@ export function ImageShareActions({
     }
   }
 
-  const showNative = image.kind === 'ready' || image.kind === 'loading'
-  const hint =
-    image.kind === 'load-error'
-      ? 'The image couldn’t be prepared. Save it or try again.'
-      : image.kind === 'share-error'
-        ? 'Sharing didn’t open. Save the image and copy the link to send both.'
-        : showNative
-          ? 'If your app skips the caption, use Copy link.'
-          : 'Attach the saved image and paste the rates link in your chat.'
+  const hint = shareError
+    ? 'Sharing didn’t open. Save the image and copy the link to send both.'
+    : format === 'story'
+      ? 'Use Copy link for your Instagram story’s link sticker.'
+      : image?.payload
+        ? 'If your app skips the caption, use Copy link.'
+        : 'Paste the rates link with the saved image in your chat.'
 
   return (
-    <div className="image-share-actions">
-      {showNative ? (
-        <button
-          type="button"
-          className="primary"
-          disabled={image.kind !== 'ready' || sending}
-          onClick={() => share()}
+    <>
+      {image && !busy ? (
+        <a
+          className="share-preview-link"
+          aria-label={'Explore Rates for ' + title}
+          href={ratesUrl}
+          onClick={onExplore}
         >
-          <Share2 size={18} aria-hidden />
-          {image.kind === 'loading' ? 'Preparing card…' : 'Share card & link'}
-        </button>
-      ) : (
-        <a className="primary" download={filename} href={imageUrl}>
-          <Download size={18} aria-hidden /> Save image
+          <Image
+            unoptimized
+            className="share-preview"
+            src={image.url}
+            {...shareSizes[format]}
+            alt={'Property card for ' + title}
+          />
         </a>
+      ) : (
+        <div className="share-preview-link" role="status">
+          {busy
+            ? 'Updating card…'
+            : loadError
+              ? 'Couldn’t load this image.'
+              : 'Preparing card…'}
+        </div>
       )}
-      <p className="image-share-hint" role="status">
-        {hint}
-      </p>
-      {image.kind === 'load-error' && (
-        <button type="button" className="image-share-retry" onClick={retry}>
-          Retry image
-        </button>
-      )}
-      {image.kind === 'share-error' && (
-        <button
-          type="button"
-          className="image-share-retry"
-          disabled={sending}
-          onClick={() => share()}
-        >
-          Try sharing again
-        </button>
-      )}
-      <a
-        className="secondary"
-        href={'https://wa.me/?text=' + encodeURIComponent(ratesUrl)}
-        target="_blank"
-        rel="noreferrer"
-      >
-        <MessageCircle size={17} aria-hidden /> WhatsApp link preview
-      </a>
-      <div className="image-share-tools">
-        <button
-          type="button"
-          className="secondary"
-          onClick={copy}
-          aria-live="polite"
-        >
-          {copyState === 'copied' ? (
-            <Check size={16} aria-hidden />
-          ) : (
-            <Copy size={16} aria-hidden />
-          )}
-          {copyState === 'copied' ? 'Link copied' : 'Copy link'}
-        </button>
-        {showNative && (
-          <a className="secondary" download={filename} href={imageUrl}>
-            <Download size={16} aria-hidden /> Save image
+      <div className="image-share-actions">
+        {busy || (!loadError && !image) ? (
+          <button type="button" className="primary" disabled>
+            <Share2 size={18} aria-hidden /> Share card & link
+          </button>
+        ) : loadError ? (
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              setLoadError(false)
+              setAttempt((n) => n + 1)
+            }}
+          >
+            Retry image
+          </button>
+        ) : image?.payload ? (
+          <button
+            type="button"
+            className="primary"
+            disabled={sending}
+            onClick={share}
+          >
+            <Share2 size={18} aria-hidden />
+            {shareError ? 'Try sharing again' : 'Share card & link'}
+          </button>
+        ) : (
+          <a className="primary" download={filename} href={image?.url}>
+            <Download size={18} aria-hidden /> Save image
           </a>
         )}
+        <div className="image-share-tools">
+          <button
+            type="button"
+            className="secondary"
+            onClick={copy}
+            aria-live="polite"
+          >
+            {copyState === 'copied' ? (
+              <Check size={16} aria-hidden />
+            ) : (
+              <Copy size={16} aria-hidden />
+            )}
+            {copyState === 'copied' ? 'Link copied' : 'Copy link'}
+          </button>
+          {!busy && image?.payload && (
+            <a className="secondary" download={filename} href={image.url}>
+              <Download size={16} aria-hidden /> Save image
+            </a>
+          )}
+        </div>
+        {copyState === 'manual' && (
+          <label className="fallback-url">
+            Copy property link
+            <input
+              readOnly
+              value={ratesUrl}
+              onFocus={(event) => event.target.select()}
+            />
+          </label>
+        )}
+        <p className="image-share-hint" role="status">
+          {image && !busy && hint}
+        </p>
+        <a
+          className="share-wa-link"
+          href={'https://wa.me/?text=' + encodeURIComponent(ratesUrl)}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <MessageCircle size={16} aria-hidden /> Share link only via WhatsApp
+        </a>
       </div>
-      {copyState === 'manual' && (
-        <label className="fallback-url">
-          Copy property link
-          <input
-            readOnly
-            value={ratesUrl}
-            onFocus={(event) => event.target.select()}
-          />
-        </label>
-      )}
-    </div>
+    </>
   )
 }

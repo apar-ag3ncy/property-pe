@@ -4,7 +4,7 @@ import path from 'node:path'
 import { ImageResponse } from 'next/og'
 import sharp from 'sharp'
 import { z } from 'zod'
-import { cardDesignVersion } from '@/lib/presentation'
+import { cardDesignVersion, shareFilename } from '@/lib/presentation'
 import { getAgency, getCardProperty, readMedia } from '@/lib/server/data'
 import type { Property } from '@/lib/server/types'
 import { AppError } from '@/lib/server/validation'
@@ -12,7 +12,7 @@ import { CardLayout, dimensions } from './layout'
 
 const cardQuery = z
   .object({
-    format: z.enum(['landscape', 'portrait', 'square']).optional(),
+    format: z.enum(['landscape', 'portrait', 'story', 'square']).optional(),
     social: z.literal('1').optional(),
     theme: z.enum(['signature', 'editorial', 'classic']).optional(),
     v: z.string().max(120).optional(),
@@ -57,11 +57,11 @@ async function photoData(property: Property) {
     .rotate()
     .resize({
       width: 1400,
-      height: 1500,
+      height: 1920,
       fit: 'inside',
       withoutEnlargement: true,
     })
-    .jpeg({ quality: 83 })
+    .jpeg({ quality: 90 })
     .toBuffer()
   return 'data:image/jpeg;base64,' + image.toString('base64')
 }
@@ -74,8 +74,18 @@ function failure(message: string, status: number) {
 const publishedCache = new Map<string, ArrayBuffer>()
 const rendering = new Map<string, Promise<ArrayBuffer>>()
 
-async function socialJpeg(png: ArrayBuffer): Promise<ArrayBuffer> {
+async function socialJpeg(
+  png: ArrayBuffer,
+  preview: boolean,
+): Promise<ArrayBuffer> {
   const source = Buffer.from(png)
+  // Only the Open Graph preview needs to fit the link crawler's byte budget.
+  if (!preview) {
+    const jpeg = await sharp(source)
+      .jpeg({ quality: 90, chromaSubsampling: '4:4:4' })
+      .toBuffer()
+    return new Uint8Array(jpeg).buffer
+  }
   for (const quality of [82, 65, 45, 30]) {
     const jpeg = await sharp(source).jpeg({ quality, mozjpeg: true }).toBuffer()
     if (jpeg.length <= 500_000) return new Uint8Array(jpeg).buffer
@@ -92,11 +102,8 @@ export async function serveCard(
   const query = cardQuery.safeParse(Object.fromEntries(search))
   if (!query.success) return failure('Invalid card options.', 400)
   const social = query.data.social === '1'
-  if (
-    social &&
-    (download || (query.data.format && query.data.format !== 'landscape'))
-  )
-    return failure('Social previews use the landscape card.', 400)
+  if (social && (download || query.data.format === 'square'))
+    return failure('Invalid share format.', 400)
   if (!/^[a-z0-9][a-z0-9-]{0,219}$/.test(slug))
     return failure('Property unavailable.', 404)
   try {
@@ -121,19 +128,18 @@ export async function serveCard(
       .digest('hex')
     const publicCard = property.publicationStatus === 'published'
     const tag = '"' + key + '"'
+    const filename = !social
+      ? `${slug}-${format}.png`
+      : format === 'portrait' || format === 'story'
+        ? shareFilename(slug, format)
+        : `${slug}-landscape-social.jpg`
     const headers = new Headers({
       'Content-Type': social ? 'image/jpeg' : 'image/png',
       'Cache-Control': publicCard
         ? 'public, no-cache, must-revalidate'
         : 'private, no-store',
       'X-Content-Type-Options': 'nosniff',
-      'Content-Disposition':
-        (download ? 'attachment' : 'inline') +
-        '; filename="' +
-        slug +
-        '-' +
-        format +
-        (social ? '-social.jpg"' : '.png"'),
+      'Content-Disposition': `${download ? 'attachment' : 'inline'}; filename="${filename}"`,
     })
     if (publicCard) {
       headers.set('ETag', tag)
@@ -169,7 +175,7 @@ export async function serveCard(
         },
       )
       const png = await result.arrayBuffer()
-      return social ? socialJpeg(png) : png
+      return social ? socialJpeg(png, format === 'landscape') : png
     }
     if (!publicCard) {
       const image = await render()

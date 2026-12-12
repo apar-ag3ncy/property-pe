@@ -24,3 +24,131 @@
       transform 140ms ease;
   }
 }
+
+.card-share-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.share-sizes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.card-share-panel .share-sizes button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  padding: 8px 4px;
+  background: white;
+  border: 1px solid #d7d7d7;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 1.2;
+  text-align: left;
+  font-weight: 700;
+}
+.share-sizes small {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.card-share-panel .share-sizes [aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: white;
+}
+.share-sizes [aria-pressed='true'] small {
+  color: #ddd;
+}
+.share-aspect {
+  height: 26px;
+  flex-shrink: 0;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+}
+.card-share-panel .card-style-field {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+  white-space: nowrap;
+}
+.card-style-field select {
+  flex: 1;
+}
+
+.share-preview-link {
+  height: clamp(156px, 37dvh, 370px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--wash);
+  border-radius: 14px;
+  padding: 10px;
+  font-size: 14px;
+}
+.share-preview {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 13%);
+  border-radius: 4px;
+}
+.card-share-panel .image-share-actions :is(.primary, .secondary) {
+  padding-inline: 6px;
+}
+.image-share-hint {
+  min-height: 1.4em;
+  text-align: center;
+  text-wrap: balance;
+}
+.share-wa-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  font-size: 14px;
+  font-weight: 700;
+}
+@media (max-width: 379px) {
+  .share-aspect {
+    display: none;
+  }
+  .card-share-panel .share-sizes button {
+    text-align: center;
+    font-size: 14px;
+  }
+}
+@media (max-height: 710px) {
+  .card-share-panel {
+    gap: 8px;
+  }
+  .share-preview-link {
+    height: max(140px, 29dvh);
+    padding: 6px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .share-sizes button:hover {
+    box-shadow: 0 3px 10px rgb(0 0 0 / 12%);
+  }
+  .share-wa-link:hover {
+    text-decoration: underline;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .share-sizes button {
+    transition:
+      box-shadow 160ms ease,
+      background-color 160ms ease,
+      color 160ms ease;
+  }
+}

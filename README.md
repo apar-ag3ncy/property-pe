@@ -27,7 +27,7 @@ Choose **Admin** in the navigation or open `/login`. Admin and broker accounts s
 1. Open **Listings**, add a property and enter its name, locality and specifications. Projects and developers can be reused across listings. Empty project-level fields inherit the associated project details.
 2. Upload a cover photo. Add other photographs, plans or a brochure if applicable. Marketing files attached to a published property are accessible to buyers. Use a private document system for confidential records.
 3. Choose a card layout, preview the colour photograph and publish. Changing the title or price preserves the listing's URL. Unpublishing removes anonymous access to the listing, its dynamic card and uploaded marketing media.
-4. Tap **Share card** on a listing or **Share property** in the workspace. On supported phones, choose WhatsApp or another app to send a colour JPEG with the listing’s `#rates` link as its caption. If the receiving app drops the caption, use **Copy link** to paste it into the chat. The share options also include a WhatsApp link preview and Save image.
+4. Tap **Share card** on a listing or **Share property** in the workspace. Choose **WhatsApp & DMs** (1080 × 1350) or **Stories & status** (1080 × 1920). **Share card & link** opens the phone’s app picker with the selected JPEG and the listing’s `#rates` link. **Save image** downloads that same JPEG. Use **Copy link** if the receiving app drops captions or to add an Instagram link sticker. Sharing a URL alone uses the separate 1200 × 630 link preview.
 5. Review enquiries and visit requests in **Inbox**. Set the broker phone, WhatsApp number and other agency contact information under **More → Settings** to enable direct contact actions.
 
 ## Map and locations

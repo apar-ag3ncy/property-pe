@@ -4,15 +4,20 @@ import type { Agency, Property, Theme } from '@/lib/server/types'
 import {
   cardRateLabel,
   emiAssumptionsLabel,
+  shareSizes,
   viewCountLabel,
 } from '@/lib/presentation'
 
 export const dimensions = {
   landscape: { width: 1200, height: 630 },
-  portrait: { width: 1080, height: 1350 },
+  ...shareSizes,
   square: { width: 1080, height: 1080 },
 } as const
 export type CardFormat = keyof typeof dimensions
+
+// Only photography and backgrounds should sit beneath story controls.
+const storyInsets = { top: 240, side: 48, bottom: 270 }
+const storyPadding = `${storyInsets.top}px ${storyInsets.side}px ${storyInsets.bottom}px`
 
 type CardProps = {
   property: Property
@@ -182,8 +187,7 @@ function Specs({
     </Row>
   )
 }
-function RatesLabel({ wide }: { wide: boolean }) {
-  const size = wide ? 22 : 28
+function RatesLabel({ size }: { size: number }) {
   return (
     <Row style={{ fontSize: size, fontWeight: 700, gap: 7, flexShrink: 0 }}>
       Explore Rates
@@ -211,6 +215,9 @@ export function CardLayout({
   const { width, height } = dimensions[format]
   const wide = format === 'landscape'
   const square = format === 'square'
+  const story = format === 'story'
+  const detailSize = (landscape: number, standard: number) =>
+    wide ? landscape : story ? Math.round(standard * 1.22) : standard
   const title = trim(
     p.title || 'Untitled property',
     wide && theme === 'signature' ? 50 : 71,
@@ -234,7 +241,7 @@ export function CardLayout({
       ? emiAssumptionsLabel
       : ''
   const views = viewCountLabel(p.viewCount)
-  const rates = <RatesLabel wide={wide} />
+  const rates = <RatesLabel size={detailSize(22, 28)} />
   const desc = pretty(p.constructionStatus || '')
   const reference = trim(p.referenceNumber, 34)
   const rera =
@@ -265,7 +272,7 @@ export function CardLayout({
 
   if (theme === 'signature') {
     const imageWidth = wide ? 632 : width
-    const imageHeight = wide ? height : square ? 475 : 655
+    const imageHeight = wide ? height : square ? 475 : story ? 875 : 655
     return (
       <div
         style={{
@@ -282,17 +289,20 @@ export function CardLayout({
             width: wide ? width - imageWidth : width,
             height: wide ? height : height - imageHeight,
             padding: wide ? '33px 37px' : '40px 48px',
+            ...(story && { paddingBottom: storyInsets.bottom }),
             justifyContent: 'space-between',
           }}
         >
           <Row style={{ justifyContent: 'space-between' }}>
-            <Logo src={whiteLogo} size={wide ? 76 : 87} />
-            <span style={{ fontSize: 22, color: '#ddd' }}>{label}</span>
+            <Logo src={whiteLogo} size={wide ? 76 : story ? 101 : 87} />
+            <span style={{ fontSize: story ? 30 : 22, color: '#ddd' }}>
+              {label}
+            </span>
           </Row>
           <Column style={{ gap: wide ? 9 : 12 }}>
             <CardTitle text={title} size={titleSize(wide ? 53 : 76)} />
             {place && (
-              <span style={{ fontSize: wide ? 25 : 32, color: '#ddd' }}>
+              <span style={{ fontSize: detailSize(25, 32), color: '#ddd' }}>
                 {place}
               </span>
             )}
@@ -304,18 +314,18 @@ export function CardLayout({
               {rate}
             </span>
             {assumptions && (
-              <span style={{ fontSize: wide ? 17 : 22, color: '#ccc' }}>
+              <span style={{ fontSize: detailSize(17, 22), color: '#ccc' }}>
                 {assumptions}
               </span>
             )}
-            <Specs values={specs} dark scale={wide ? 23 : 31} />
+            <Specs values={specs} dark scale={detailSize(23, 31)} />
             {!!desc && (
-              <span style={{ fontSize: wide ? 21 : 27, color: '#ddd' }}>
+              <span style={{ fontSize: detailSize(21, 27), color: '#ddd' }}>
                 {desc}
               </span>
             )}
             {!!credit && (
-              <span style={{ fontSize: wide ? 18 : 23, color: '#ccc' }}>
+              <span style={{ fontSize: detailSize(18, 23), color: '#ccc' }}>
                 {credit}
               </span>
             )}
@@ -324,13 +334,13 @@ export function CardLayout({
             style={{ borderTop: '1px solid #666', paddingTop: 13, gap: 7 }}
           >
             <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ fontSize: wide ? 18 : 23, color: '#ddd' }}>
+              <span style={{ fontSize: detailSize(18, 23), color: '#ddd' }}>
                 {[reference, views].filter(Boolean).join(' · ')}
               </span>
               {rates}
             </Row>
             {footer && (
-              <span style={{ fontSize: wide ? 16 : 21, color: '#ccc' }}>
+              <span style={{ fontSize: detailSize(16, 21), color: '#ccc' }}>
                 {footer}
               </span>
             )}
@@ -341,24 +351,24 @@ export function CardLayout({
   }
 
   if (theme === 'editorial') {
-    const border = wide ? 32 : 42
-    const imageHeight = wide ? 237 : square ? 440 : 600
+    const border = wide ? 32 : story ? storyInsets.side : 42
+    const imageHeight = wide ? 237 : square ? 440 : story ? 740 : 600
     return (
       <Column
         style={{
           ...root,
-          padding: border,
+          padding: story ? storyPadding : border,
           justifyContent: 'space-between',
           background: '#f6f6f6',
         }}
       >
         <Row style={{ justifyContent: 'space-between' }}>
-          <Logo src={blackLogo} size={wide ? 64 : 88} />
+          <Logo src={blackLogo} size={wide ? 64 : story ? 101 : 88} />
           <Column style={{ alignItems: 'flex-end', gap: 4 }}>
-            <span style={{ fontWeight: 700, fontSize: wide ? 22 : 27 }}>
+            <span style={{ fontWeight: 700, fontSize: detailSize(22, 27) }}>
               {label}
             </span>
-            <span style={{ fontSize: wide ? 17 : 23, color: '#555' }}>
+            <span style={{ fontSize: detailSize(17, 23), color: '#555' }}>
               {reference}
             </span>
           </Column>
@@ -379,9 +389,9 @@ export function CardLayout({
             <span style={{ fontSize: wide ? 28 : 37, fontWeight: 700 }}>
               {place}
             </span>
-            <Specs values={specs} scale={wide ? 23 : 31} />
+            <Specs values={specs} scale={detailSize(23, 31)} />
             {credit && (
-              <span style={{ fontSize: wide ? 18 : 23, color: '#555' }}>
+              <span style={{ fontSize: detailSize(18, 23), color: '#555' }}>
                 {credit}
               </span>
             )}
@@ -398,11 +408,11 @@ export function CardLayout({
               {rate}
             </span>
             {assumptions && (
-              <span style={{ fontSize: wide ? 17 : 22, color: '#555' }}>
+              <span style={{ fontSize: detailSize(17, 22), color: '#555' }}>
                 {assumptions}
               </span>
             )}
-            <span style={{ fontSize: wide ? 20 : 26, color: '#444' }}>
+            <span style={{ fontSize: detailSize(20, 26), color: '#444' }}>
               {desc}
             </span>
           </Column>
@@ -415,7 +425,11 @@ export function CardLayout({
           }}
         >
           <span
-            style={{ maxWidth: '70%', fontSize: wide ? 16 : 20, color: '#555' }}
+            style={{
+              maxWidth: '70%',
+              fontSize: detailSize(16, 20),
+              color: '#555',
+            }}
           >
             {[views, footer].filter(Boolean).join(' · ')}
           </span>
@@ -427,14 +441,15 @@ export function CardLayout({
 
   // A full-bleed photograph behind an inset listing sheet. The sheet is opaque
   // to retain contrast with any property image the broker supplies.
-  const panelWidth = wide ? 666 : width - 80
+  const inset = story ? storyInsets.side : 40
+  const panelWidth = wide ? 666 : width - 2 * inset
   return (
     <Column
       style={{
         ...root,
         position: 'relative',
         justifyContent: 'space-between',
-        padding: 40,
+        padding: story ? storyPadding : inset,
       }}
     >
       <div style={{ display: 'flex', position: 'absolute', top: 0, left: 0 }}>
@@ -446,14 +461,14 @@ export function CardLayout({
         <div
           style={{ display: 'flex', background: 'white', padding: '10px 13px' }}
         >
-          <Logo src={blackLogo} size={wide ? 69 : 85} />
+          <Logo src={blackLogo} size={wide ? 69 : story ? 101 : 85} />
         </div>
         <span
           style={{
             background: 'white',
             color: '#111',
             padding: '10px 17px',
-            fontSize: wide ? 21 : 26,
+            fontSize: detailSize(21, 26),
             fontWeight: 700,
           }}
         >
@@ -464,14 +479,14 @@ export function CardLayout({
         style={{
           width: panelWidth,
           background: '#fff',
-          padding: wide ? 25 : 36,
-          gap: wide ? 10 : 17,
+          padding: wide ? 25 : story ? 42 : 36,
+          gap: wide ? 10 : story ? 22 : 17,
         }}
       >
         <Row
           style={{
             justifyContent: 'space-between',
-            fontSize: wide ? 17 : 23,
+            fontSize: detailSize(17, 23),
             color: '#555',
           }}
         >
@@ -480,7 +495,7 @@ export function CardLayout({
         </Row>
         <CardTitle text={title} size={titleSize(wide ? 49 : 75)} />
         {place && (
-          <span style={{ fontSize: wide ? 23 : 32, color: '#444' }}>
+          <span style={{ fontSize: detailSize(23, 32), color: '#444' }}>
             {place}
           </span>
         )}
@@ -493,24 +508,24 @@ export function CardLayout({
             alignItems: 'flex-end',
           }}
         >
-          <Column style={{ gap: 4 }}>
+          <Column style={{ gap: 4, ...(story && { maxWidth: '68%' }) }}>
             <span style={{ fontSize: wide ? 31 : 46, fontWeight: 700 }}>
               {rate}
             </span>
             {assumptions && (
-              <span style={{ fontSize: wide ? 16 : 21, color: '#555' }}>
+              <span style={{ fontSize: detailSize(16, 21), color: '#555' }}>
                 {assumptions}
               </span>
             )}
-            <Specs values={specs} scale={wide ? 21 : 28} />
-            <span style={{ fontSize: wide ? 17 : 22, color: '#555' }}>
+            <Specs values={specs} scale={detailSize(21, 28)} />
+            <span style={{ fontSize: detailSize(17, 22), color: '#555' }}>
               {views}
             </span>
           </Column>
           {rates}
         </Row>
         {(credit || footer) && (
-          <span style={{ fontSize: wide ? 16 : 21, color: '#555' }}>
+          <span style={{ fontSize: detailSize(16, 21), color: '#555' }}>
             {[credit, footer].filter(Boolean).join('   /   ')}
           </span>
         )}

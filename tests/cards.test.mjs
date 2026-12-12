@@ -274,6 +274,7 @@ test(
     assert.equal(twitterUrl, ogUrl)
     const socialUrl = new URL(ogUrl.replaceAll('&amp;', '&'))
     assert.equal(socialUrl.searchParams.get('social'), '1')
+    assert.equal(socialUrl.searchParams.get('format'), 'landscape')
     assert.match(page, /<meta property="og:image:type" content="image\/jpeg"/)
     const social = await card(socialUrl.search, { 'if-none-match': etag })
     assert.equal(social.status, 200)
@@ -299,7 +300,8 @@ test(
       304,
     )
     assert.equal((await card('/download?social=1')).status, 400)
-    assert.equal((await card('?format=portrait&social=1')).status, 400)
+    assert.equal((await card('?format=square&social=1')).status, 400)
+    assert.equal((await card('?format=unknown&social=1')).status, 400)
     assert.equal(
       (
         await card('?format=landscape&theme=signature', {
@@ -407,10 +409,32 @@ test(
       const compressed = Buffer.from(await jpeg.arrayBuffer())
       assert.ok(compressed.byteLength <= 500_000)
       await assertNoQr(compressed)
+      let previousTag = jpeg.headers.get('etag')
+      for (const [format, height] of [['portrait', 1350], ['story', 1920]]) {
+        const query = '?social=1&theme=' + theme + '&format=' + format
+        const response = await card(query, { 'if-none-match': previousTag })
+        assert.equal(response.status, 200)
+        assert.equal(response.headers.get('content-type'), 'image/jpeg')
+        assert.equal(
+          response.headers.get('content-disposition'),
+          `inline; filename="${property.slug}-1080x${height}.jpg"`,
+        )
+        const bytes = Buffer.from(await response.arrayBuffer())
+        const metadata = await sharp(bytes).metadata()
+        assert.deepEqual(
+          [metadata.format, metadata.width, metadata.height],
+          ['jpeg', 1080, height],
+        )
+        await assertNoQr(bytes)
+        previousTag = response.headers.get('etag')
+        assert.ok(previousTag)
+        assert.equal((await card(query, { 'if-none-match': previousTag })).status, 304)
+      }
       for (const [format, width, height] of [
         ['landscape', 1200, 630],
         ['square', 1080, 1080],
         ['portrait', 1080, 1350],
+        ['story', 1080, 1920],
       ]) {
         const bytes = await png(
           await card('?theme=' + theme + '&format=' + format),
@@ -437,7 +461,9 @@ test(
     assert.notDeepEqual(await png(changed, 1200, 630), newReference.image)
     await api(origin, edit + '/unpublish', { method: 'POST', cookie })
     assert.equal((await fetch(origin + '/api/media/' + upload.id)).status, 404)
-    for (const suffix of ['', '?social=1', '/download']) {
+    for (const suffix of [
+      '', '?social=1', '?social=1&format=portrait', '?social=1&format=story', '/download',
+    ]) {
       const denied = await card(suffix, { 'if-none-match': etag })
       assert.equal(denied.status, 404)
       assert.match(denied.headers.get('cache-control'), /no-store/)

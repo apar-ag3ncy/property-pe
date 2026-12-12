@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { cardShareData } from '../src/lib/card-share.ts'
-import { propertyRatesPath } from '../src/lib/presentation.ts'
+import {
+  propertyRatesPath,
+  shareFilename,
+  shareImagePath,
+  shareSizes,
+} from '../src/lib/presentation.ts'
 
 const ratesUrl = new URL(
   propertyRatesPath('the-courtyard-1003'),
@@ -9,6 +14,24 @@ const ratesUrl = new URL(
 ).href
 const card = new File(['card'], 'the-courtyard-1003-property-card.jpg', {
   type: 'image/jpeg',
+})
+
+test('the two share choices preserve the listing, theme and link preview', () => {
+  const p = { slug: 'the-courtyard-1003', cardTheme: 'classic', cardVersion: 42 }
+  assert.deepEqual(shareSizes, {
+    portrait: { width: 1080, height: 1350 },
+    story: { width: 1080, height: 1920 },
+  })
+  for (const [format, { height }] of Object.entries(shareSizes)) {
+    const url = new URL(shareImagePath(p, format), ratesUrl)
+    assert.equal(url.pathname, '/api/cards/' + p.slug)
+    assert.equal(url.searchParams.get('theme'), 'classic')
+    assert.equal(url.searchParams.get('format'), format)
+    assert.equal(url.searchParams.get('social'), '1')
+    assert.match(url.searchParams.get('v'), /-42$/)
+    assert.equal(shareFilename(p.slug, format), p.slug + '-1080x' + height + '.jpg')
+  }
+  assert.equal(new URL(shareImagePath(p), ratesUrl).searchParams.get('format'), 'landscape')
 })
 
 test('the JPEG and a single rates URL are shared together without price or extra copy', () => {
