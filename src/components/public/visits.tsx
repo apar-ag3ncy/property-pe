@@ -1,6 +1,7 @@
 'use client'
 
 import { ActionArrow } from '@/components/ui/action-arrow'
+import { useScrollReveal } from '@/components/ui/use-scroll-reveal'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ArrowRight, Bookmark, CalendarDays, ChevronRight } from 'lucide-react'
@@ -12,9 +13,10 @@ import { PropertyLink } from './property-link'
 import './visits.css'
 
 function VisitList({ title, items }: { title: string; items: Receipt[] }) {
+  const visitsRef = useScrollReveal('.visit-icon', items.map((item) => item.id).join(':'))
   if (!items.length) return null
   return (
-    <section className="visit-section">
+    <section className="visit-section" ref={visitsRef}>
       <h2>
         {title} <span>{items.length}</span>
       </h2>

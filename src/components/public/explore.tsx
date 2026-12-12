@@ -51,8 +51,9 @@ import {
 import { CardSharePanel } from '@/components/ui/image-share-actions'
 import './browse.css'
 import { PropertyLink } from './property-link'
-import { useResultMotion } from './use-result-motion'
+import { useScrollReveal } from '@/components/ui/use-scroll-reveal'
 import { usePropertyCarousel } from './use-property-carousel'
+import { CarouselPosition } from './carousel-position'
 const coverSizes = {
   featured: '(min-width: 1320px) 675px, (min-width: 768px) 52vw',
   result:
@@ -195,13 +196,14 @@ function Discovery({
   const {
     index: active,
     trackRef,
+    marker,
     select,
     onScroll,
   } = usePropertyCarousel(items.length, initial, (index) =>
     setView('home', index ? items[index].slug : undefined),
   )
   const rest = items.filter((_, index) => active !== index)
-  const othersRef = useResultMotion(items[active].id)
+  const othersRef = useScrollReveal('.compact-pic', items[active].id)
   const noun = residential
     ? items.length === 1
       ? 'home'
@@ -297,6 +299,7 @@ function Discovery({
               </article>
             ))}
           </div>
+          <CarouselPosition count={items.length} marker={marker} />
         </section>
         <AreaMap
           properties={items}
@@ -384,7 +387,7 @@ export function Explore({
   const cities = unique(base.map((p) => p.city))
   const found = findHomes(base, filters)
   const resultsKey = found.map((p) => p.id).join(':')
-  const resultsRef = useResultMotion(resultsKey)
+  const resultsRef = useScrollReveal('.compact-pic', resultsKey)
   const advanced = !!(
     filters.area ||
     filters.configuration ||

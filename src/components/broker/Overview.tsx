@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { useScrollReveal } from '@/components/ui/use-scroll-reveal'
 import {
   Clock3,
   Plus,
@@ -46,6 +47,7 @@ export function Overview() {
   const recent = data?.recent
     .filter((p) => scope === 'all' || p.listingType === scope)
     .slice(0, 4)
+  const recentRef = useScrollReveal<HTMLDivElement>('.bk-thumb', recent?.map((p) => p.id).join(':') ?? '')
   return (
     <>
       <div className="bk-overview-header">
@@ -85,7 +87,7 @@ export function Overview() {
               </Link>
             </div>
             {recent.length ? (
-              <div className="bk-recent-grid">
+              <div className="bk-recent-grid" ref={recentRef}>
                 {recent.map((p) => (
                   <ListingRow key={p.id} p={p} onMenu={setSelected} />
                 ))}

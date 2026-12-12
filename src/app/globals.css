@@ -1374,7 +1374,10 @@ a svg {
     transition: box-shadow .18s ease-out;
   }
   .feature-card:not([inert]) .feature-title {
-    animation: property-caption 240ms ease-out;
+    animation: property-caption 360ms cubic-bezier(.22, .8, .26, 1);
+  }
+  .detail-group[open] > div {
+    animation: property-caption 260ms ease-out;
   }
   .detail-group summary svg {
     transition: transform .18s ease-out;

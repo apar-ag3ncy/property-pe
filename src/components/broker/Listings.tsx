@@ -1,5 +1,6 @@
 'use client'
 import { useMemo, useState } from 'react'
+import { useScrollReveal } from '@/components/ui/use-scroll-reveal'
 import Image from 'next/image'
 import {
   ArrowUpDown,
@@ -178,6 +179,7 @@ export default function Listings({
     return rows
   }, [searched, active, sort])
   const matchCount = pending ? matches(searched, pending).length : 0
+  const gridRef = useScrollReveal<HTMLDivElement>('.bk-thumb', filtered.map((p) => p.id).join(':'))
   const totalFilters = Object.values(active).filter(Boolean).length
   return (
     <>
@@ -281,7 +283,7 @@ export default function Listings({
       {!data && error ? null : !data ? (
         <Loading />
       ) : filtered.length ? (
-        <div className="bk-property-grid">
+        <div className="bk-property-grid" ref={gridRef}>
           {filtered.map((p) => (
             <ListingRow key={p.id} p={p} onMenu={setSelected} />
           ))}

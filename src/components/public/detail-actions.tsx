@@ -30,6 +30,7 @@ import {
 } from '@/lib/presentation'
 import { rememberVisit, track } from './local'
 import { usePropertyCarousel } from './use-property-carousel'
+import { CarouselPosition } from './carousel-position'
 import { visitClock, visitTimeLabel } from './visit-time'
 export function ViewEvent({ id }: { id: string }) {
   const last = useRef('')
@@ -49,7 +50,7 @@ export function Gallery({
   title: string
 }) {
   const [zoom, setZoom] = useState(false)
-  const { index, trackRef, move, select, onScroll } = usePropertyCarousel(
+  const { index, trackRef, marker, move, select, onScroll } = usePropertyCarousel(
     images.length,
   )
   if (!images.length) return null
@@ -80,6 +81,7 @@ export function Gallery({
             </button>
           ))}
         </div>
+        <CarouselPosition count={images.length} marker={marker} />
         <div className="gallery-controls">
           <button
             aria-label="Enlarge property photograph"

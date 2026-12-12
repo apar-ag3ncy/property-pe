@@ -30,3 +30,86 @@
   aspect-ratio: 2 / 3;
   max-height: clamp(140px, 90dvh - 162px - env(safe-area-inset-bottom), 65dvh);
 }
+
+.gallery-track > button {
+  overflow: hidden;
+}
+:is(.feature-rail, .gallery-track, .lightbox-track):is(
+  [data-dragging],
+  [data-gliding]
+) {
+  scroll-snap-type: none;
+}
+@media (any-pointer: fine) {
+  .feature-card:not(:only-child) .feature-image > a,
+  .gallery-track > button:not(:only-child),
+  .lightbox-track > img:not(:only-child) {
+    cursor: grab;
+    user-select: none;
+  }
+  :is(.feature-rail, .gallery-track, .lightbox-track)[data-dragging],
+  :is(.feature-rail, .gallery-track, .lightbox-track)[data-dragging] * {
+    cursor: grabbing;
+  }
+}
+
+/* A small moving pill for short sets, a fixed-length track for long sets. */
+.carousel-position {
+  pointer-events: none;
+  position: absolute;
+  top: calc(100% + 11px);
+  left: 50%;
+  transform: translateX(-50%);
+  height: 5px;
+  color: var(--ink);
+  background: radial-gradient(circle, #bababa 2px, transparent 2.5px) 0 0 / 14px
+    5px;
+  border-radius: 8px;
+}
+.detail-gallery {
+  container-type: inline-size;
+}
+.detail-gallery .carousel-position {
+  top: auto;
+  bottom: 30px;
+  color: white;
+  background-image: radial-gradient(circle, #ffffff94 2px, transparent 2.5px);
+  filter: drop-shadow(0 1px 3px #0009);
+}
+@media (min-width: 768px) {
+  .detail-gallery .carousel-position {
+    bottom: 34px;
+  }
+}
+@container (max-width: 385px) {
+  .detail-gallery .carousel-position {
+    left: calc(50% - 41px);
+  }
+}
+.carousel-position[data-continuous='true'] {
+  background: #9997;
+}
+.carousel-position span {
+  display: block;
+  width: 14px;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+}
+@media (max-height: 680px) and (max-width: 767px) {
+  .featured-section .carousel-position {
+    top: calc(100% + 5px);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Overscan follows the shift so the edges stay covered, even mid-swipe.
+     Individual properties compose with the existing mouse hover transform. */
+  :is(.feature-rail, .gallery-track) .property-photo {
+    translate: calc(4% * var(--pan, 0)) calc(3% * var(--lift, 0));
+    scale: calc(1 + 0.09 * var(--depth, 0) + 0.065 * var(--lift, 0));
+  }
+  .lightbox-track .photo-lightbox {
+    opacity: calc(1 - 0.2 * var(--depth, 0));
+  }
+}
