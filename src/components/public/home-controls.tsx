@@ -261,7 +261,7 @@ export function AreaList({
     count: matching.filter((p) => p.locality === name).length,
   }))
   const results = choices.filter(({ name, items }) =>
-    [name, ...items.map((p) => p.city)].some((item) =>
+    [name, ...items.flatMap((p) => [p.city, p.landmarks])].some((item) =>
       item.toLowerCase().includes(text.trim().toLowerCase()),
     ),
   )
@@ -272,7 +272,7 @@ export function AreaList({
         <input
           type="search"
           aria-label="Find an area"
-          placeholder="Search by area or city"
+          placeholder="Area, station or city"
           value={text}
           onChange={(e) => setText(e.target.value)}
         />

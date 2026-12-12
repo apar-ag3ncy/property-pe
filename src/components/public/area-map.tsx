@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import { PropertyLink } from './property-link'
 import { Sheet } from '@/components/ui/sheet'
-import Image from 'next/image'
+import Image, { getImageProps } from 'next/image'
 import type { LatLngTuple, Map as LeafletMap } from 'leaflet'
 import {
   cardRateLabel,
@@ -47,7 +47,11 @@ const centres = new Map<string, LatLngTuple>([
 function pinFor(home: HomeSummary): Pin | null {
   const { latitude, longitude, city, locality } = home
   if (latitude != null && longitude != null)
-    return { point: [latitude, longitude], home, approximate: false }
+    return {
+      point: [latitude, longitude],
+      home,
+      approximate: home.coverUrl.startsWith('/homes/'),
+    }
   const point =
     city.trim().toLowerCase() === 'mumbai' &&
     centres.get(locality.trim().toLowerCase())
@@ -191,7 +195,7 @@ function MapCard({
       >
         {home.coverUrl && (
           <Image
-            unoptimized
+            unoptimized={home.coverUrl.startsWith('/api/')}
             loading="eager"
             src={home.coverUrl}
             width={64}
@@ -561,7 +565,10 @@ function MapMarker({
     content.className = 'area-map-photo'
     if (home.coverUrl) {
       const img = document.createElement('img')
-      img.src = home.coverUrl
+      // The bundled sample covers are large. Only load a thumbnail for a pin.
+      img.src = home.coverUrl.startsWith('/homes/')
+        ? getImageProps({ src: home.coverUrl, alt: '', width: 48, height: 48 }).props.src
+        : home.coverUrl
       img.alt = ''
       content.append(img)
     } else content.textContent = home.title.slice(0, 1)

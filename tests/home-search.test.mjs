@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { stationHomes } from '../src/lib/server/station-samples.ts'
 import {
   defaultSearch,
   findHomes,
@@ -32,6 +33,31 @@ const homes = [
 ]
 const matches = (patch) =>
   findHomes(homes, { ...defaultSearch, ...patch }).map((p) => p.title)
+
+test('each Mumbai station has a distinct sample with a cover and a searchable line', () => {
+  const listings = stationHomes.map((p) => ({
+    ...home,
+    ...p.details,
+    title: p.title,
+    locality: p.locality,
+    configuration: p.beds + ' BHK',
+    listingType: p.sale ? 'sale' : 'rent',
+  }))
+  assert.equal(listings.length, 20)
+  assert.equal(listings.filter((p) => p.listingType === 'rent').length, 10)
+  assert.equal(new Set(stationHomes.map((p) => p.photos[0])).size, 20)
+  const query = (query, kind = 'all') =>
+    findHomes(listings, { ...defaultSearch, query, kind })
+  for (const p of listings) {
+    const [station, line] = p.landmarks.split(' · ')
+    assert.deepEqual(query('near ' + station), [p])
+    assert.ok(query(line, p.listingType).includes(p))
+  }
+  assert.equal(query('Central Line').some((p) => p.locality === 'Mumbai Central'), false)
+  assert.equal(query('2 BHK near Andheri station', 'sale').length, 1)
+  assert.equal(query('2 BHK near Andheri station', 'rent').length, 0)
+})
+
 test('search words can span fields in either order and ignore spacing', () => {
   assert.deepEqual(matches({ query: 'bandra 3BHK palm' }), ['Palm Court'])
   assert.deepEqual(

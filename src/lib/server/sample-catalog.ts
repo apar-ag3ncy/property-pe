@@ -1,4 +1,5 @@
 import 'server-only'
+import { stationHomes } from './station-samples'
 import type { Row } from './store'
 
 export const demoAgency = 'e569f92e-28bb-413f-976e-b743a054735a'
@@ -51,6 +52,7 @@ const sample = [
     description:
       'An airy two-bedroom rental with a practical layout and room for a work desk.',
   },
+  ...stationHomes,
 ]
 
 export function sampleCatalog(stamp: string) {
@@ -101,6 +103,7 @@ export function sampleCatalog(stamp: string) {
       constructionStatus: 'ready-to-move',
       reraStatus: 'unverified',
       amenities: ['Lift', 'Security', 'Parking'],
+      ...('details' in s ? s.details : {}),
       publicationStatus: 'published',
       cardTheme: 'signature',
       cardVersion: time,
@@ -117,7 +120,7 @@ export function sampleCatalog(stamp: string) {
         propertyId: id,
         storagePath: '/homes/' + photo + '.jpg',
         kind: 'image',
-        alt: s.title + (i ? ' interior' : ' exterior'),
+        alt: 'photoAlt' in s ? s.photoAlt : s.title + (i ? ' interior' : ' exterior'),
         name: photo + '.jpg',
         contentType: 'image/jpeg',
         createdAt: stamp,

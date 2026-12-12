@@ -140,7 +140,7 @@ export default async function PropertyPage({ params }: Props) {
     ],
     ['Parking', p.parking],
     ['Facing', p.facing],
-    ['Furnishing', p.furnishingStatus],
+    ['Furnishing', readable(p.furnishingStatus)],
     ['Age', p.propertyAge != null ? p.propertyAge + ' years' : null],
     ['Construction', readable(p.constructionStatus)],
     ['Possession', p.possessionDate ? dateLabel(p.possessionDate) : null],

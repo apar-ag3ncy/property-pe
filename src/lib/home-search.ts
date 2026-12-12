@@ -70,12 +70,13 @@ const typeKeywords: Record<string, string> = {
 
 function searchTerms(text: string) {
   const words = text
+    .replace(/\b(mumbai\s+central|(?:western|central|harbour)\s+line)\b/gi, normalize)
     .replace(/(\d+)[\s-]*bhks?\b/gi, '$1bhk')
     .split(/\s+/)
     .map(normalize)
     .filter(Boolean)
   const terms = words.filter(
-    (word) => !['in', 'at', 'for', 'a', 'an', 'to'].includes(word),
+    (word) => !['in', 'at', 'for', 'a', 'an', 'to', 'near'].includes(word),
   )
   return terms.length ? terms : words
 }
@@ -99,6 +100,7 @@ export function findHomes(homes: HomeSummary[], filters: HomeSearch) {
     const text = [
       p.title,
       p.locality,
+      p.landmarks ?? '',
       p.city,
       p.configuration,
       p.propertyType,

@@ -470,7 +470,7 @@ export function Explore({
                   <input
                     type="search"
                     aria-label="Search properties"
-                    placeholder="Search by area, property or BHK"
+                    placeholder="Area, station, property or BHK"
                     ref={input}
                     maxLength={160}
                     enterKeyHint="search"
