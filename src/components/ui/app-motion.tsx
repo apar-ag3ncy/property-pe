@@ -8,6 +8,9 @@ import { enableSmoothScroll } from './smooth-scroll'
 const controls = [
   '.icon-button',
   '.primary',
+  '.card-rates-link',
+  '.map-switch',
+  '.area-map-expand',
   '.secondary',
   '.type-tabs button',
   '.rail-arrow',
@@ -58,21 +61,30 @@ export function AppMotion() {
       function respond(event: MouseEvent) {
         if (!(event.target instanceof Element)) return
         const button = event.target.closest(controls)
-        const icon = button?.querySelector('.style-swatch, .share-aspect, svg')
-        if (!icon || !button || button.matches(':disabled')) return
+        if (!button || button.matches(':disabled, [aria-busy="true"]')) return
+        const icon = button.querySelector(
+          '.action-arrow, .style-swatch, .share-aspect, svg:not(.bk-spin)',
+        )
+        if (!icon) return
         active.get(icon)?.revert()
         const selected = button.hasAttribute('aria-pressed')
+        const bookmark = button.matches('.save-button')
+        const shift = button.matches('.rail-arrow')
+          ? (button.matches(':first-child') ? 4 : -4)
+          : 0
         const tween = gsap.fromTo(
           icon,
           {
-            scale: selected ? 0.79 : 0.88,
-            y: selected ? 0 : 1.5,
+            scale: bookmark ? 0.68 : selected ? 0.79 : 0.88,
+            x: shift,
+            y: bookmark ? -4 : selected || shift ? 0 : 1.5,
             transformOrigin: '50% 50%',
           },
           {
             scale: 1,
+            x: 0,
             y: 0,
-            duration: selected ? 0.24 : 0.18,
+            duration: bookmark ? 0.34 : selected ? 0.24 : 0.18,
             ease: selected ? 'back.out(1.6)' : 'power2.out',
             clearProps: 'transform,transformOrigin',
             onComplete: () => {

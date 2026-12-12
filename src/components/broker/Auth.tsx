@@ -2,10 +2,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { ActionArrow } from '@/components/ui/action-arrow'
 import { useRouter } from 'next/navigation'
 import {
   ArrowLeft,
-  ArrowRight,
   Eye,
   EyeOff,
   KeyRound,
@@ -138,7 +138,7 @@ export default function Auth({
           <>
             <p>{notice}</p>
             <Link href="/login" className="bk-primary">
-              Sign in <ArrowRight size={17} aria-hidden />
+              Sign in <ActionArrow />
             </Link>
           </>
         ) : (
@@ -220,7 +220,7 @@ export default function Auth({
               </Link>
             )}
             <Feedback error={error} notice={notice} />
-            <button className="bk-primary" disabled={busy}>
+            <button className="bk-primary" disabled={busy} aria-busy={busy}>
               {busy
                 ? 'Please wait…'
                 : reset
@@ -229,9 +229,11 @@ export default function Auth({
                     : 'Request reset link'
                   : 'Sign in'}
               {busy ? (
-                <LoaderCircle size={17} className="bk-spin" aria-hidden />
+                <span className="action-arrow" aria-hidden="true">
+                  <LoaderCircle size={17} className="bk-spin" />
+                </span>
               ) : (
-                <ArrowRight size={17} aria-hidden />
+                <ActionArrow />
               )}
             </button>
             {!reset && demo && (

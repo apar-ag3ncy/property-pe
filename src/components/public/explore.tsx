@@ -4,25 +4,21 @@ import Image, { getImageProps } from 'next/image'
 import { useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import {
-  ArrowRight,
   BedDouble,
   Maximize2,
-  ArrowUpRight,
   Building2,
   Bookmark,
   Columns2,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Share2,
   Eye,
   PanelsTopLeft,
   Map as MapIcon,
   MapPin,
   Search,
-  SlidersHorizontal,
   X,
 } from 'lucide-react'
+import { ActionArrow } from '@/components/ui/action-arrow'
 import { Sheet } from '@/components/ui/sheet'
 import {
   areaLabel,
@@ -137,12 +133,23 @@ function CardRates({
         href={propertyRatesPath(p.slug)}
         aria-label={action + ' for ' + p.title}
       >
-        {action} <ArrowUpRight size={16} aria-hidden />
+        {action} <ActionArrow diagonal />
       </PropertyLink>
     </div>
   )
 }
 type Share = (p: HomeSummary) => void
+
+function BrowseArrow({ previous = false }: { previous?: boolean }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+      <g transform={previous ? 'rotate(180 12 12)' : undefined}>
+        <path d="m9 6 6 6-6 6" />
+        <path className="arrow-tail" d="M4 12h15" />
+      </g>
+    </svg>
+  )
+}
 
 function QuickShare({ p, share }: { p: HomeSummary; share: Share }) {
   return (
@@ -219,7 +226,7 @@ function Discovery({
                 disabled={active === 0}
                 onClick={() => select(active - 1)}
               >
-                <ChevronLeft size={19} />
+                <BrowseArrow previous />
               </button>
               <button
                 className="rail-arrow"
@@ -228,7 +235,7 @@ function Discovery({
                 disabled={active === items.length - 1}
                 onClick={() => select(active + 1)}
               >
-                <ChevronRight size={19} />
+                <BrowseArrow />
               </button>
             </div>
           )}
@@ -487,7 +494,17 @@ export function Explore({
                   aria-expanded={sheet === 'filters'}
                   onClick={() => setSheet('filters')}
                 >
-                  <SlidersHorizontal size={17} />
+                  <svg
+                    className="filter-sliders"
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                  >
+                    <path d="M3 6h18M3 12h18M3 18h18" />
+                    <path d="M8 4v4M8 16v4" />
+                    <path d="M16 10v4" />
+                  </svg>
                   Filters
                   {advanced && <i aria-hidden />}
                 </button>
@@ -579,7 +596,7 @@ export function Explore({
                   </button>
                 ) : savedOnly ? (
                   <Link className="primary" href="/">
-                    Explore properties <ArrowRight size={16} />
+                    Explore properties <ActionArrow />
                   </Link>
                 ) : null}
               </div>

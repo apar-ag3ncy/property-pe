@@ -1,0 +1,166 @@
+/* High emphasis actions. Keep the disc separate from the label and progress line. */
+.action-arrow {
+  --rise: 0%;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 50%;
+  background: white;
+  color: var(--ink);
+  pointer-events: none;
+}
+.action-arrow[data-diagonal='true'] {
+  --rise: -155%;
+}
+.action-arrow svg {
+  grid-area: 1 / 1;
+}
+.feature-card .action-arrow {
+  background: var(--ink);
+  color: white;
+}
+@media (min-width: 768px) {
+  .feature-card .action-arrow {
+    width: 36px;
+  }
+}
+@media (max-width: 359px) {
+  .card-rates-link .action-arrow {
+    width: 28px;
+  }
+}
+
+/* Full-width forms keep their text centred, including when a spinner replaces the arrow. */
+:is(.primary, .bk-primary):has(> .action-arrow) {
+  border-radius: 99px;
+  padding: 5px 6px 5px 16px;
+}
+:is(.bk-auth-main, .bk-editor-nav, .request-form, .visits-body)
+  :is(.primary, .bk-primary):has(> .action-arrow) {
+  padding-inline: 44px;
+}
+:is(.bk-auth-main, .bk-editor-nav, .request-form, .visits-body) .action-arrow {
+  position: absolute;
+  right: 6px;
+}
+@media (min-width: 768px) {
+  :is(.compact-property, .compare-pair) .card-rates-link:has(.action-arrow) {
+    padding-inline: 44px;
+  }
+  :is(.compact-property, .compare-pair) .action-arrow {
+    position: absolute;
+    right: 6px;
+  }
+}
+.filter-footer .primary > span[aria-live] {
+  flex: 1;
+}
+
+/* A short tonal fill travels from the action edge. No idle motion. */
+:is(.card-rates-link, .primary, .bk-primary, .area-map-rates .area-map-link) {
+  position: relative;
+  isolation: isolate;
+}
+:is(.card-rates-link, .primary, .bk-primary, .area-map-rates .area-map-link)::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 1px;
+  border-radius: inherit;
+  background: currentColor;
+  pointer-events: none;
+  opacity: calc(var(--action-active, 0) * .12);
+}
+.rail-arrow svg,
+.filter-sliders {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+.rail-arrow .arrow-tail {
+  transform-origin: 19px 12px;
+  transform: scaleX(0);
+}
+.filter-sliders path:first-child {
+  stroke-width: 1.5;
+}
+.icon-button.save-button[aria-pressed='true'] {
+  background: #161616;
+  color: #fff;
+}
+.feature-image .icon-button:focus-visible {
+  outline: 2px solid #fff;
+  box-shadow: 0 0 0 3px #111;
+}
+
+/* Keyboard and touch get the same cue without requiring a hover or another tap. */
+:is(a, button):not(:disabled):is(:focus-visible, :active) {
+  --action-active: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(a, button):not(:disabled):hover {
+    --action-active: 1;
+  }
+  .icon-button.save-button[aria-pressed='false']:hover,
+  .map-switch:hover {
+    background: #fff;
+    box-shadow: 0 3px 10px #0002, inset 0 0 0 1px #0003;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.card-rates-link, .primary, .bk-primary, .area-map-rates .area-map-link)::before {
+    transform: scaleX(var(--action-active, 0));
+    transform-origin: right;
+    transition: transform 320ms cubic-bezier(.22, 1, .36, 1), opacity 180ms;
+  }
+  .action-arrow svg:not(:only-child) {
+    --step: var(--action-active, 0);
+    transform: translate(calc(155% * var(--step)), calc(var(--rise) * var(--step)));
+    transition: transform 340ms cubic-bezier(.22, .8, .26, 1);
+  }
+  .action-arrow svg:last-child {
+    --step: calc(var(--action-active, 0) - 1);
+  }
+  .rail-arrow path,
+  .filter-sliders path {
+    transition: transform 300ms cubic-bezier(.2, .9, .3, 1.15);
+  }
+  .rail-arrow path:first-child {
+    transform: translateX(calc(4px * var(--action-active, 0)));
+  }
+  .rail-arrow .arrow-tail {
+    transform: scaleX(var(--action-active, 0));
+  }
+  :is(.quick-share, .card-share-buttons button) circle {
+    fill: currentColor;
+    fill-opacity: var(--action-active, 0);
+    transition: fill-opacity 160ms;
+  }
+  :is(.quick-share, .card-share-buttons button) circle:first-child {
+    transition-delay: 60ms;
+  }
+  :is(.quick-share, .card-share-buttons button) circle:nth-child(3) {
+    transition-delay: 100ms;
+  }
+  .filter-sliders path:nth-child(2) {
+    transform: translateX(calc(8px * var(--action-active, 0)));
+  }
+  .filter-sliders path:last-child {
+    transform: translateX(calc(-8px * var(--action-active, 0)));
+  }
+}
+@media (forced-colors: active) {
+  :is(.card-rates-link, .primary, .bk-primary, .area-map-rates .area-map-link)::before {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .action-arrow svg + svg {
+    display: none;
+  }
+}

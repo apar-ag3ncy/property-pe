@@ -561,9 +561,9 @@ a svg {
   align-items: center;
   justify-content: center;
   flex: none;
-  gap: 5px;
+  gap: 9px;
   min-height: 44px;
-  padding: 8px 12px;
+  padding: 5px 6px 5px 15px;
   border-radius: 99px;
   background: var(--ink);
   color: white;
@@ -736,10 +736,13 @@ a svg {
   background: #363636;
   font-weight: 700;
 }
-.bottom-tabs a:focus-visible,
-.feature-card .card-rates-link:focus-visible {
+.bottom-tabs a:focus-visible {
   outline-color: white;
   outline-offset: 1px;
+}
+.feature-card .card-rates-link:focus-visible {
+  outline-color: white;
+  box-shadow: none;
 }
 @media (max-width: 767px) {
   /* Fade the underlying rows before the floating navigation. */
@@ -1325,7 +1328,8 @@ a svg {
   }
   .card-rates-link {
     font-size: 13px;
-    padding-inline: 10px;
+    gap: 6px;
+    padding-inline-start: 11px;
   }
   .spec-strip {
     padding-inline: 10px;
@@ -1411,7 +1415,6 @@ a svg {
       transform 0.15s cubic-bezier(.2,.8,.3,1),
       color 0.18s;
   }
-  .card-rates-link svg,
   .property-photo {
     transition: transform 0.35s cubic-bezier(0.2, 0.75, 0.3, 1);
   }
@@ -1465,9 +1468,6 @@ a svg {
   @media (prefers-reduced-motion: no-preference) {
     :is(.card-rates-link, .primary, .bk-primary):not(:disabled, :active):hover {
       transform: translateY(-2px);
-    }
-    .card-rates-link:hover svg {
-      transform: translate(2px, -2px);
     }
     :is(.feature-image > a, .compact-overview):hover .property-photo {
       transform: scale(1.035);
@@ -1525,9 +1525,8 @@ body :is(.bk-form, .bk-field, .public-form) select:not([multiple]) {
     background-color: #ffffff70;
     color: var(--ink);
   }
-  .filter-button:hover,
-  .compact-property .card-rates-link:hover {
-    background-color: #303030;
+  .type-tabs .filter-button:hover {
+    background-color: #f8f8f8;
   }
   .bk-header .bk-public-link:hover {
     background-color: var(--wash);

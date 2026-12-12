@@ -5,6 +5,7 @@ import { AppMotion } from '@/components/ui/app-motion'
 import 'lenis/dist/lenis.css'
 import './globals.css'
 import './responsive.css'
+import '@/components/ui/actions.css'
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin()),
   title: {

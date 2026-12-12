@@ -1,4 +1,6 @@
 'use client'
+
+import { ActionArrow } from '@/components/ui/action-arrow'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { ArrowRight, Bookmark, CalendarDays, ChevronRight } from 'lucide-react'
@@ -90,7 +92,7 @@ export function Visits() {
               your preferred date and time.
             </p>
             <Link href="/" className="primary">
-              Explore properties <ArrowRight size={16} />
+              Explore properties <ActionArrow />
             </Link>
             <Link href="/saved" className="secondary">
               <Bookmark size={16} /> Saved properties

@@ -75,9 +75,13 @@
 .compact-overview {
   border-radius: 13px;
 }
-.feature-card:focus-within {
-  outline: 3px solid #fff;
-  outline-offset: -4px;
+.feature-image > a:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 16px;
+  box-shadow: 0 0 0 2px white, 0 0 0 4px #111;
+  pointer-events: none;
 }
 .search-bar .search-field input::-webkit-search-cancel-button {
   display: none;
@@ -293,7 +297,8 @@
   line-height: 1.05;
 }
 .compare-pair .card-rates-link {
-  padding-inline: 5px;
+  padding-inline: 9px 5px;
+  gap: 6px;
 }
 @media (hover: hover) {
   .area-chooser button:enabled:hover,
@@ -426,7 +431,7 @@
     font-size: 13px;
   }
   .filter-footer .form-actions button {
-    padding: 9px;
+    padding: 5px 6px;
     font-size: 15px;
   }
 }

@@ -198,6 +198,11 @@
     transform 0.2s,
     box-shadow 0.2s;
 }
+.area-map-rates .area-map-link {
+  gap: 8px;
+  padding: 5px 6px 5px 14px;
+  min-height: 44px;
+}
 .area-map-group,
 .area-map-group button,
 .area-map-empty,
@@ -244,11 +249,12 @@
   .area-map-summary strong {
     font-size: 16px;
   }
-  .area-map-link {
+  .area-map-card .area-map-link {
     font-size: 13px;
     padding: 10px;
   }
-  .area-map-link svg {
+  .area-map-link .action-arrow,
+  .area-map-link > svg {
     display: none;
   }
 }
@@ -266,11 +272,15 @@
     box-shadow: 0 3px 8px #0002;
   }
   .area-map-card > a:hover .area-map-link {
-    transform: translateY(-2px);
     box-shadow: 0 5px 12px #0003;
   }
-  .area-map-marker[aria-pressed='false']:hover .area-map-photo {
-    transform: translateY(-3px);
+  @media (prefers-reduced-motion: no-preference) {
+    .area-map-card > a:hover .area-map-link {
+      transform: translateY(-2px);
+    }
+    .area-map-marker[aria-pressed='false']:hover .area-map-photo {
+      transform: translateY(-3px);
+    }
   }
 }
 @media (prefers-reduced-motion: reduce) {

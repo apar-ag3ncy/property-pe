@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { ArrowRight, House } from 'lucide-react'
+import { House } from 'lucide-react'
+import { ActionArrow } from '@/components/ui/action-arrow'
 import { isPublicPreview } from '@/lib/server/validation'
 import { BrandHeader, BottomTabs } from '@/components/public/chrome'
 export default function Missing() {
@@ -15,7 +16,7 @@ export default function Missing() {
           offline.
         </p>
         <Link href="/" className="primary">
-          Browse properties <ArrowRight size={17} aria-hidden />
+          Browse properties <ActionArrow />
         </Link>
       </main>
       <BottomTabs preview={preview} />

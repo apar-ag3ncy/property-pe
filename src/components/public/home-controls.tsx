@@ -2,9 +2,8 @@
 
 import Image from 'next/image'
 import { useState } from 'react'
+import { ActionArrow } from '@/components/ui/action-arrow'
 import {
-  ArrowRight,
-  ArrowUpRight,
   Building2,
   Check,
   ChevronDown,
@@ -185,7 +184,7 @@ export function FilterForm({
           </button>
           <button className="primary" disabled={!count}>
             <span aria-live="polite">Show {propertyCount(count)}</span>
-            <ArrowRight size={17} />
+            <ActionArrow />
           </button>
         </div>
       </div>
@@ -407,7 +406,7 @@ export function CompareHomes({ homes }: { homes: HomeSummary[] }) {
             aria-label={'Explore Rates for ' + p.title}
             href={propertyRatesPath(p.slug)}
           >
-            Explore Rates <ArrowUpRight size={15} />
+            Explore Rates <ActionArrow diagonal />
           </PropertyLink>
         ))}
       </div>

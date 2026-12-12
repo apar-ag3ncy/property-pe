@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { ActionArrow } from '@/components/ui/action-arrow'
 import {
   ArrowUpRight,
   ChevronLeft,
@@ -206,7 +207,7 @@ function MapCard({
           <span>{cardRateLabel(home)}</span>
         </span>
         <span className="area-map-link">
-          Explore Rates <ArrowUpRight size={16} />
+          Explore Rates <ActionArrow diagonal />
         </span>
       </PropertyLink>
       {selected && group.length > 1 && (

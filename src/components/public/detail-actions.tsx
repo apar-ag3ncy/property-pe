@@ -1,4 +1,6 @@
 'use client'
+
+import { ActionArrow } from '@/components/ui/action-arrow'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
@@ -662,7 +664,7 @@ export function ContactActions({
                 : visit
                   ? 'Send visit request'
                   : 'Send enquiry'}
-              <ArrowRight size={17} />
+              <ActionArrow />
             </button>
           </form>
         )}

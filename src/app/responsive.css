@@ -190,7 +190,8 @@
   .feature-card .card-rates-link {
     font-size: 16px;
     min-height: 48px;
-    padding-inline: 18px;
+    padding-inline-start: 18px;
+    gap: 12px;
   }
   .compact-property:focus-within {
     box-shadow: 0 5px 25px #0001;
@@ -360,9 +361,5 @@
 @media (min-width: 768px) and (hover: hover) {
   .compact-property:hover {
     box-shadow: 0 8px 28px #00000014;
-  }
-
-  .feature-card .card-rates-link:hover {
-    background: #ececea;
   }
 }
