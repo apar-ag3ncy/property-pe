@@ -333,6 +333,7 @@ function CompactProperty({ p, share }: { p: HomeSummary; share: Share }) {
   return (
     <article className="compact-property">
       <PropertyLink
+        result
         className="compact-overview"
         href={'/p/' + p.slug}
         aria-label={'View ' + p.title}

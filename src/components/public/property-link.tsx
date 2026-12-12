@@ -60,23 +60,42 @@ export function canPrefetch() {
   return !connection?.saveData && !connection?.effectiveType?.endsWith('2g')
 }
 
-// Only warm a featured home once the selection settles. A quick swipe or
-// search shouldn't launch a server request for every passing card.
+// Wait for the selected slide or a visible result to settle. A quick swipe
+// or search shouldn't launch a server request for every passing card.
 export function PropertyLink({
   children,
   featured,
+  result,
   ...props
 }: Pick<
   ComponentProps<typeof Link>,
   'href' | 'className' | 'aria-label' | 'children'
-> & { featured?: boolean }) {
+> & { featured?: boolean; result?: boolean }) {
   const anchor = useRef<HTMLAnchorElement>(null)
   const [intent, setIntent] = useState(false)
   useEffect(() => {
-    if (!featured || intent || !canPrefetch()) return
-    const timer = window.setTimeout(() => setIntent(true), 160)
-    return () => window.clearTimeout(timer)
-  }, [featured, intent])
+    if ((!featured && !result) || intent || !canPrefetch()) return
+    let timer: number | undefined
+    const schedule = () => {
+      timer = window.setTimeout(() => setIntent(true), 160)
+    }
+    let observer: IntersectionObserver | undefined
+    if (featured) schedule()
+    else if (anchor.current && 'IntersectionObserver' in window) {
+      observer = new IntersectionObserver(
+        (entries) => {
+          window.clearTimeout(timer)
+          if (entries[entries.length - 1].intersectionRatio >= 0.5) schedule()
+        },
+        { threshold: 0.5 },
+      )
+      observer.observe(anchor.current)
+    }
+    return () => {
+      window.clearTimeout(timer)
+      observer?.disconnect()
+    }
+  }, [featured, result, intent])
   return (
     <Link
       {...props}
@@ -91,8 +110,8 @@ export function PropertyLink({
             ? { source: pathname + search, destination: props.href }
             : undefined
       }}
-      onMouseEnter={() => setIntent(true)}
-      onFocus={() => setIntent(true)}
+      onMouseEnter={() => setIntent(canPrefetch())}
+      onFocus={() => setIntent(canPrefetch())}
       onPointerDown={(event) => {
         if (event.isPrimary && event.button === 0 && canPrefetch())
           setIntent(true)
