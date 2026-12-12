@@ -1,7 +1,8 @@
 'use client'
-import Link from 'next/link'
+import { WorkspaceLink as Link, WorkspaceRequests } from './client'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
+import { useLinkStatus } from 'next/link'
 import {
   Grid2X2,
   LayoutDashboard,
@@ -16,6 +17,7 @@ import {
 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import './broker.css'
+import './workspace-loading.css'
 
 const tabs = [
   { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
@@ -33,6 +35,15 @@ const workspaceLinks = [
   { href: '/dashboard/settings', label: 'Agency profile', icon: Settings2 },
   { href: '/dashboard/more', label: 'Account', icon: UserRound },
 ]
+function NavLabel({ label }: { label: string }) {
+  const { pending } = useLinkStatus()
+  return (
+    <span className="bk-nav-label" aria-busy={pending}>
+      {label}
+    </span>
+  )
+}
+
 export default function WorkspaceShell({ children }: { children: ReactNode }) {
   const path = usePathname()
   const current = path.startsWith('/dashboard/properties')
@@ -45,60 +56,62 @@ export default function WorkspaceShell({ children }: { children: ReactNode }) {
   const editing = /\/properties\/(new|[^/]+\/edit)$/.test(path)
   const view = editing ? 'editor' : path.split('/')[2] || 'overview'
   return (
-    <div className="bk-root bk-workspace">
-      <header className="bk-header">
-        <Link href="/dashboard" aria-label="Broker overview">
-          <Image
-            width={680}
-            height={599}
-            sizes="55px"
-            loading="eager"
-            src="/brand/logo.png"
-            className="bk-logo"
-            alt="Property Pe"
-          />
-        </Link>
-        <span className="bk-workspace-label">Broker workspace</span>
-        <Link href="/" className="bk-public-link">
-          View site <ExternalLink size={13} />
-        </Link>
-      </header>
-      <nav className="bk-desktop-nav" aria-label="Workspace sections">
-        {workspaceLinks.map(({ href, label, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            title={label}
-            aria-current={path === href ? 'page' : undefined}
-            data-selected={
-              path === href || (editing && href === '/dashboard/properties')
-            }
-          >
-            <Icon size={19} aria-hidden />
-            <span>{label}</span>
+    <WorkspaceRequests>
+      <div className="bk-root bk-workspace">
+        <header className="bk-header">
+          <Link href="/dashboard" aria-label="Agent overview">
+            <Image
+              width={680}
+              height={599}
+              sizes="55px"
+              loading="eager"
+              src="/brand/logo.png"
+              className="bk-logo"
+              alt="Property Pe"
+            />
           </Link>
-        ))}
-      </nav>
-      <main
-        className={'bk-main' + (editing ? ' bk-edit-main' : '')}
-        data-view={view}
-      >
-        {children}
-      </main>
-      {!editing && (
-        <nav className="bk-tabs" aria-label="Broker navigation">
-          {tabs.map(({ href, label, icon: Icon }, i) => (
+          <span className="bk-workspace-label">Agent workspace</span>
+          <Link href="/" className="bk-public-link">
+            View site <ExternalLink size={13} />
+          </Link>
+        </header>
+        <nav className="bk-desktop-nav" aria-label="Workspace sections">
+          {workspaceLinks.map(({ href, label, icon: Icon }) => (
             <Link
               key={href}
               href={href}
-              aria-current={current === i ? 'page' : undefined}
+              title={label}
+              aria-current={path === href ? 'page' : undefined}
+              data-selected={
+                path === href || (editing && href === '/dashboard/properties')
+              }
             >
-              <Icon size={21} strokeWidth={current === i ? 2.3 : 1.7} />
-              <span>{label}</span>
+              <Icon size={19} aria-hidden />
+              <NavLabel label={label} />
             </Link>
           ))}
         </nav>
-      )}
-    </div>
+        <main
+          className={'bk-main' + (editing ? ' bk-edit-main' : '')}
+          data-view={view}
+        >
+          {children}
+        </main>
+        {!editing && (
+          <nav className="bk-tabs" aria-label="Agent navigation">
+            {tabs.map(({ href, label, icon: Icon }, i) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={current === i ? 'page' : undefined}
+              >
+                <Icon size={21} strokeWidth={current === i ? 2.3 : 1.7} />
+                <NavLabel label={label} />
+              </Link>
+            ))}
+          </nav>
+        )}
+      </div>
+    </WorkspaceRequests>
   )
 }

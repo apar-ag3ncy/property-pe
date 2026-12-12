@@ -2,6 +2,7 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { readFile, mkdir, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
+import { cache } from 'react'
 import {
   list,
   linked,
@@ -188,17 +189,26 @@ function projectListing(
   } as Property
 }
 
-async function hydrateMany(rows: Row[]): Promise<Property[]> {
+// Share the agency read with the contact panel during one server render only.
+const agencyRows = cache((id: string) => linked('agencies', 'id', [id]))
+
+async function loadListings(rows: Row[]) {
   const ids = (key: string) => rows.map((row) => text(row[key])).filter(Boolean)
-  const [media, projects, agencies, counts] = await Promise.all([
+  const agencyIds = [...new Set(ids('agencyId'))]
+  const projectRows = linked('projects', 'id', ids('projectId'))
+  const [media, projects, agencies, counts, developers] = await Promise.all([
     linked('property_media', 'propertyId', ids('id')),
-    linked('projects', 'id', ids('projectId')),
-    linked('agencies', 'id', ids('agencyId')),
+    projectRows,
+    agencyIds.length === 1
+      ? agencyRows(agencyIds[0])
+      : linked('agencies', 'id', agencyIds),
     linked('pp_property_view_counts', 'id', ids('id')),
-  ])
-  const developers = await linked('developers', 'id', [
-    ...ids('developerId'),
-    ...projects.map((p) => text(p.developerId)).filter(Boolean),
+    projectRows.then((projects) =>
+      linked('developers', 'id', [
+        ...ids('developerId'),
+        ...projects.map((p) => text(p.developerId)).filter(Boolean),
+      ]),
+    ),
   ])
   const index = (all: Row[]) => new Map(all.map((row) => [row.id, row]))
   const projectMap = index(projects),
@@ -214,15 +224,21 @@ async function hydrateMany(rows: Row[]): Promise<Property[]> {
   })
   return rows.map((row) => {
     const project = projectMap.get(text(row.projectId)) || null
-    return projectListing(
+    const agency = agencyMap.get(text(row.agencyId)) || null
+    const files = byListing.get(row.id) || []
+    const property = projectListing(
       row,
-      byListing.get(row.id) || [],
+      files,
       project,
       companyMap.get(text(row.developerId || project?.developerId)) || null,
-      agencyMap.get(text(row.agencyId)) || null,
+      agency,
       viewCounts.get(row.id) ?? 0,
     )
+    return { property, files, agency }
   })
+}
+async function hydrateMany(rows: Row[]): Promise<Property[]> {
+  return (await loadListings(rows)).map(({ property }) => property)
 }
 async function hydrate(row: Row) {
   return (await hydrateMany([row]))[0]
@@ -241,18 +257,33 @@ export async function getPublishedProperty(slug: string) {
   return row ? publicView(await hydrate(row)) : null
 }
 export async function getCardProperty(slug: string) {
-  const published = await getPublishedProperty(slug)
-  if (published) return published
-  const session = await getSession()
-  if (!session) return null
-  const row = await one('properties', { slug, agencyId: session.agencyId })
-  return row ? publicView(await hydrate(row)) : null
+  let row = await one('properties', { slug, publicationStatus: PUBLIC })
+  if (!row) {
+    const session = await getSession()
+    if (!session) return null
+    row = await one('properties', { slug, agencyId: session.agencyId })
+    if (!row) return null
+  }
+  // Never pass storage paths to the client. Read the authorized cover lazily
+  // so cache hits and conditional requests need no storage download.
+  const [{ property, files, agency }] = await loadListings([row])
+  const cover = files.find(
+    (file) =>
+      file.id === property.coverMediaId &&
+      file.kind === 'image' &&
+      file.agencyId === property.agencyId &&
+      file.propertyId === property.id,
+  )
+  return {
+    property: publicView(property),
+    agency: agencyView(agency),
+    readCover: () => (cover ? readMediaFile(cover) : null),
+  }
 }
-export async function getAgency(id: string): Promise<Agency | null> {
-  const row = await one('agencies', { id })
+function agencyView(row?: Row | null): Agency | null {
   if (!row) return null
   return {
-    id,
+    id: row.id,
     name: text(row.name),
     email: text(row.email),
     phone: text(row.phone),
@@ -261,6 +292,10 @@ export async function getAgency(id: string): Promise<Agency | null> {
     defaultCardTheme: row.defaultCardTheme as Theme,
     updatedAt: text(row.updatedAt),
   }
+}
+export async function getAgency(id: string): Promise<Agency | null> {
+  const [row] = await agencyRows(id)
+  return agencyView(row)
 }
 export async function getOwned(id: string, session: Session) {
   const row = await one('properties', { id, agencyId: session.agencyId })
@@ -345,6 +380,10 @@ export async function editProperty(
   p: Record<string, unknown>,
   s: Session,
 ) {
+  // A style-only patch cannot alter publication requirements. The scoped
+  // update checks ownership and returns the row needed for the response.
+  if (p.cardTheme && Object.keys(p).length === 1)
+    return writeProperty(id, p, s)
   const existing = await getOwned(id, s)
   await validateRefs(p, s, id)
   if ((p.publicationStatus ?? existing.publicationStatus) === 'published') {
@@ -359,6 +398,13 @@ export async function editProperty(
         'Published properties need a name, a location and a cover photograph.',
       )
   }
+  return writeProperty(id, p, s)
+}
+async function writeProperty(
+  id: string,
+  p: Record<string, unknown>,
+  s: Session,
+) {
   const t = now()
   const rows = await update(
     'properties',
@@ -523,6 +569,9 @@ export async function readMedia(
       (await getSession())?.agencyId !== p.agencyId)
   )
     return null
+  return readMediaFile(row)
+}
+async function readMediaFile(row: Row) {
   const key = String(row.storagePath),
     contentType = text(row.contentType),
     name = text(row.name)

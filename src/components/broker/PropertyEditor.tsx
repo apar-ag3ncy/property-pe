@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import Link from 'next/link'
+import { CardStylePicker } from './CardStylePicker'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import {
@@ -24,7 +24,6 @@ import type {
   MediaKind,
   Project,
   Property,
-  Theme,
 } from '@/lib/server/types'
 import {
   Feedback,
@@ -34,10 +33,11 @@ import {
   message,
   money,
   request,
-  themes,
+  useWorkspaceRead,
+  WorkspaceLink as Link,
   useData,
 } from './client'
-import { cardPath } from '@/lib/presentation'
+import { shareImagePath } from '@/lib/presentation'
 import { ListingActions, listingPrice } from './ListingActions'
 import { preparePhoto } from './prepare-photo'
 
@@ -143,6 +143,25 @@ function PropertyLocation({
   )
 }
 
+// A style save changes the server timestamp but has no further effect on
+// this preview. Keep its URL stable until the agent leaves the review step.
+function ReviewCard({ property, theme }: {
+  property: Property
+  theme: Property['cardTheme']
+}) {
+  const [cardVersion] = useState(property.cardVersion)
+  return (
+    <Image
+      unoptimized
+      width={1200}
+      height={630}
+      className="bk-card-image"
+      alt={'Marketing card for ' + property.title}
+      src={shareImagePath({ slug: property.slug, cardVersion, cardTheme: theme })}
+    />
+  )
+}
+
 export default function PropertyEditor({
   id,
   initialStep = 0,
@@ -151,6 +170,7 @@ export default function PropertyEditor({
   initialStep?: number
 }) {
   const router = useRouter()
+  const read = useWorkspaceRead()
   const [saved, setSaved] = useState<Property | null>(null),
     [draft, setDraft] = useState<Draft>({ ...defaults }),
     [changes, setChanges] = useState<Draft>({})
@@ -168,7 +188,7 @@ export default function PropertyEditor({
   useEffect(() => {
     if (!id) return
     let live = true
-    request<Property>('/api/properties/' + id)
+    read<Property>('/api/properties/' + id)
       .then((p) => {
         if (live) {
           setSaved(p)
@@ -185,7 +205,7 @@ export default function PropertyEditor({
     return () => {
       live = false
     }
-  }, [id])
+  }, [id, read])
   function set<K extends Key>(key: K, value: Property[K] | undefined) {
     setDraft((prev) => ({ ...prev, [key]: value }))
     setChanges((prev) => ({ ...prev, [key]: value }))
@@ -347,6 +367,8 @@ export default function PropertyEditor({
         )
       }
     } catch (err) {
+      if (action === 'theme' && saved)
+        setDraft((old) => ({ ...old, cardTheme: saved.cardTheme }))
       setError(message(err))
     } finally {
       actionLock.current = false
@@ -362,7 +384,7 @@ export default function PropertyEditor({
       url.searchParams.set('step', String(n + 1))
       window.history.replaceState(null, '', url)
     }
-    window.scrollTo({ top: 0, behavior: 'instant' })
+    window.scrollTo({ top: 0, behavior: 'auto' })
   }
   async function mediaRefresh() {
     if (!saved) return
@@ -709,30 +731,16 @@ export default function PropertyEditor({
           )}
           {step === 5 && saved && (
             <>
-              <label>
-                Marketing card style
-                <select
-                  aria-label="Marketing card style"
-                  value={draft.cardTheme || 'signature'}
-                  onChange={(e) =>
-                    perform('theme', { cardTheme: e.target.value as Theme })
-                  }
-                >
-                  {themes.map((t) => (
-                    <option key={t.value} value={t.value}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Image
-                unoptimized
-                width={1200}
-                height={630}
-                className="bk-card-image"
-                alt={'Marketing card for ' + saved.title}
-                src={cardPath(saved)}
+              <CardStylePicker
+                value={draft.cardTheme || saved.cardTheme}
+                saving={busy && saved.cardTheme !== draft.cardTheme}
+                onChange={(cardTheme) => {
+                  if (cardTheme === draft.cardTheme) return
+                  setDraft((old) => ({ ...old, cardTheme }))
+                  void perform('theme', { cardTheme })
+                }}
               />
+              <ReviewCard property={saved} theme={draft.cardTheme || saved.cardTheme} />
               <details className="bk-accordion" open>
                 <summary>
                   Property preview <ChevronDown size={15} />

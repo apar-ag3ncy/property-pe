@@ -5,7 +5,7 @@ import WorkspaceShell from '@/components/broker/WorkspaceShell'
 
 export const dynamic = 'force-dynamic'
 export const metadata = {
-  title: 'Broker workspace',
+  title: 'Agent workspace',
   robots: { index: false, follow: false },
 }
 export default async function DashboardLayout({

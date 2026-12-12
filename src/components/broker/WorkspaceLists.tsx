@@ -1,5 +1,4 @@
 'use client'
-import Link from 'next/link'
 import { useState, type FormEvent } from 'react'
 import {
   Building2,
@@ -15,6 +14,7 @@ import {
 import type { Agency, Company, Lead, Project } from '@/lib/server/types'
 import {
   Feedback,
+  WorkspaceLink as Link,
   Loading,
   PageTitle,
   Sheet,
@@ -29,7 +29,7 @@ import { constructionOptions, reraOptions } from './PropertyEditor'
 
 export function Inbox({ visits = false }: { visits?: boolean }) {
   const path = visits ? '/api/site-visits' : '/api/enquiries'
-  const { data, error, refresh } = useData<Lead[]>(path),
+  const { data, error, setData } = useData<Lead[]>(path),
     [filter, setFilter] = useState(''),
     [selected, setSelected] = useState<Lead | null>(null)
   const [status, setStatus] = useState(''),
@@ -183,8 +183,20 @@ export function Inbox({ visits = false }: { visits?: boolean }) {
                 setSaving(true)
                 setSaveError('')
                 try {
-                  await request(path + '/' + selected.id, 'PATCH', { status })
-                  refresh()
+                  const saved = await request<Lead>(
+                    path + '/' + selected.id,
+                    'PATCH',
+                    { status },
+                  )
+                  setData(
+                    (rows) =>
+                      rows &&
+                      rows.map((lead) =>
+                        lead.id === saved.id
+                          ? { ...lead, status: saved.status }
+                          : lead,
+                      ),
+                  )
                   setSelected(null)
                 } catch (e) {
                   setSaveError(message(e))
@@ -319,7 +331,9 @@ function DirectoryForm({
   onDelete: () => Promise<void>
 }) {
   const [fields, setFields] = useState<EntityDraft>(draft)
-  const { data: companies } = useData<Company[]>('/api/developers')
+  const { data: companies } = useData<Company[]>(
+    projects ? '/api/developers' : null,
+  )
   const field = (key: keyof EntityDraft, text: string, t = 'text') => (
     <label key={key}>
       {text}
@@ -536,7 +550,7 @@ function AgencyForm({
   return (
     <form className="bk-form" onSubmit={submit}>
       {field('name', 'Agency name')}
-      {field('phone', 'Broker phone', 'tel')}
+      {field('phone', 'Agent phone', 'tel')}
       {field('whatsappNumber', 'WhatsApp number with country code', 'tel')}
       {field('email', 'Contact email', 'email')}
       {field('agentReraNumber', 'Agent RERA number')}

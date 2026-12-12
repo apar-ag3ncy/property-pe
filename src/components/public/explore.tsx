@@ -34,6 +34,8 @@ import {
 import { AreaMap } from './area-map'
 import { BottomTabs, BrandHeader, SaveButton } from './chrome'
 import { useSaved } from './local'
+import { PropertyLink } from './property-link'
+import { useResultMotion } from './use-result-motion'
 import { usePropertyCarousel } from './use-property-carousel'
 type Filters = {
   area: string
@@ -129,13 +131,13 @@ function CardRates({
           </span>
         </div>
       </div>
-      <Link
+      <PropertyLink
         className="card-rates-link"
         href={propertyRatesPath(p.slug)}
         aria-label={'Explore Rates for ' + p.title}
       >
         Explore Rates <ArrowUpRight size={16} aria-hidden />
-      </Link>
+      </PropertyLink>
     </div>
   )
 }
@@ -190,7 +192,7 @@ function Discovery({
           {items.map((p, i) => (
             <article className="feature-card" key={p.id} inert={active !== i}>
               <div className="feature-image">
-                <Link href={'/p/' + p.slug} aria-label={'View ' + p.title}>
+                <PropertyLink href={'/p/' + p.slug} aria-label={'View ' + p.title}>
                   <Cover p={p} priority={i === 0} slot="featured" />
                   <div className="photo-scrim" />
                   <span className="sale-tag">
@@ -204,7 +206,7 @@ function Discovery({
                       {locationLabel(p)}
                     </p>
                   </div>
-                </Link>
+                </PropertyLink>
                 <SaveButton id={p.id} title={p.title} overlay />
               </div>
               <CardRates p={p} featured />
@@ -223,7 +225,7 @@ function Discovery({
 export function CompactProperty({ p }: { p: HomeSummary }) {
   return (
     <article className="compact-property">
-      <Link
+      <PropertyLink
         className="compact-overview"
         href={'/p/' + p.slug}
         aria-label={'View ' + p.title}
@@ -239,7 +241,7 @@ export function CompactProperty({ p }: { p: HomeSummary }) {
           <h3>{p.title}</h3>
           <p>{locationLabel(p)}</p>
         </div>
-      </Link>
+      </PropertyLink>
       <SaveButton id={p.id} title={p.title} />
       <CardRates p={p} />
     </article>
@@ -294,6 +296,8 @@ export function Explore({
       if (b.price == null) return -1
       return (filters.sort === 'low' ? 1 : -1) * (a.price - b.price)
     })
+  const resultsKey = found.map((p) => p.id).join(':')
+  const resultsRef = useResultMotion(resultsKey)
   const narrowed = !!(
     query.trim() ||
     filters.area ||
@@ -411,12 +415,12 @@ export function Explore({
         )}
         {!savedOnly && found.length > 0 && (
           <Discovery
-            key={found.map((p) => p.id).join(':')}
+            key={resultsKey}
             items={found}
             mapOpen={mapOpen}
           />
         )}
-        <section className="results-block" aria-label="Property results">
+        <section ref={resultsRef} className="results-block" aria-label="Property results">
           <div className="section-line">
             <h2>
               {savedOnly
@@ -459,7 +463,7 @@ export function Explore({
                 </Link>
               ) : !preview ? (
                 <Link className="primary" href="/dashboard">
-                  Open broker workspace <ArrowRight size={16} />
+                  Open agent workspace <ArrowRight size={16} />
                 </Link>
               ) : null}
             </div>

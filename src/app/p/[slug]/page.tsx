@@ -383,7 +383,7 @@ export default async function PropertyPage({ params }: Props) {
         {!preview && (
           <aside
             className="detail-contact-panel"
-            aria-label="Contact the broker"
+            aria-label="Contact the agent"
           >
             {a && (
               <section

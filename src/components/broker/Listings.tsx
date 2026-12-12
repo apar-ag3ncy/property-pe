@@ -1,6 +1,5 @@
 'use client'
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
 import Image from 'next/image'
 import {
   ArrowUpRight,
@@ -8,10 +7,19 @@ import {
   Ellipsis,
   Plus,
   Search,
+  Share2,
   SlidersHorizontal,
 } from 'lucide-react'
 import type { Property } from '@/lib/server/types'
-import { Feedback, Loading, PageTitle, Sheet, label, useData } from './client'
+import {
+  Feedback,
+  Loading,
+  PageTitle,
+  Sheet,
+  label,
+  useData,
+  WorkspaceLink as Link,
+} from './client'
 import { ListingActions, listingPrice } from './ListingActions'
 
 type FilterKey =
@@ -29,7 +37,18 @@ const filters: { key: FilterKey; name: string }[] = [
   { key: 'locality', name: 'Locality' },
   { key: 'constructionStatus', name: 'Construction' },
 ]
-export function ListingRow({ p, onMenu }: { p: Property; onMenu: () => void }) {
+export type ListingSelection = {
+  property: Property
+  start: 'actions' | 'share'
+}
+
+export function ListingRow({
+  p,
+  onMenu,
+}: {
+  p: Property
+  onMenu: (selection: ListingSelection) => void
+}) {
   return (
     <article className="bk-listing">
       <Link
@@ -72,20 +91,38 @@ export function ListingRow({ p, onMenu }: { p: Property; onMenu: () => void }) {
           </span>
         </span>
       </Link>
-      <button
-        aria-label={'Actions for ' + p.title}
-        className="bk-round"
-        onClick={onMenu}
-      >
-        <Ellipsis size={20} />
-      </button>
+      <div className="bk-listing-actions">
+        {p.publicationStatus === 'published' && (
+          <button
+            type="button"
+            className="bk-round"
+            title="Share property"
+            aria-label={'Share ' + p.title}
+            aria-haspopup="dialog"
+            onClick={() => onMenu({ property: p, start: 'share' })}
+          >
+            <Share2 size={17} />
+          </button>
+        )}
+        <button
+          type="button"
+          aria-label={'Actions for ' + p.title}
+          aria-haspopup="dialog"
+          title="Listing actions"
+          className="bk-round"
+          onClick={() => onMenu({ property: p, start: 'actions' })}
+        >
+          <Ellipsis size={20} />
+        </button>
+      </div>
     </article>
   )
 }
 export default function Listings() {
-  const { data, error, refresh } = useData<Property[]>('/api/properties')
+  const { data, error, refresh, setData } =
+    useData<Property[]>('/api/properties')
   const [search, setSearch] = useState(''),
-    [selected, setSelected] = useState<Property | null>(null),
+    [selected, setSelected] = useState<ListingSelection | null>(null),
     [filterOpen, setFilterOpen] = useState(false)
   const [active, setActive] = useState<Partial<Record<FilterKey, string>>>({})
   const filtered = useMemo(
@@ -145,7 +182,7 @@ export default function Listings() {
       ) : filtered.length ? (
         <div className="bk-property-grid">
           {filtered.map((p) => (
-            <ListingRow key={p.id} p={p} onMenu={() => setSelected(p)} />
+            <ListingRow key={p.id} p={p} onMenu={setSelected} />
           ))}
         </div>
       ) : (
@@ -178,9 +215,16 @@ export default function Listings() {
       )}
       {selected && (
         <ListingActions
-          property={selected}
+          {...selected}
           onClose={() => setSelected(null)}
-          onChanged={refresh}
+          onChanged={(next) => {
+            if (!next?.id) return refresh()
+            // The API returns the saved property, including its new sort key.
+            setData(
+              (rows) =>
+                rows && [next, ...rows.filter((row) => row.id !== next.id)],
+            )
+          }}
         />
       )}
       {filterOpen && (

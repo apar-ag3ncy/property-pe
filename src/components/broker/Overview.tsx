@@ -1,6 +1,5 @@
 'use client'
 import { useState } from 'react'
-import Link from 'next/link'
 import {
   ArrowUpRight,
   ChevronRight,
@@ -14,6 +13,7 @@ import {
 import { useRouter } from 'next/navigation'
 import {
   Feedback,
+  WorkspaceLink as Link,
   Loading,
   PageTitle,
   MenuLink,
@@ -22,7 +22,7 @@ import {
   useData,
 } from './client'
 import type { Property } from '@/lib/server/types'
-import { ListingRow } from './Listings'
+import { ListingRow, type ListingSelection } from './Listings'
 import { ListingActions } from './ListingActions'
 
 type OverviewData = {
@@ -36,11 +36,12 @@ type OverviewData = {
   events: { type: string; count: number }[]
 }
 export function Overview() {
-  const { data, error, refresh } = useData<OverviewData>('/api/overview')
-  const [selected, setSelected] = useState<Property | null>(null)
+  const { data, error, refresh, setData } =
+    useData<OverviewData>('/api/overview')
+  const [selected, setSelected] = useState<ListingSelection | null>(null)
   return (
     <>
-      <PageTitle title="Your workspace" />
+      <PageTitle title="Overview" />
       <Link href="/dashboard/properties/new" className="bk-primary bk-create">
         <Plus size={21} />
         Add a property
@@ -115,11 +116,7 @@ export function Overview() {
                 data.recent
                   .slice(0, 4)
                   .map((p) => (
-                    <ListingRow
-                      key={p.id}
-                      p={p}
-                      onMenu={() => setSelected(p)}
-                    />
+                    <ListingRow key={p.id} p={p} onMenu={setSelected} />
                   ))
               ) : (
                 <p className="bk-muted">
@@ -132,9 +129,27 @@ export function Overview() {
       )}
       {selected && (
         <ListingActions
-          property={selected}
+          {...selected}
           onClose={() => setSelected(null)}
-          onChanged={refresh}
+          onChanged={(next) => {
+            // Publication changes affect the totals. A card style edit only
+            // changes the updated listing and its position in the recent list.
+            if (
+              !next?.id ||
+              next.publicationStatus !== selected.property.publicationStatus
+            )
+              return refresh()
+            setData(
+              (current) =>
+                current && {
+                  ...current,
+                  recent: [
+                    next,
+                    ...current.recent.filter((row) => row.id !== next.id),
+                  ],
+                },
+            )
+          }}
         />
       )}
     </>

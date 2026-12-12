@@ -2,13 +2,12 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { ImageResponse } from 'next/og'
-import sharp from 'sharp'
+import sharp, { type Sharp } from 'sharp'
 import { z } from 'zod'
 import { cardDesignVersion, shareFilename } from '@/lib/presentation'
-import { getAgency, getCardProperty, readMedia } from '@/lib/server/data'
-import type { Property } from '@/lib/server/types'
+import { getCardProperty } from '@/lib/server/data'
 import { AppError } from '@/lib/server/validation'
-import { CardLayout, dimensions } from './layout'
+import { CardLayout, dimensions, signaturePhotoSize } from './layout'
 
 const cardQuery = z
   .object({
@@ -34,7 +33,8 @@ async function loadBrand() {
   )
   return { regular, bold, blackLogo: pngData(black), whiteLogo: pngData(white) }
 }
-async function photoData(property: Property) {
+type CardSource = NonNullable<Awaited<ReturnType<typeof getCardProperty>>>
+async function readPhoto({ property, readCover }: CardSource) {
   if (!property.coverUrl) return null
   let bytes: Uint8Array | undefined
   const sample = property.coverUrl.match(
@@ -42,19 +42,13 @@ async function photoData(property: Property) {
   )
   if (sample) bytes = await readFile(path.join(publicDir, 'homes', sample[1]))
   else {
-    const cover = property.media.find(
-      (item) =>
-        item.kind === 'image' &&
-        (item.id === property.coverMediaId || item.url === property.coverUrl),
-    )
-    if (cover) {
-      const result = await readMedia(cover.id)
-      if (result?.contentType.startsWith('image/')) bytes = result.bytes
-    }
+    const result = await readCover()
+    if (result?.contentType.startsWith('image/')) bytes = result.bytes
   }
-  if (!bytes) return null
-  const image = await sharp(bytes, { limitInputPixels: 50000000 })
-    .rotate()
+  return bytes ? sharp(bytes, { limitInputPixels: 50000000 }).rotate() : null
+}
+async function embeddedCover(photo: Sharp) {
+  const image = await photo
     .resize({
       width: 1400,
       height: 1920,
@@ -75,19 +69,18 @@ const publishedCache = new Map<string, ArrayBuffer>()
 const rendering = new Map<string, Promise<ArrayBuffer>>()
 
 async function socialJpeg(
-  png: ArrayBuffer,
+  image: Sharp,
   preview: boolean,
 ): Promise<ArrayBuffer> {
-  const source = Buffer.from(png)
   // Only the Open Graph preview needs to fit the link crawler's byte budget.
   if (!preview) {
-    const jpeg = await sharp(source)
+    const jpeg = await image
       .jpeg({ quality: 90, chromaSubsampling: '4:4:4' })
       .toBuffer()
     return new Uint8Array(jpeg).buffer
   }
   for (const quality of [82, 65, 45, 30]) {
-    const jpeg = await sharp(source).jpeg({ quality, mozjpeg: true }).toBuffer()
+    const jpeg = await image.jpeg({ quality, mozjpeg: true }).toBuffer()
     if (jpeg.length <= 500_000) return new Uint8Array(jpeg).buffer
   }
   throw new Error('Unable to fit the social card within its size limit.')
@@ -107,9 +100,9 @@ export async function serveCard(
   if (!/^[a-z0-9][a-z0-9-]{0,219}$/.test(slug))
     return failure('Property unavailable.', 404)
   try {
-    const property = await getCardProperty(slug)
-    if (!property) return failure('Property unavailable.', 404)
-    const agency = await getAgency(property.agencyId)
+    const source = await getCardProperty(slug)
+    if (!source) return failure('Property unavailable.', 404)
+    const { property, agency } = source
     const format = query.data.format || (download ? 'portrait' : 'landscape')
     const theme = query.data.theme || property.cardTheme
     const key = createHash('sha256')
@@ -122,7 +115,7 @@ export async function serveCard(
           agency?.updatedAt,
           theme,
           format,
-          social ? 'social-jpeg-1' : 'png',
+          social ? 'social-jpeg-2' : 'png',
         ]),
       )
       .digest('hex')
@@ -151,14 +144,21 @@ export async function serveCard(
       )
         return new Response(null, { status: 304, headers })
     }
-    async function render() {
-      const [brand, cover] = await Promise.all([
+    const render = async () => {
+      const [brand, photo] = await Promise.all([
         (brandFiles ??= loadBrand()),
-        photoData(property!),
+        readPhoto(source),
       ])
+      // Keep PNG downloads in the original single-pass renderer. For shared
+      // JPEGs with fixed photo slots, compose the photo at encoding time.
+      const cover = !photo
+        ? null
+        : !social || theme === 'editorial'
+          ? await embeddedCover(photo)
+          : undefined
       const result = new ImageResponse(
         <CardLayout
-          property={property!}
+          property={property}
           agency={agency}
           format={format}
           theme={theme}
@@ -175,7 +175,22 @@ export async function serveCard(
         },
       )
       const png = await result.arrayBuffer()
-      return social ? socialJpeg(png, format === 'landscape') : png
+      if (!social) return png
+      const layer = Buffer.from(png)
+      if (!photo || theme === 'editorial')
+        return socialJpeg(sharp(layer), format === 'landscape')
+      const size = dimensions[format]
+      const slot = theme === 'signature' ? signaturePhotoSize(format) : size
+      const background = photo.resize({ ...slot, fit: 'cover' })
+      if (theme === 'signature') {
+        background.extend({
+          bottom: size.height - slot.height,
+          right: size.width - slot.width,
+          background: '#141414',
+        })
+      }
+      const composed = background.composite([{ input: layer }])
+      return socialJpeg(composed, format === 'landscape')
     }
     if (!publicCard) {
       const image = await render()

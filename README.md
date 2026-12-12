@@ -1,6 +1,6 @@
 # Property Pe
 
-A responsive web app for an Indian real estate broker to publish a property once, share a property card, and receive an enquiry or visit request. Each published listing has a permanent `/p/[slug]` address. Phones use a single column with bottom navigation. From 768 CSS pixels, the collection and broker workspace use wider layouts. On larger desktops the featured listing sits beside the area directory.
+A responsive web app for an Indian real estate agent to publish a property once, share a property card, and receive an enquiry or visit request. Each published listing has a permanent `/p/[slug]` address. Phones use a single column with bottom navigation. From 768 CSS pixels, the collection and Agent workspace use wider layouts. On larger desktops the featured listing sits beside the area directory.
 
 ## Run locally
 
@@ -18,7 +18,7 @@ PROPERTY_PE_DEMO=1
 NEXT_PUBLIC_SITE_URL=http://127.0.0.1:4173
 ```
 
-Choose **Admin** in the navigation or open `/login`. Admin and broker accounts share this sign-in. For manual local demo sign-in, use the username `propertype` and the password in the private `.property-pe/demo-login` file. In local development you can also choose **Open local demo workspace**. The public sample site shows the workspace connection status until Supabase is configured. New local workspaces generate a random password on first run. Set `PROPERTY_PE_DEMO_PASSWORD` before initializing a fresh demo database to choose a different initial password. `PROPERTY_PE_DATA_DIR` selects its location.
+Choose **Admin** in the navigation or open `/login`. Admin and agent accounts share this sign-in. For manual local demo sign-in, use the username `propertype` and the password in the private `.property-pe/demo-login` file. In local development you can also choose **Open local demo workspace**. The public sample site shows the workspace connection status until Supabase is configured. New local workspaces generate a random password on first run. Set `PROPERTY_PE_DEMO_PASSWORD` before initializing a fresh demo database to choose a different initial password. `PROPERTY_PE_DATA_DIR` selects its location.
 
 **Explore** displays published listings. **Saved** keeps bookmarks in the buyer's browser. **Visits** shows copies of visit requests submitted from that browser, with no stored customer name or telephone number. The broker's inbox holds the actual requests and their current statuses. The example real estate, prices and photography are illustrative. New uploads supply the actual listing photography for a connected agency.
 
@@ -26,9 +26,9 @@ Choose **Admin** in the navigation or open `/login`. Admin and broker accounts s
 
 1. Open **Listings**, add a property and enter its name, locality and specifications. Projects and developers can be reused across listings. Empty project-level fields inherit the associated project details.
 2. Upload a cover photo. Add other photographs, plans or a brochure if applicable. Marketing files attached to a published property are accessible to buyers. Use a private document system for confidential records.
-3. Choose a card layout, preview the colour photograph and publish. Changing the title or price preserves the listing's URL. Unpublishing removes anonymous access to the listing, its dynamic card and uploaded marketing media.
-4. Tap **Share card** on a listing or **Share property** in the workspace. Choose **WhatsApp & DMs** (1080 × 1350) or **Stories & status** (1080 × 1920). **Share card & link** opens the phone’s app picker with the selected JPEG and the listing’s `#rates` link. **Save image** downloads that same JPEG. Use **Copy link** if the receiving app drops captions or to add an Instagram link sticker. Sharing a URL alone uses the separate 1200 × 630 link preview.
-5. Review enquiries and visit requests in **Inbox**. Set the broker phone, WhatsApp number and other agency contact information under **More → Settings** to enable direct contact actions.
+3. Choose Signature, Editorial or Classic, preview the colour photograph and publish. Changes to the card style in the Agent workspace save automatically. Changing the title or price preserves the listing's URL. Unpublishing removes anonymous access to the listing, its dynamic card and uploaded marketing media.
+4. Tap **Share card** on a listing or the share icon beside a published home in the Agent workspace. Choose **WhatsApp & DMs** (1080 × 1350) or **Stories & status** (1080 × 1920). **Share card & link** opens the phone’s app picker with the selected JPEG and the listing’s `#rates` link. **Save image** downloads that same JPEG. Use **Copy link** if the receiving app drops captions or to add an Instagram link sticker. Sharing a URL alone uses the separate 1200 × 630 link preview. The picker reuses prepared images until the sheet closes. It skips loading the other size in advance when the browser reports Data Saver or a 2G connection.
+5. Review enquiries and visit requests in **Inbox**. Set the agent phone, WhatsApp number and other agency contact information under **More → Settings** to enable direct contact actions.
 
 ## Map and locations
 
@@ -42,7 +42,7 @@ The card's view count comes from recorded property-page views. Repeat visits cou
 
 ## Architecture
 
-Next.js App Router, React, TypeScript and Tailwind CSS serve the public pages and broker workspace. The shared sheet uses Radix's accessible dialog primitive in the shadcn component structure. Lucide supplies interface icons. GSAP supplies the enquiry confirmation transition, with reduced-motion support.
+Next.js App Router, React, TypeScript and Tailwind CSS serve the public pages and Agent workspace. The shared sheet uses Radix's accessible dialog primitive in the shadcn component structure. Lucide supplies interface icons. GSAP animates button feedback, listing photos entering the viewport and enquiry confirmations. Scrolling uses native browser controls and respects reduced motion.
 
 - `src/app/p/[slug]/page.tsx` renders published property details and social metadata on the server.
 - `src/app/api/[...resource]/route.ts` handles authenticated broker operations, public forms, file delivery and event recording. Zod validates incoming fields. Browser clients receive an HTTP-only broker session cookie.
@@ -54,7 +54,7 @@ Next.js App Router, React, TypeScript and Tailwind CSS serve the public pages an
 
 ### Phone preview
 
-With no Supabase configuration or gateway token, a fresh Vercel import opens the sample catalog. The project’s `vercel.json` sets `PROPERTY_PE_PUBLIC_PREVIEW=1` at build time and runtime. Vercel's production domain supplies the origin for shared links. To use a custom domain, set `NEXT_PUBLIC_SITE_URL` to its HTTPS origin before building. Visitors can browse illustrative listings, save them in their browser, explore rates and share property cards. The preview uses bundled photos and read-only sample data. It rejects broker sign-in, uploads, view tracking, enquiries and visit submissions. The SQLite workspace and its credentials are used only by the local demo.
+With no Supabase configuration or gateway token, a fresh Vercel import opens the sample catalog. The project’s `vercel.json` sets `PROPERTY_PE_PUBLIC_PREVIEW=1` at build time and runtime. Vercel's production domain supplies the origin for shared links. To use a custom domain, set `NEXT_PUBLIC_SITE_URL` to its HTTPS origin before building. Visitors can browse illustrative listings, save them in their browser, explore rates and share property cards. The preview uses bundled photos and read-only sample data. It rejects agent sign-in, uploads, view tracking, enquiries and visit submissions. The SQLite workspace and its credentials are used only by the local demo.
 
 ### Hosted configuration
 

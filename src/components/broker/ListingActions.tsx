@@ -1,10 +1,17 @@
 'use client'
-import { useState } from 'react'
-import Link from 'next/link'
+import { useRef, useState } from 'react'
 import { Archive, Eye, Pencil, Share2, Undo2 } from 'lucide-react'
 import type { Property, Theme } from '@/lib/server/types'
 import { CardSharePanel } from '@/components/ui/image-share-actions'
-import { Feedback, Sheet, message, money, request, themes } from './client'
+import { CardStylePicker } from './CardStylePicker'
+import {
+  Feedback,
+  Sheet,
+  message,
+  money,
+  request,
+  WorkspaceLink as Link,
+} from './client'
 
 export function listingPrice(p: Property) {
   return p.priceDisplayType === 'on-request'
@@ -14,7 +21,7 @@ export function listingPrice(p: Property) {
         (p.listingType === 'rent' && p.price != null ? ' / month' : '')
 }
 export function ListingActions({
-  property,
+  property: p,
   onClose,
   onChanged,
   start = 'actions',
@@ -24,28 +31,60 @@ export function ListingActions({
   onChanged: (p?: Property) => void
   start?: 'actions' | 'share'
 }) {
-  const [p, setP] = useState(property),
-    [view, setView] = useState<'actions' | 'share' | 'archive' | 'unpublish'>(
-      start,
-    )
+  const [view, setView] = useState<
+    'actions' | 'share' | 'archive' | 'unpublish'
+  >(start)
+  const [theme, setTheme] = useState(p.cardTheme)
+  const [cardVersion] = useState(p.cardVersion)
+  const confirmed = useRef(p.cardTheme)
+  const wanted = useRef(p.cardTheme)
+  const saving = useRef(false)
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('')
   const live = p.publicationStatus === 'published'
   const publicPath = '/p/' + encodeURIComponent(p.slug)
-  async function update(
-    method: string,
-    path: string,
-    body?: unknown,
-    close = true,
-  ) {
+  // Preview immediately. Serialize saves and skip intermediate taps when the
+  // agent changes styles faster than the database can acknowledge a change.
+  async function chooseTheme(next: Theme) {
+    wanted.current = next
+    setTheme(next)
+    setError('')
+    if (saving.current || next === confirmed.current) return
+    saving.current = true
+    setBusy(true)
+    try {
+      let saved: Property | undefined
+      while (wanted.current !== confirmed.current) {
+        const choice = wanted.current
+        saved = await request<Property>('/api/properties/' + p.id, 'PATCH', {
+          cardTheme: choice,
+        })
+        confirmed.current = choice
+      }
+      onChanged(saved)
+    } catch (e) {
+      wanted.current = confirmed.current
+      setTheme(confirmed.current)
+      setError('Style did not save. ' + message(e))
+      onChanged()
+    } finally {
+      saving.current = false
+      setBusy(false)
+    }
+  }
+
+  async function unlist() {
     if (busy) return
     setBusy(true)
     setError('')
     try {
-      const next = await request<Property>(path, method, body)
-      if (next?.id) setP(next)
+      const path = '/api/properties/' + p.id
+      const next =
+        view === 'archive'
+          ? await request<Property>(path, 'DELETE')
+          : await request<Property>(path + '/unpublish', 'POST')
       onChanged(next)
-      if (close) onClose()
+      onClose()
     } catch (e) {
       setError(message(e))
     } finally {
@@ -67,32 +106,20 @@ export function ListingActions({
     >
       {view === 'share' ? (
         <CardSharePanel
-          property={p}
+          property={{
+            slug: p.slug,
+            title: p.title,
+            cardVersion,
+            cardTheme: theme,
+          }}
           siteUrl={process.env.NEXT_PUBLIC_SITE_URL}
-          busy={busy}
         >
-          <label className="bk-field card-style-field">
-            Card style
-            <select
-              aria-label="Card style"
-              value={p.cardTheme}
-              disabled={busy}
-              onChange={(e) =>
-                update(
-                  'PATCH',
-                  '/api/properties/' + p.id,
-                  { cardTheme: e.target.value as Theme },
-                  false,
-                )
-              }
-            >
-              {themes.map((t) => (
-                <option key={t.value} value={t.value}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          <CardStylePicker
+            value={theme}
+            onChange={chooseTheme}
+            saving={busy}
+            error={error}
+          />
         </CardSharePanel>
       ) : view === 'archive' || view === 'unpublish' ? (
         <div className="bk-share">
@@ -101,15 +128,7 @@ export function ListingActions({
               ? 'This listing will move to the archive. Its public page and card will become unavailable.'
               : 'Your public page and card will become unavailable. You can edit the draft and publish it again.'}
           </p>
-          <button
-            className="bk-primary"
-            disabled={busy}
-            onClick={() =>
-              view === 'archive'
-                ? update('DELETE', '/api/properties/' + p.id)
-                : update('POST', '/api/properties/' + p.id + '/unpublish')
-            }
-          >
+          <button className="bk-primary" disabled={busy} onClick={unlist}>
             {busy
               ? 'Saving…'
               : view === 'archive'
@@ -155,7 +174,7 @@ export function ListingActions({
           )}
         </div>
       )}
-      <Feedback error={error} />
+      {view !== 'share' && <Feedback error={error} />}
     </Sheet>
   )
 }

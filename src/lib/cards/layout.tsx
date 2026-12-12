@@ -15,6 +15,15 @@ export const dimensions = {
 } as const
 export type CardFormat = keyof typeof dimensions
 
+export function signaturePhotoSize(format: CardFormat) {
+  if (format === 'landscape')
+    return { width: 632, height: dimensions[format].height }
+  return {
+    width: dimensions[format].width,
+    height: format === 'square' ? 475 : format === 'story' ? 875 : 655,
+  }
+}
+
 // Only photography and backgrounds should sit beneath story controls.
 const storyInsets = { top: 240, side: 48, bottom: 270 }
 const storyPadding = `${storyInsets.top}px ${storyInsets.side}px ${storyInsets.bottom}px`
@@ -24,7 +33,8 @@ type CardProps = {
   agency: Agency | null
   theme: Theme
   format: CardFormat
-  cover: string | null
+  // Undefined reserves a transparent slot for a photograph composed by Sharp.
+  cover: string | null | undefined
   blackLogo: string
   whiteLogo: string
 }
@@ -84,7 +94,7 @@ function Photo({
   width,
   height,
 }: {
-  src: string | null
+  src: string | null | undefined
   width: number
   height: number
 }) {
@@ -98,7 +108,7 @@ function Photo({
         flexShrink: 0,
       }}
     >
-      {src ? (
+      {src === undefined ? null : src ? (
         <img
           src={src}
           alt=""
@@ -266,20 +276,20 @@ export function CardLayout({
     height,
     overflow: 'hidden',
     fontFamily: 'Property DIN',
-    background: '#fff',
+    background: cover === undefined ? 'transparent' : '#fff',
     color: '#101010',
   }
 
   if (theme === 'signature') {
-    const imageWidth = wide ? 632 : width
-    const imageHeight = wide ? height : square ? 475 : story ? 875 : 655
+    const { width: imageWidth, height: imageHeight } =
+      signaturePhotoSize(format)
     return (
       <div
         style={{
           ...root,
           display: 'flex',
           flexDirection: wide ? 'row' : 'column',
-          background: '#141414',
+          background: cover === undefined ? 'transparent' : '#141414',
           color: '#fff',
         }}
       >

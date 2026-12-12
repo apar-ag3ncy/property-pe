@@ -57,7 +57,7 @@ export async function sessionFor(userId: string): Promise<Session | null> {
     userId,
     agencyId: String(profile.agencyId),
     email: String(profile.email || ''),
-    name: String(profile.fullName || 'Broker'),
+    name: String(profile.fullName || 'Agent'),
   }
 }
 export async function getSession(): Promise<Session | null> {
@@ -85,7 +85,7 @@ export async function getSession(): Promise<Session | null> {
 }
 export async function requireSession() {
   const session = await getSession()
-  if (!session) throw new AppError(401, 'Sign in to your broker workspace.')
+  if (!session) throw new AppError(401, 'Sign in to your agent workspace.')
   return session
 }
 
@@ -124,6 +124,7 @@ export async function signIn(email: string, password: string, req: Request) {
     digest = hash(token),
     expires = Date.now() + lifetime * 1000
   let userId: string
+  let session: Session | null = null
   if (isDemo()) {
     if (!(await localRequest()))
       throw new AppError(403, 'Open this local workspace on localhost.')
@@ -159,8 +160,9 @@ export async function signIn(email: string, password: string, req: Request) {
         throw new AppError(401, 'Check your sign-in details.')
       userId = data.user.id
     }
-    if (!(await sessionFor(userId)))
-      throw new AppError(403, 'Ask your agency to add your broker profile.')
+    session = await sessionFor(userId)
+    if (!session)
+      throw new AppError(403, 'Ask your agency to add your agent profile.')
     const { error: storeError } = await cloud()
       .from('broker_sessions')
       .insert({
@@ -177,7 +179,7 @@ export async function signIn(email: string, password: string, req: Request) {
     path: '/',
     maxAge: lifetime,
   })
-  return sessionFor(userId)
+  return session ?? sessionFor(userId)
 }
 export async function signOut() {
   const jar = await cookies(),

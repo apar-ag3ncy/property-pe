@@ -32,7 +32,7 @@ export function seedLocal(db: DatabaseSync) {
       id: demoUser,
       agencyId: demoAgency,
       email: demoEmail,
-      fullName: 'Demo broker',
+      fullName: 'Demo agent',
       role: 'broker',
     })
     const password =

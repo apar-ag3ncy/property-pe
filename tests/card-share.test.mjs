@@ -58,3 +58,51 @@ test('partial support falls back to card options instead of sending incomplete c
     null,
   )
 })
+
+test('one sheet reuses active and prepared images, then discards them on close', async (t) => {
+  const { createCardImages } = await import('../src/lib/card-images.ts')
+  const images = createCardImages()
+  const calls = []
+  const original = globalThis.fetch
+  t.after(() => {
+    images.clear()
+    globalThis.fetch = original
+  })
+  globalThis.fetch = async (url, { priority }) => {
+    calls.push([url, priority])
+    return new Response('photo', { headers: { 'content-type': 'image/jpeg' } })
+  }
+  const pending = images.load('portrait')
+  assert.equal(images.load('portrait'), pending)
+  const portrait = await pending
+  const story = await images.load('story', 'low')
+  assert.equal(await images.load('story'), story)
+  assert.equal(await images.load('portrait'), portrait)
+  assert.deepEqual(calls, [['portrait', 'high'], ['story', 'low']])
+  images.clear()
+  assert.notEqual(await images.load('portrait'), portrait)
+  assert.equal(calls.length, 3)
+})
+
+test('failed images are retryable and closing the sheet cancels work', async (t) => {
+  const { createCardImages } = await import('../src/lib/card-images.ts')
+  const images = createCardImages()
+  const original = globalThis.fetch
+  t.after(() => {
+    images.clear()
+    globalThis.fetch = original
+  })
+  globalThis.fetch = async () => new Response(null, { status: 404 })
+  await assert.rejects(images.load('story'), /unavailable/)
+  globalThis.fetch = async () => new Response('not a photo')
+  await assert.rejects(images.load('story'), /Invalid image/)
+  globalThis.fetch = (_, { signal }) => new Promise((_, reject) => {
+    signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+  })
+  const stale = images.load('story')
+  images.clear()
+  globalThis.fetch = async () => new Response('photo', { headers: { 'content-type': 'image/jpeg' } })
+  const fresh = images.load('story')
+  await assert.rejects(stale, { name: 'AbortError' })
+  assert.equal(await images.load('story'), await fresh)
+})

@@ -16,15 +16,22 @@ function alignSlide(
 
 export function usePropertyCarousel(count: number) {
   const trackRef = useRef<HTMLDivElement>(null)
-  const position = useRef({ width: 0, index: 0 })
+  const position = useRef({ width: 0, step: 0, index: 0 })
   const [index, setIndex] = useState(0)
 
   useEffect(() => {
     const list = trackRef.current
     if (!list) return
-    position.current.width = list.clientWidth
-    const restoreSelection = () => {
+    const measure = () => {
+      const first = list.children[0] as HTMLElement | undefined
+      const second = list.children[1] as HTMLElement | undefined
+      position.current.step =
+        first && second ? second.offsetLeft - first.offsetLeft : 0
       position.current.width = list.clientWidth
+    }
+    measure()
+    const restoreSelection = () => {
+      measure()
       alignSlide(list, Math.min(position.current.index, count - 1), 'instant')
     }
     const observer = new ResizeObserver(() => {
@@ -52,14 +59,13 @@ export function usePropertyCarousel(count: number) {
     const list = event.currentTarget
     // The resize observer restores the selected slide after the layout changes.
     if (list.clientWidth !== position.current.width || count < 2) return
-    const first = list.children[0] as HTMLElement
-    const second = list.children[1] as HTMLElement
-    const step = second.offsetLeft - first.offsetLeft
+    const step = position.current.step
     if (step <= 0) return
     const next = Math.max(
       0,
       Math.min(count - 1, Math.round(list.scrollLeft / step)),
     )
+    if (position.current.index === next) return
     position.current.index = next
     setIndex(next)
   }

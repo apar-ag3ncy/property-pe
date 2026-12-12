@@ -36,6 +36,10 @@ export function Gallery({
 }) {
   const [zoom, setZoom] = useState(false)
   const { index, trackRef, move, onScroll } = usePropertyCarousel(images.length)
+  function select(i: number) {
+    const instant = zoom || matchMedia('(prefers-reduced-motion: reduce)').matches
+    move(i, instant ? 'instant' : 'smooth')
+  }
   if (!images.length) return null
   return (
     <div className="detail-media">
@@ -76,7 +80,7 @@ export function Gallery({
             {images.length > 1 && (
               <button
                 disabled={index === 0}
-                onClick={() => move(index - 1)}
+                onClick={() => select(index - 1)}
                 aria-label="Previous photograph"
               >
                 <ChevronLeft size={16} />
@@ -88,7 +92,7 @@ export function Gallery({
             {images.length > 1 && (
               <button
                 disabled={index === images.length - 1}
-                onClick={() => move(index + 1)}
+                onClick={() => select(index + 1)}
                 aria-label="Next photograph"
               >
                 <ChevronRight size={16} />
@@ -109,7 +113,7 @@ export function Gallery({
               key={src}
               aria-label={'Show photograph ' + (i + 1)}
               aria-pressed={index === i}
-              onClick={() => move(i)}
+              onClick={() => select(i)}
             >
               <Image
                 src={src}
@@ -139,7 +143,7 @@ export function Gallery({
             <button
               className="icon-button"
               disabled={index === 0}
-              onClick={() => move(index - 1)}
+              onClick={() => select(index - 1)}
               aria-label="Previous enlarged photo"
             >
               <ArrowLeft size={18} />
@@ -150,7 +154,7 @@ export function Gallery({
             <button
               className="icon-button"
               disabled={index === images.length - 1}
-              onClick={() => move(index + 1)}
+              onClick={() => select(index + 1)}
               aria-label="Next enlarged photo"
             >
               <ArrowRight size={18} />
@@ -280,7 +284,7 @@ export function ContactActions({
               onClick={() => track(p.id, 'call')}
             >
               <Phone size={17} />
-              Call broker
+              Call agent
             </a>
           )}
           {whatsapp && (
@@ -331,8 +335,8 @@ export function ContactActions({
             </span>
             <p>
               {visit
-                ? 'Your broker will contact you to confirm the date and time for '
-                : 'Your enquiry has been sent to the broker for '}
+                ? 'Your agent will contact you to confirm the date and time for '
+                : 'Your enquiry has been sent to the agent for '}
               {p.title}.
             </p>
             <button className="primary" onClick={close}>

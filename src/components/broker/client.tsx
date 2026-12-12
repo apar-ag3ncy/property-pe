@@ -1,9 +1,18 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react'
 import { ArrowLeft, ChevronRight, X } from 'lucide-react'
 import Link from 'next/link'
-import { useRef, type ReactNode } from 'react'
+import { usePathname } from 'next/navigation'
 
 export async function request<T>(
   path: string,
@@ -29,14 +38,90 @@ export async function request<T>(
   return json.data as T
 }
 
-export function useData<T>(path: string) {
+// Start the authenticated request when the user navigates, in parallel with
+// Next's route transition. The workspace owns the requests, never a global
+// cache. Each screen takes its pending response once.
+function createWorkspaceReads() {
+  const pending = new Map<string, Promise<unknown>>()
+  function start(path: string) {
+    const response = request(path)
+    pending.set(path, response)
+    return response
+  }
+  function forget(path: string, response: Promise<unknown>) {
+    if (pending.get(path) === response) pending.delete(path)
+  }
+  function preload(path: string) {
+    if (pending.has(path)) return
+    const response = start(path)
+    // A fast response can arrive before the route mounts. Release it if
+    // the navigation was interrupted and the destination never reads it.
+    response.then(
+      () => window.setTimeout(() => forget(path, response), 5000),
+      () => forget(path, response),
+    )
+  }
+  function read<T>(path: string) {
+    const response = pending.get(path) ?? start(path)
+    return response.finally(() => forget(path, response)) as Promise<T>
+  }
+  return { preload, read }
+}
+
+const WorkspaceReads = createContext<ReturnType<
+  typeof createWorkspaceReads
+> | null>(null)
+export function WorkspaceRequests({ children }: { children: ReactNode }) {
+  const [reads] = useState(createWorkspaceReads)
+  return (
+    <WorkspaceReads.Provider value={reads}>{children}</WorkspaceReads.Provider>
+  )
+}
+
+export function useWorkspaceRead() {
+  return useContext(WorkspaceReads)?.read ?? request
+}
+
+export function WorkspaceLink({
+  href,
+  ...props
+}: Omit<ComponentProps<typeof Link>, 'href' | 'onNavigate'> & {
+  href: string
+}) {
+  const reads = useContext(WorkspaceReads)
+  const current = usePathname()
+  function beginNavigation() {
+    const path = href.split('?')[0]
+    if (!reads || current === path) return
+    if (path === '/dashboard') reads.preload('/api/overview')
+    if (
+      /^\/dashboard\/(properties|enquiries|site-visits|projects|developers|settings)$/.test(
+        path,
+      )
+    ) {
+      reads.preload(path.replace('/dashboard/', '/api/'))
+    }
+    const editor = path.match(/^\/dashboard\/properties\/([\w-]+)\/edit$/)
+    if (editor) reads.preload('/api/properties/' + editor[1])
+    if (editor || path === '/dashboard/properties/new') {
+      reads.preload('/api/projects')
+      reads.preload('/api/developers')
+    }
+  }
+  return <Link href={href} onNavigate={beginNavigation} {...props} />
+}
+
+export function useData<T>(path: string | null) {
+  const read = useWorkspaceRead()
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState('')
   const [revision, setRevision] = useState(0)
   const refresh = useCallback(() => setRevision((v) => v + 1), [])
   useEffect(() => {
+    if (!path) return
     let live = true
-    request<T>(path)
+    const response = revision ? request<T>(path) : read<T>(path)
+    response
       .then((result) => {
         if (live) {
           setError('')
@@ -49,7 +134,7 @@ export function useData<T>(path: string) {
     return () => {
       live = false
     }
-  }, [path, revision])
+  }, [path, revision, read])
   return { data, error, refresh, setData }
 }
 
@@ -77,9 +162,9 @@ export function money(value?: number | null) {
       : '₹' + format(value)
 }
 export const themes = [
-  { value: 'signature', name: 'Signature black' },
-  { value: 'editorial', name: 'Editorial grey' },
-  { value: 'classic', name: 'Classic white' },
+  { value: 'signature', name: 'Signature black', label: 'Signature' },
+  { value: 'editorial', name: 'Editorial grey', label: 'Editorial' },
+  { value: 'classic', name: 'Classic white', label: 'Classic' },
 ] as const
 
 export function Feedback({
@@ -122,9 +207,9 @@ export function PageTitle({
   return (
     <div className="bk-page-title">
       {back && (
-        <Link href={back} className="bk-back">
+        <WorkspaceLink href={back} className="bk-back">
           <ArrowLeft size={16} /> Back
-        </Link>
+        </WorkspaceLink>
       )}
       <h1>{title}</h1>
       {children && <p>{children}</p>}
@@ -201,10 +286,10 @@ export function MenuLink({
   children: ReactNode
 }) {
   return (
-    <Link className="bk-menu-link" href={href}>
+    <WorkspaceLink className="bk-menu-link" href={href}>
       {icon}
       <span>{children}</span>
       <ChevronRight size={17} />
-    </Link>
+    </WorkspaceLink>
   )
 }

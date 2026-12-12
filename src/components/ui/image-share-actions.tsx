@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Check, Copy, Download, MessageCircle, Share2 } from 'lucide-react'
+import { createCardImages } from '@/lib/card-images'
 import { cardShareData } from '@/lib/card-share'
 import {
   propertyRatesPath,
@@ -23,17 +24,41 @@ export function CardSharePanel({
   property,
   siteUrl,
   onExplore,
-  busy = false,
   children,
 }: {
   property: Pick<HomeSummary, 'slug' | 'title' | 'cardTheme' | 'cardVersion'>
   siteUrl?: string
   onExplore?: () => void
-  busy?: boolean
   children?: ReactNode
 }) {
   const [format, setFormat] = useState<ShareFormat>('portrait')
+  const [images] = useState(createCardImages)
   const imageUrl = shareImagePath(property, format)
+  const alternate = shareImagePath(
+    property,
+    format === 'portrait' ? 'story' : 'portrait',
+  )
+  useEffect(() => images.clear, [images])
+  useEffect(() => {
+    // Warm the other size only after the selected file has arrived. Respect
+    // users on a metered connection and skip superseded style selections.
+    const network = (
+      navigator as Navigator & {
+        connection?: { saveData?: boolean; effectiveType?: string }
+      }
+    ).connection
+    if (network?.saveData || network?.effectiveType?.includes('2g')) return
+    let active = true
+    images
+      .load(imageUrl)
+      .then(() => {
+        if (active) return images.load(alternate, 'low')
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [images, imageUrl, alternate])
   const path = propertyRatesPath(property.slug)
   const origin =
     siteUrl || (typeof window !== 'undefined' && window.location.origin)
@@ -55,7 +80,11 @@ export function CardSharePanel({
                 aria-hidden
                 className="share-aspect"
                 style={{ aspectRatio: width / height }}
-              />
+              >
+                {choice.format === format && (
+                  <Check size={11} strokeWidth={2.6} />
+                )}
+              </span>
               <span>
                 {choice.label}
                 <small>
@@ -76,7 +105,7 @@ export function CardSharePanel({
         format={format}
         filename={shareFilename(property.slug, format)}
         onExplore={onExplore}
-        busy={busy}
+        images={images}
       />
     </div>
   )
@@ -91,7 +120,7 @@ function PreparedCard({
   title,
   filename,
   onExplore,
-  busy,
+  images,
 }: {
   imageUrl: string
   ratesUrl: string
@@ -99,7 +128,7 @@ function PreparedCard({
   title: string
   filename: string
   onExplore?: () => void
-  busy: boolean
+  images: ReturnType<typeof createCardImages>
 }) {
   const [image, setImage] = useState<PreparedImage>()
   const [loadError, setLoadError] = useState(false)
@@ -112,16 +141,10 @@ function PreparedCard({
   )
 
   useEffect(() => {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 20000)
     let current = true
     let url: string | undefined
     async function prepare() {
-      const response = await fetch(imageUrl, { signal: controller.signal })
-      if (!response.ok) throw new Error('Image unavailable')
-      const blob = await response.blob()
-      if (!blob.size || blob.type !== 'image/jpeg')
-        throw new Error('Invalid image')
+      const blob = await images.load(imageUrl)
       if (!current) return
 
       // The preview, download and native share all use the same JPEG bytes.
@@ -139,21 +162,17 @@ function PreparedCard({
       }
       setImage({ url, payload })
     }
-    prepare()
-      .catch(() => {
-        if (current) setLoadError(true)
-      })
-      .finally(() => clearTimeout(timer))
+    prepare().catch(() => {
+      if (current) setLoadError(true)
+    })
     return () => {
       current = false
-      clearTimeout(timer)
-      controller.abort()
       if (url) URL.revokeObjectURL(url)
     }
-  }, [imageUrl, filename, ratesUrl, attempt])
+  }, [images, imageUrl, filename, ratesUrl, attempt])
 
   async function share() {
-    if (sendLock.current || !image?.payload || busy) return
+    if (sendLock.current || !image?.payload) return
     sendLock.current = true
     setSending(true)
     try {
@@ -188,7 +207,7 @@ function PreparedCard({
 
   return (
     <>
-      {image && !busy ? (
+      {image ? (
         <a
           className="share-preview-link"
           aria-label={'Explore Rates for ' + title}
@@ -205,15 +224,15 @@ function PreparedCard({
         </a>
       ) : (
         <div className="share-preview-link" role="status">
-          {busy
-            ? 'Updating card…'
-            : loadError
-              ? 'Couldn’t load this image.'
-              : 'Preparing card…'}
+          {loadError ? (
+            'Couldn’t load this image.'
+          ) : (
+            <span className="share-preparing">Preparing card…</span>
+          )}
         </div>
       )}
       <div className="image-share-actions">
-        {busy || (!loadError && !image) ? (
+        {!loadError && !image ? (
           <button type="button" className="primary" disabled>
             <Share2 size={18} aria-hidden /> Share card & link
           </button>
@@ -257,7 +276,7 @@ function PreparedCard({
             )}
             {copyState === 'copied' ? 'Link copied' : 'Copy link'}
           </button>
-          {!busy && image?.payload && (
+          {image?.payload && (
             <a className="secondary" download={filename} href={image.url}>
               <Download size={16} aria-hidden /> Save image
             </a>
@@ -274,7 +293,7 @@ function PreparedCard({
           </label>
         )}
         <p className="image-share-hint" role="status">
-          {image && !busy && hint}
+          {image && hint}
         </p>
         <a
           className="share-wa-link"

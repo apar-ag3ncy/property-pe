@@ -16,7 +16,7 @@ export function Visits() {
         {visits.length ? (
           <>
             <p className="intro-text">
-              Requests made from this browser. Your broker will contact you to
+              Requests made from this browser. Your agent will contact you to
               confirm the time.
             </p>
             <div className="visit-list">

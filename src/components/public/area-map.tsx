@@ -11,7 +11,7 @@ import {
   Minus,
   Plus,
 } from 'lucide-react'
-import Link from 'next/link'
+import { PropertyLink } from './property-link'
 import Image from 'next/image'
 import type { LatLngTuple, Map as LeafletMap } from 'leaflet'
 import {
@@ -153,7 +153,7 @@ function MapCard({
           Open Maps <ArrowUpRight size={16} />
         </span>
       </a>
-      <Link
+      <PropertyLink
         className="area-map-rates"
         href={propertyRatesPath(home.slug)}
         aria-label={home.title + ' · Explore Rates'}
@@ -179,7 +179,7 @@ function MapCard({
         <span className="area-map-link">
           Explore Rates <ArrowUpRight size={16} />
         </span>
-      </Link>
+      </PropertyLink>
       {selected && group.length > 1 && (
         <div className="area-map-group">
           <button
