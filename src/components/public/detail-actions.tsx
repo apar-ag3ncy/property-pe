@@ -35,11 +35,9 @@ export function Gallery({
   title: string
 }) {
   const [zoom, setZoom] = useState(false)
-  const { index, trackRef, move, onScroll } = usePropertyCarousel(images.length)
-  function select(i: number) {
-    const instant = zoom || matchMedia('(prefers-reduced-motion: reduce)').matches
-    move(i, instant ? 'instant' : 'smooth')
-  }
+  const { index, trackRef, move, select, onScroll } = usePropertyCarousel(
+    images.length,
+  )
   if (!images.length) return null
   return (
     <div className="detail-media">
@@ -86,7 +84,7 @@ export function Gallery({
                 <ChevronLeft size={16} />
               </button>
             )}
-            <span>
+            <span aria-live="polite">
               {index + 1} / {images.length}
             </span>
             {images.length > 1 && (
@@ -129,40 +127,75 @@ export function Gallery({
         </div>
       )}
       <Sheet open={zoom} onOpenChange={setZoom} title="Property photos">
-        <Image
-          width={1100}
-          height={880}
-          sizes="(max-width: 480px) 100vw, (max-width: 767px) 440px, (max-width: 1000px) 90vw, 920px"
-          unoptimized={images[index].startsWith('/api/')}
-          className="photo-lightbox"
-          src={images[index]}
-          alt={title + ' · photograph ' + (index + 1)}
+        <EnlargedPhotos
+          images={images}
+          title={title}
+          initialIndex={index}
+          onChange={move}
         />
-        {images.length > 1 && (
-          <div className="lightbox-nav">
-            <button
-              className="icon-button"
-              disabled={index === 0}
-              onClick={() => select(index - 1)}
-              aria-label="Previous enlarged photo"
-            >
-              <ArrowLeft size={18} />
-            </button>
-            <span>
-              {index + 1} of {images.length}
-            </span>
-            <button
-              className="icon-button"
-              disabled={index === images.length - 1}
-              onClick={() => select(index + 1)}
-              aria-label="Next enlarged photo"
-            >
-              <ArrowRight size={18} />
-            </button>
-          </div>
-        )}
       </Sheet>
     </div>
+  )
+}
+
+function EnlargedPhotos({
+  images,
+  title,
+  initialIndex,
+  onChange,
+}: {
+  images: string[]
+  title: string
+  initialIndex: number
+  onChange: (index: number) => void
+}) {
+  const { index, trackRef, select, onScroll } = usePropertyCarousel(
+    images.length,
+    initialIndex,
+    onChange,
+  )
+  return (
+    <>
+      <div className="lightbox-track" ref={trackRef} onScroll={onScroll}>
+        {images.map((src, i) => (
+          <Image
+            key={src}
+            width={1100}
+            height={880}
+            sizes="(max-width: 480px) 100vw, (max-width: 767px) 440px, (max-width: 1000px) 90vw, 920px"
+            unoptimized={src.startsWith('/api/')}
+            className="photo-lightbox"
+            src={src}
+            alt={title + ' · photograph ' + (i + 1)}
+            aria-hidden={i !== index}
+            loading={i === index ? 'eager' : 'lazy'}
+          />
+        ))}
+      </div>
+      {images.length > 1 && (
+        <div className="lightbox-nav">
+          <button
+            className="icon-button"
+            disabled={index === 0}
+            onClick={() => select(index - 1)}
+            aria-label="Previous enlarged photo"
+          >
+            <ArrowLeft size={18} />
+          </button>
+          <span aria-live="polite">
+            {index + 1} of {images.length}
+          </span>
+          <button
+            className="icon-button"
+            disabled={index === images.length - 1}
+            onClick={() => select(index + 1)}
+            aria-label="Next enlarged photo"
+          >
+            <ArrowRight size={18} />
+          </button>
+        </div>
+      )}
+    </>
   )
 }
 function localDay() {

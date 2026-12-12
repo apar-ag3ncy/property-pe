@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { enableSmoothScroll } from './smooth-scroll'
 
 // Keep native click, focus and scroll handling. Animate only the artwork, so
 // the hit area stays put even during rapid taps and keyboard navigation.
@@ -25,6 +26,8 @@ const controls = [
 ].join(',')
 
 export function AppMotion() {
+  useEffect(enableSmoothScroll, [])
+
   useEffect(() => {
     const motion = matchMedia('(prefers-reduced-motion: no-preference)')
     let release: (() => void) | undefined

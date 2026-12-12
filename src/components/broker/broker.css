@@ -772,14 +772,24 @@ fieldset.bk-fields {
   font-size: 14px;
   padding: 10px 7px;
 }
-.bk-card-image {
-  display: block;
+.bk-card-artwork {
+  position: relative;
+  overflow: hidden;
   width: 100%;
-  height: auto;
   aspect-ratio: 1200 / 630;
-  object-fit: contain;
   background: #ebebeb;
   border-radius: 10px;
+}
+.bk-card-artwork > [role='status'] {
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  height: 100%;
+}
+.bk-card-image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .bk-editor-top,
 .bk-editor-nav,

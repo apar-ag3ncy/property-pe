@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { siteOrigin } from '@/lib/site'
 import { isPublicPreview } from '@/lib/server/validation'
 import { AppMotion } from '@/components/ui/app-motion'
+import 'lenis/dist/lenis.css'
 import './globals.css'
 import './responsive.css'
 export const metadata: Metadata = {

@@ -13,6 +13,7 @@ import {
   type HomeSummary,
   type ShareFormat,
 } from '@/lib/presentation'
+import { CardPlaceholder } from './card-placeholder'
 import './image-share.css'
 
 const choices = [
@@ -114,6 +115,15 @@ export function CardSharePanel({
 
 type PreparedImage = { url: string; payload: ShareData | null }
 
+function supportsFileShare() {
+  return (
+    typeof File === 'function' &&
+    typeof navigator !== 'undefined' &&
+    typeof navigator.share === 'function' &&
+    typeof navigator.canShare === 'function'
+  )
+}
+
 function PreparedCard({
   imageUrl,
   ratesUrl,
@@ -132,6 +142,7 @@ function PreparedCard({
   images: ReturnType<typeof createCardImages>
 }) {
   const [image, setImage] = useState<PreparedImage>()
+  const [decoded, setDecoded] = useState(false)
   const [loadError, setLoadError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [sending, setSending] = useState(false)
@@ -151,11 +162,7 @@ function PreparedCard({
       // The preview, download and native share all use the same JPEG bytes.
       url = URL.createObjectURL(blob)
       let payload: ShareData | null = null
-      if (
-        typeof File === 'function' &&
-        typeof navigator.share === 'function' &&
-        typeof navigator.canShare === 'function'
-      ) {
+      if (supportsFileShare()) {
         const file = new File([blob], filename, { type: blob.type })
         payload = cardShareData(file, ratesUrl, (data) =>
           navigator.canShare(data),
@@ -198,46 +205,76 @@ function PreparedCard({
     }
   }
 
+  const { width, height } = shareSizes[format]
+  // Reserve the right controls while loading so the tap targets stay put.
+  const native = image ? !!image.payload : supportsFileShare()
   const hint = shareError
     ? 'Sharing didn’t open. Save the image and copy the link to send both.'
     : format === 'story'
       ? 'Use Copy link for your Instagram story’s link sticker.'
       : image?.payload
         ? 'If your app skips the caption, use Copy link.'
-        : 'Paste the rates link with the saved image in your chat.'
+        : 'Send the saved image with the copied rates link.'
+
+  const save = (style: 'primary' | 'secondary') => {
+    const label = (
+      <>
+        <Download size={style === 'primary' ? 18 : 16} aria-hidden /> Save image
+      </>
+    )
+    return image ? (
+      <a className={style} download={filename} href={image.url}>
+        {label}
+      </a>
+    ) : (
+      <button type="button" className={style} disabled>
+        {label}
+      </button>
+    )
+  }
 
   return (
     <>
-      {image ? (
+      {loadError ? (
+        <div className="share-preview-link" role="status">
+          Couldn’t load this image.
+        </div>
+      ) : (
         <a
           className="share-preview-link"
-          aria-label={'Explore Rates for ' + title}
-          href={ratesUrl}
-          onClick={onExplore}
+          aria-label={image && 'Explore Rates for ' + title}
+          href={image && ratesUrl}
+          onClick={image && onExplore}
+          aria-busy={!decoded}
         >
-          <Image
-            unoptimized
-            className="share-preview"
-            src={image.url}
-            {...shareSizes[format]}
-            alt={'Property card for ' + title}
-          />
+          <span
+            className="share-paper"
+            style={{ aspectRatio: width / height }}
+          >
+            <CardPlaceholder ready={decoded} />
+            {image && (
+              <Image
+                unoptimized
+                loading="eager"
+                className="share-preview card-reveal"
+                data-ready={decoded}
+                src={image.url}
+                width={width}
+                height={height}
+                alt={'Property card for ' + title}
+                onLoad={() => setDecoded(true)}
+                onError={() => {
+                  images.clear()
+                  setImage(undefined)
+                  setLoadError(true)
+                }}
+              />
+            )}
+          </span>
         </a>
-      ) : (
-        <div className="share-preview-link" role="status">
-          {loadError ? (
-            'Couldn’t load this image.'
-          ) : (
-            <span className="share-preparing">Preparing card…</span>
-          )}
-        </div>
       )}
       <div className="image-share-actions">
-        {!loadError && !image ? (
-          <button type="button" className="primary" disabled>
-            <Share2 size={18} aria-hidden /> Share card & link
-          </button>
-        ) : loadError ? (
+        {loadError ? (
           <button
             type="button"
             className="primary"
@@ -248,20 +285,18 @@ function PreparedCard({
           >
             Retry image
           </button>
-        ) : image?.payload ? (
+        ) : native ? (
           <button
             type="button"
             className="primary"
-            disabled={sending}
+            disabled={!image || sending}
             onClick={share}
           >
             <Share2 size={18} aria-hidden />
             {shareError ? 'Try sharing again' : 'Share card & link'}
           </button>
         ) : (
-          <a className="primary" download={filename} href={image?.url}>
-            <Download size={18} aria-hidden /> Save image
-          </a>
+          save('primary')
         )}
         <div className="image-share-tools">
           <button
@@ -277,11 +312,7 @@ function PreparedCard({
             )}
             {copyState === 'copied' ? 'Link copied' : 'Copy link'}
           </button>
-          {image?.payload && (
-            <a className="secondary" download={filename} href={image.url}>
-              <Download size={16} aria-hidden /> Save image
-            </a>
-          )}
+          {native && save('secondary')}
         </div>
         {copyState === 'manual' && (
           <label className="fallback-url">
@@ -294,7 +325,7 @@ function PreparedCard({
           </label>
         )}
         <p className="image-share-hint" role="status">
-          {image && hint}
+          {image ? hint : !loadError && 'Preparing card…'}
         </p>
         <a
           className="share-wa-link"

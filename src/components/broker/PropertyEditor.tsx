@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CardStylePicker } from './CardStylePicker'
+import { CardPlaceholder } from '@/components/ui/card-placeholder'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import {
@@ -145,20 +146,56 @@ function PropertyLocation({
 
 // A style save changes the server timestamp but has no further effect on
 // this preview. Keep its URL stable until the agent leaves the review step.
-function ReviewCard({ property, theme }: {
+function ReviewCard({
+  property,
+  theme,
+}: {
   property: Property
   theme: Property['cardTheme']
 }) {
   const [cardVersion] = useState(property.cardVersion)
+  const src = shareImagePath({
+    slug: property.slug,
+    cardVersion,
+    cardTheme: theme,
+  })
+  return <ReviewArtwork key={src} src={src} title={property.title} />
+}
+
+function ReviewArtwork({ src, title }: { src: string; title: string }) {
+  const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const ready = state === 'ready'
   return (
-    <Image
-      unoptimized
-      width={1200}
-      height={630}
-      className="bk-card-image"
-      alt={'Marketing card for ' + property.title}
-      src={shareImagePath({ slug: property.slug, cardVersion, cardTheme: theme })}
-    />
+    <div className="bk-card-artwork" aria-busy={state === 'loading'}>
+      {state === 'failed' ? (
+        <div role="status">
+          <p>Couldn’t load this card.</p>
+          <button
+            type="button"
+            className="bk-secondary"
+            onClick={() => setState('loading')}
+          >
+            Retry image
+          </button>
+        </div>
+      ) : (
+        <>
+          <CardPlaceholder ready={ready} />
+          <Image
+            unoptimized
+            loading="eager"
+            width={1200}
+            height={630}
+            className="bk-card-image card-reveal"
+            data-ready={ready}
+            alt={'Marketing card for ' + title}
+            src={src}
+            onLoad={() => setState('ready')}
+            onError={() => setState('failed')}
+          />
+        </>
+      )}
+    </div>
   )
 }
 
@@ -384,7 +421,8 @@ export default function PropertyEditor({
       url.searchParams.set('step', String(n + 1))
       window.history.replaceState(null, '', url)
     }
-    window.scrollTo({ top: 0, behavior: 'auto' })
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    window.scrollTo({ top: 0, behavior: reduce ? 'instant' : 'smooth' })
   }
   async function mediaRefresh() {
     if (!saved) return

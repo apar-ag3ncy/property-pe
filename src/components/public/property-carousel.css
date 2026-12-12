@@ -1,0 +1,32 @@
+/* Snap one photo per flick without trapping vertical or pinch gestures. */
+.feature-rail > .feature-card,
+.gallery-track > button,
+.lightbox-track > .photo-lightbox {
+  scroll-snap-stop: always;
+}
+
+.gallery-track,
+.lightbox-track {
+  overscroll-behavior-x: contain;
+}
+
+.lightbox-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: 14px;
+  background: #eee;
+}
+
+.lightbox-track > .photo-lightbox {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+/* Keep the sheet and navigation still as differently cropped photos decode. */
+.lightbox-track > .photo-lightbox:not(:only-child) {
+  aspect-ratio: 2 / 3;
+  max-height: clamp(140px, 90dvh - 162px - env(safe-area-inset-bottom), 65dvh);
+}

@@ -24,6 +24,7 @@ export function Sheet({
         <Dialog.Overlay className="sheet-shade" />
         <Dialog.Content
           className="pp-sheet"
+          data-lenis-prevent=""
           aria-describedby={description ? descriptionId : undefined}
           onOpenAutoFocus={() => {
             opener.current = document.activeElement as HTMLElement

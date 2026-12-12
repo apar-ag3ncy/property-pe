@@ -42,7 +42,7 @@ The card's view count comes from recorded property-page views. Repeat visits cou
 
 ## Architecture
 
-Next.js App Router, React, TypeScript and Tailwind CSS serve the public pages and Agent workspace. The shared sheet uses Radix's accessible dialog primitive in the shadcn component structure. Lucide supplies interface icons. GSAP animates button feedback, listing photos entering the viewport and enquiry confirmations. Scrolling uses native browser controls and respects reduced motion.
+Next.js App Router, React, TypeScript and Tailwind CSS serve the public pages and Agent workspace. The shared sheet uses Radix's accessible dialog primitive in the shadcn component structure. Lucide supplies interface icons. GSAP animates button feedback, listing photos entering the viewport and enquiry confirmations. Lenis smooths vertical wheel and trackpad scrolling. Touch momentum, photo swipes and sheet scrolling stay native. Card previews reserve their space and fade in when decoded. Reduced motion disables smoothing and preview animations.
 
 - `src/app/p/[slug]/page.tsx` renders published property details and social metadata on the server.
 - `src/app/api/[...resource]/route.ts` handles authenticated broker operations, public forms, file delivery and event recording. Zod validates incoming fields. Browser clients receive an HTTP-only broker session cookie.

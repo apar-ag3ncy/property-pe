@@ -1376,7 +1376,7 @@ a svg {
   .detail-group summary svg {
     transition: transform .18s ease-out;
   }
-  html, .pp-sheet, .bk-sheet {
+  html:not(.lenis), .pp-sheet, .bk-sheet {
     scroll-behavior: smooth;
   }
   .sheet-shade[data-state='open'] {

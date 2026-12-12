@@ -243,6 +243,7 @@ export function Sheet({
     <dialog
       ref={ref}
       className="bk-sheet"
+      data-lenis-prevent=""
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault()

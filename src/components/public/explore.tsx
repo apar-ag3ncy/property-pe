@@ -151,23 +151,15 @@ function Discovery({
   const {
     index: active,
     trackRef,
-    move,
+    select,
     onScroll,
   } = usePropertyCarousel(items.length)
-  function select(i: number) {
-    move(
-      i,
-      matchMedia('(prefers-reduced-motion: reduce)').matches
-        ? 'instant'
-        : 'smooth',
-    )
-  }
   return (
     <div className="discover-layout" data-map={mapOpen}>
       <section aria-label="Featured properties" className="featured-section">
         {items.length > 1 && (
           <div className="rail-tools">
-            <span>
+            <span aria-live="polite">
               {active + 1} / {items.length}
             </span>
             <button
@@ -217,7 +209,7 @@ function Discovery({
       <AreaMap
         properties={items}
         activeId={items[active]?.id}
-        onSelect={(id) => move(items.findIndex((item) => item.id === id))}
+        onSelect={(id) => select(items.findIndex((item) => item.id === id))}
       />
     </div>
   )

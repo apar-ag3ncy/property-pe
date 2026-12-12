@@ -22,10 +22,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  --preview-offset: -6px;
-}
-.card-share-panel[data-format='story'] {
-  --preview-offset: 6px;
 }
 .share-property-name {
   display: none;
@@ -103,15 +99,23 @@
   padding: 12px;
   font-size: 14px;
 }
-.share-preview {
+.share-paper {
+  position: relative;
   height: 100%;
-  width: auto;
   max-width: 100%;
-  object-fit: contain;
+  overflow: hidden;
+  background: #efefed;
   box-shadow:
     0 8px 15px -5px rgb(0 0 0 / 22%),
     0 1px 3px rgb(0 0 0 / 12%);
   border-radius: 7px;
+}
+.share-preview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 .card-share-panel .image-share-actions :is(.primary, .secondary) {
   padding-inline: 6px;
@@ -201,49 +205,20 @@
     text-underline-offset: 3px;
   }
   @media (prefers-reduced-motion: no-preference) {
-    a.share-preview-link:hover .share-preview {
+    .share-preview-link[href]:hover .share-paper {
       transform: translateY(-2px) scale(1.01);
     }
   }
 }
-.share-preparing {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  color: #555;
-}
-.share-preparing::before {
-  content: '';
-  width: 16px;
-  height: 16px;
-  border: 2px solid #ccc;
-  border-top-color: #111;
-  border-radius: 50%;
-}
 @media (prefers-reduced-motion: no-preference) {
   .share-sizes::before {
-    transition: transform 230ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: transform 290ms cubic-bezier(0.2, 0.75, 0.2, 1);
   }
   .share-sizes button {
     transition: background-color 160ms ease, color 160ms ease;
   }
-  .share-preparing::before {
-    animation: share-loader 720ms linear infinite;
-  }
-  .share-preview {
-    animation: show-preview 185ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    transition: transform 200ms ease;
-  }
-}
-@keyframes share-loader {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes show-preview {
-  from {
-    opacity: 0.7;
-    transform: translateX(var(--preview-offset)) scale(0.98);
+  .share-paper {
+    transition: transform 240ms cubic-bezier(0.2, 0.75, 0.2, 1);
   }
 }
 @media (max-height: 620px) {
