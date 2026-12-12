@@ -113,6 +113,8 @@ a svg {
 .phone-canvas {
   background: #fff;
   position: relative;
+  /* Contain route slides without creating a nested scroll container. */
+  overflow-x: clip;
   min-height: 100dvh;
   max-width: var(--mobile);
   margin-inline: auto;
@@ -733,8 +735,23 @@ a svg {
 }
 .bottom-tabs a[aria-current='page'] {
   color: white;
-  background: #363636;
   font-weight: 700;
+}
+.header-tabs,
+.bottom-tabs {
+  isolation: isolate;
+}
+.tab-surface {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  z-index: -1;
+  pointer-events: none;
+  background: #363636;
+}
+.header-tabs .tab-surface {
+  background: white;
+  box-shadow: 0 2px 6px #0001;
 }
 .bottom-tabs a:focus-visible {
   outline-color: white;
@@ -746,7 +763,7 @@ a svg {
 }
 @media (max-width: 767px) {
   /* Fade the underlying rows before the floating navigation. */
-  .browse-body::after {
+  .phone-canvas:has(> .browse-body)::after {
     content: '';
     position: fixed;
     pointer-events: none;

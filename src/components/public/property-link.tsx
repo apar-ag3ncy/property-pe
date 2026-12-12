@@ -3,7 +3,8 @@
 import Link, { useLinkStatus } from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
-import { useState, type ComponentProps } from 'react'
+import { useEffect, useRef, useState, type ComponentProps } from 'react'
+import { rememberCover } from '@/components/ui/route-motion'
 
 // Only remember an in-app transition in this tab. External visits and reloads
 // start at Explore, and rates links stay free of the buyer's search history.
@@ -49,21 +50,40 @@ function Pending() {
   )
 }
 
-// Fully prefetch a dynamic listing only on intent. Keep long result grids
-// from fetching the details of every property as the user scrolls.
+export function canPrefetch() {
+  if (typeof navigator === 'undefined') return false
+  const connection = (
+    navigator as Navigator & {
+      connection?: { saveData?: boolean; effectiveType?: string }
+    }
+  ).connection
+  return !connection?.saveData && !connection?.effectiveType?.endsWith('2g')
+}
+
+// Only warm a featured home once the selection settles. A quick swipe or
+// search shouldn't launch a server request for every passing card.
 export function PropertyLink({
   children,
+  featured,
   ...props
 }: Pick<
   ComponentProps<typeof Link>,
   'href' | 'className' | 'aria-label' | 'children'
->) {
+> & { featured?: boolean }) {
+  const anchor = useRef<HTMLAnchorElement>(null)
   const [intent, setIntent] = useState(false)
+  useEffect(() => {
+    if (!featured || intent || !canPrefetch()) return
+    const timer = window.setTimeout(() => setIntent(true), 160)
+    return () => window.clearTimeout(timer)
+  }, [featured, intent])
   return (
     <Link
       {...props}
-      prefetch={intent ? true : false}
+      ref={anchor}
+      prefetch={intent}
       onNavigate={() => {
+        rememberCover(anchor.current)
         const { pathname, search } = window.location
         previous =
           ['/', '/saved', '/visits'].includes(pathname) &&
@@ -73,6 +93,10 @@ export function PropertyLink({
       }}
       onMouseEnter={() => setIntent(true)}
       onFocus={() => setIntent(true)}
+      onPointerDown={(event) => {
+        if (event.isPrimary && event.button === 0 && canPrefetch())
+          setIntent(true)
+      }}
     >
       {children}
       <Pending />

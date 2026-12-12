@@ -13,7 +13,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { setSaved, useSaved } from './local'
-import { PropertyBackLink } from './property-link'
+import { canPrefetch, PropertyBackLink } from './property-link'
 
 const destinations = [
   { path: '/', label: 'Explore', icon: Compass },
@@ -84,8 +84,10 @@ function Navigation({
         <Link
           key={path}
           href={path}
+          prefetch={current !== path && canPrefetch()}
           aria-current={current === path ? 'page' : undefined}
         >
+          {current === path && <i className="tab-surface" aria-hidden />}
           <span>
             <Icon size={21} strokeWidth={current === path ? 2.3 : 1.65} />
             {path === '/saved' && saved.length > 0 && (

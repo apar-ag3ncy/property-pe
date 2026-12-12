@@ -78,9 +78,7 @@
   }
 
   .header-tabs a[aria-current='page'] {
-    background: white;
     color: var(--ink);
-    box-shadow: 0 2px 6px #0001;
   }
 
   .bottom-tabs {

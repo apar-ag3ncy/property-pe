@@ -264,6 +264,7 @@ function Discovery({
                   <PropertyLink
                     href={'/p/' + p.slug}
                     aria-label={'View ' + p.title}
+                    featured={i === active && !mapOpen}
                   >
                     <Cover p={p} priority={i === initial} slot="featured" />
                     <div className="photo-scrim" />
