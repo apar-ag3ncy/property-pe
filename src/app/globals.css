@@ -244,6 +244,18 @@ a svg {
   gap: 7px;
   margin: 13px 0 24px;
 }
+.browse-heading h1 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 379px) {
+  .browse-intro .type-tabs button {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .feature-card .card-rates {
+    padding-inline: 11px;
+  }
+}
 .type-tabs button {
   display: flex;
   align-items: center;
@@ -261,31 +273,46 @@ a svg {
   border-color: #191919;
   color: white;
 }
-.featured-section .section-line {
-  margin-bottom: 12px;
+.type-tabs .map-switch {
+  margin-left: auto;
+  border-color: var(--ink);
 }
-.rail-tools,
-.rail-tools button {
-  display: flex;
-  align-items: center;
+.featured-section {
+  position: relative;
+  min-width: 0;
 }
 .rail-tools {
-  gap: 3px;
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding: 1px;
+  color: white;
+  background: #1119;
+  border: 1px solid #fff4;
+  backdrop-filter: blur(12px);
+  border-radius: 24px;
 }
 .rail-tools > span {
-  font-size: 12px;
-  letter-spacing: 0.03em;
-  color: #686868;
-  margin-right: 5px;
+  order: 1;
+  font-size: 13px;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .rail-arrow {
-  justify-content: center;
-  border: 1px solid var(--edge);
+  display: grid;
+  place-items: center;
   border-radius: 50%;
-  height: 28px;
-  width: 28px;
+  height: 32px;
+  width: 32px;
   position: relative;
+}
+.rail-arrow:last-child {
+  order: 2;
 }
 .rail-arrow::after {
   content: '';
@@ -293,41 +320,35 @@ a svg {
   inset: -6px -1px;
 }
 .rail-arrow:disabled {
-  color: #aaa;
-  background: #fafafa;
+  opacity: 0.45;
 }
-.feature-rail,
-.area-rail {
+.feature-rail {
   position: relative;
   display: flex;
   gap: 12px;
-  margin-inline: calc(-1 * var(--gutter));
-  padding-inline: var(--gutter);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
-  scroll-padding-inline: var(--gutter);
   overscroll-behavior-x: contain;
   scrollbar-width: none;
+  border-radius: 20px;
 }
-.feature-rail::-webkit-scrollbar,
-.area-rail::-webkit-scrollbar {
+.feature-rail::-webkit-scrollbar {
   display: none;
 }
 .feature-card {
-  flex: 0 0 calc(100% - 13px);
+  flex: 0 0 100%;
   min-width: 0;
   scroll-snap-align: start;
-  border: 1px solid #ddd;
-  border-radius: 18px;
+  border: 1px solid var(--edge);
+  border-radius: inherit;
   overflow: hidden;
   background: #fff;
 }
-.feature-card:only-child {
-  flex-basis: 100%;
-}
-.feature-rail::after {
-  content: '';
-  flex: 0 0 1px;
+@media (max-width: 767px) {
+  .discover-layout[data-map='true'] .featured-section,
+  .discover-layout[data-map='false'] .area-map {
+    display: none;
+  }
 }
 .feature-image {
   position: relative;
@@ -499,41 +520,8 @@ a svg {
   font-weight: 700;
   line-height: 1;
 }
-.areas-section,
 .results-block {
-  margin-top: 28px;
-}
-.text-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 14px;
-  font-weight: 700;
-  min-height: 38px;
-}
-.area-rail {
-  margin-top: 9px;
-  gap: 10px;
-}
-.area-card {
-  flex: none;
-  width: clamp(80px, 22vw, 102px);
-  min-width: 0;
-  scroll-snap-align: start;
-  text-align: left;
-}
-.area-card div {
-  width: 100%;
-  height: 70px;
-  border-radius: 11px;
-  overflow: hidden;
-  background: #eee;
-}
-.area-card strong {
-  display: block;
-  margin-top: 5px;
-  font-size: 14px;
-  letter-spacing: -0.02em;
+  margin-top: 30px;
 }
 .muted-count {
   font-size: 13px;
@@ -1197,8 +1185,8 @@ a svg {
   }
 }
 @media (max-width: 350px) {
-  .type-tabs button {
-    padding-inline: 10px;
+  .browse-intro .type-tabs button:first-child svg {
+    display: none;
   }
   .compact-pic {
     width: 68px;
@@ -1229,18 +1217,81 @@ a svg {
   .pp-sheet[data-state='open'] {
     animation: sheet-in 0.21s cubic-bezier(0.2, 0.75, 0.3, 1);
   }
-  .type-tabs button,
-  .card-rates-link,
-  .secondary,
-  .primary {
+  :is(
+    .type-tabs button,
+    .map-switch,
+    .filter-button,
+    .rail-arrow,
+    .icon-button,
+    .location-pill,
+    .card-rates-link,
+    .secondary,
+    .primary,
+    .bk-primary,
+    .bk-secondary,
+    .compact-property
+  ) {
     transition:
-      background 0.16s,
-      color 0.16s,
-      transform 0.16s;
+      background-color 0.18s,
+      box-shadow 0.2s,
+      transform 0.18s,
+      color 0.18s;
   }
-  .primary:active,
-  .secondary:active {
-    transform: scale(0.98);
+  .card-rates-link svg,
+  .property-photo {
+    transition: transform 0.35s cubic-bezier(0.2, 0.75, 0.3, 1);
+  }
+  :is(
+      .type-tabs button,
+      .map-switch,
+      .filter-button,
+      .rail-arrow,
+      .icon-button,
+      .card-rates-link,
+      .secondary,
+      .primary,
+      .bk-primary,
+      .bk-secondary
+    ):enabled:active,
+  a:is(
+      .primary,
+      .secondary,
+      .card-rates-link,
+      .bk-primary,
+      .bk-secondary
+    ):active {
+    transform: scale(0.975);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.card-rates-link, .primary, .bk-primary):not(:disabled):hover {
+    box-shadow:
+      0 5px 14px #0003,
+      0 1px 3px #0002;
+  }
+  :is(
+      .icon-button,
+      .location-pill,
+      .type-tabs button,
+      .filter-button,
+      .secondary,
+      .bk-secondary
+    ):not(:disabled):hover {
+    box-shadow: 0 3px 10px #0002;
+  }
+  .rail-arrow:enabled:hover {
+    background: #ffffff30;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.card-rates-link, .primary, .bk-primary):not(:disabled, :active):hover {
+      transform: translateY(-2px);
+    }
+    .card-rates-link:hover svg {
+      transform: translate(2px, -2px);
+    }
+    :is(.feature-image > a, .compact-overview):hover .property-photo {
+      transform: scale(1.035);
+    }
   }
 }
 @keyframes shade-in {

@@ -2,81 +2,127 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, Download, MessageCircle, Share2 } from 'lucide-react'
+import { cardShareData } from '@/lib/card-share'
+import './image-share.css'
 
 type ImageState =
   | { kind: 'loading' | 'unsupported' | 'load-error' }
-  | { kind: 'ready' | 'share-error'; file: File }
+  | { kind: 'ready' | 'share-error'; payload: ShareData }
 
-export function ImageShareActions({
-  imageUrl,
-  ratesUrl,
-  slug,
-}: {
-  imageUrl: string
-  ratesUrl: string
-  slug: string
-}) {
-  const [native] = useState(
-    () =>
-      typeof navigator !== 'undefined' &&
-      typeof File === 'function' &&
-      typeof navigator.share === 'function' &&
-      typeof navigator.canShare === 'function',
-  )
-  const [image, setImage] = useState<ImageState>({
-    kind: native ? 'loading' : 'unsupported',
-  })
+// The two share controls on a listing prepare the same image. Reuse the request
+// while it runs, then release it so later visits fetch the current published card.
+const pendingImages = new Map<string, Promise<Blob>>()
+function getCardImage(imageUrl: string) {
+  const pending = pendingImages.get(imageUrl)
+  if (pending) return pending
+  const request = fetch(imageUrl, { signal: AbortSignal.timeout?.(15000) })
+    .then(async (response) => {
+      if (!response.ok) throw new Error('Image unavailable')
+      const blob = await response.blob()
+      if (!blob.size || blob.type !== 'image/jpeg')
+        throw new Error('Invalid image')
+      return blob
+    })
+    .finally(() => pendingImages.delete(imageUrl))
+  pendingImages.set(imageUrl, request)
+  return request
+}
+
+export function useCardShare(imageUrl: string, ratesUrl: string, slug: string) {
+  const [prepared, setPrepared] = useState<{
+    imageUrl: string
+    ratesUrl: string
+    state: ImageState
+  }>()
+  const image: ImageState =
+    prepared?.imageUrl === imageUrl && prepared.ratesUrl === ratesUrl
+      ? prepared.state
+      : { kind: 'loading' }
   const [attempt, setAttempt] = useState(0)
   const [sending, setSending] = useState(false)
   const sendLock = useRef(false)
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>(
-    'idle',
-  )
   const filename = slug + '-property-card.jpg'
 
   useEffect(() => {
-    if (!native) return
-    const controller = new AbortController()
-    async function prepare() {
-      try {
-        const response = await fetch(imageUrl, { signal: controller.signal })
-        if (!response.ok) throw new Error('Image unavailable')
-        const blob = await response.blob()
-        if (!blob.size || blob.type !== 'image/jpeg')
-          throw new Error('Invalid image')
-        if (controller.signal.aborted) return
-        const file = new File([blob], filename, { type: 'image/jpeg' })
-        setImage(
-          navigator.canShare({ files: [file] })
-            ? { kind: 'ready', file }
-            : { kind: 'unsupported' },
-        )
-      } catch {
-        if (!controller.signal.aborted) setImage({ kind: 'load-error' })
-      }
+    let current = true
+    async function prepare(): Promise<ImageState> {
+      if (
+        !imageUrl ||
+        typeof File !== 'function' ||
+        typeof navigator.share !== 'function' ||
+        typeof navigator.canShare !== 'function'
+      )
+        return { kind: 'unsupported' }
+      const blob = await getCardImage(imageUrl)
+      const file = new File([blob], filename, { type: 'image/jpeg' })
+      const payload = cardShareData(file, ratesUrl, (data) =>
+        navigator.canShare(data),
+      )
+      return payload ? { kind: 'ready', payload } : { kind: 'unsupported' }
     }
-    void prepare()
-    return () => controller.abort()
-  }, [native, imageUrl, filename, attempt])
+    const finish = (state: ImageState) => {
+      if (current) setPrepared({ imageUrl, ratesUrl, state })
+    }
+    prepare().then(finish, () => finish({ kind: 'load-error' }))
+    return () => {
+      current = false
+    }
+  }, [imageUrl, ratesUrl, filename, attempt])
 
-  async function share(file: File) {
+  async function share(fallback?: () => void) {
     if (sendLock.current) return
+    if (image.kind !== 'ready' && image.kind !== 'share-error') {
+      fallback?.()
+      return
+    }
     sendLock.current = true
     setSending(true)
     try {
-      await navigator.share({ files: [file] })
-      setImage({ kind: 'ready', file })
+      // Invoke synchronously from the tap while browser user activation is valid.
+      await navigator.share(image.payload)
+      setPrepared({ imageUrl, ratesUrl, state: { ...image, kind: 'ready' } })
     } catch (err) {
-      if (err instanceof Error && err.name === 'AbortError') {
-        setImage({ kind: 'ready', file })
-      } else {
-        setImage({ kind: 'share-error', file })
-      }
+      if (err instanceof Error && err.name === 'AbortError') return
+      setPrepared({
+        imageUrl,
+        ratesUrl,
+        state: { ...image, kind: 'share-error' },
+      })
+      fallback?.()
     } finally {
       sendLock.current = false
       setSending(false)
     }
   }
+
+  function retry() {
+    setPrepared(undefined)
+    setAttempt((n) => n + 1)
+  }
+  const pending = image.kind === 'loading' || sending
+  const showOptions = image.kind === 'ready' || image.kind === 'share-error'
+  return {
+    image,
+    imageUrl,
+    ratesUrl,
+    filename,
+    pending,
+    showOptions,
+    sending,
+    share,
+    retry,
+  }
+}
+
+export function ImageShareActions({
+  card,
+}: {
+  card: ReturnType<typeof useCardShare>
+}) {
+  const { image, ratesUrl, imageUrl, filename, sending, share, retry } = card
+  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>(
+    'idle',
+  )
 
   async function copy() {
     try {
@@ -92,10 +138,10 @@ export function ImageShareActions({
     image.kind === 'load-error'
       ? 'The image couldn’t be prepared. Save it or try again.'
       : image.kind === 'share-error'
-        ? 'Sharing didn’t open. Save the image and attach it in WhatsApp.'
+        ? 'Sharing didn’t open. Save the image and copy the link to send both.'
         : showNative
-          ? 'Choose WhatsApp to send the image. Its QR code opens the rates.'
-          : 'Attach the saved image in WhatsApp. Its QR code opens the rates.'
+          ? 'If your app skips the caption, use Copy link.'
+          : 'Attach the saved image and paste the rates link in your chat.'
 
   return (
     <div className="image-share-actions">
@@ -104,10 +150,10 @@ export function ImageShareActions({
           type="button"
           className="primary"
           disabled={image.kind !== 'ready' || sending}
-          onClick={() => image.kind === 'ready' && void share(image.file)}
+          onClick={() => share()}
         >
           <Share2 size={18} aria-hidden />
-          {image.kind === 'loading' ? 'Preparing image…' : 'Share image'}
+          {image.kind === 'loading' ? 'Preparing card…' : 'Share card & link'}
         </button>
       ) : (
         <a className="primary" download={filename} href={imageUrl}>
@@ -118,14 +164,7 @@ export function ImageShareActions({
         {hint}
       </p>
       {image.kind === 'load-error' && (
-        <button
-          type="button"
-          className="image-share-retry"
-          onClick={() => {
-            setImage({ kind: 'loading' })
-            setAttempt((n) => n + 1)
-          }}
-        >
+        <button type="button" className="image-share-retry" onClick={retry}>
           Retry image
         </button>
       )}
@@ -134,7 +173,7 @@ export function ImageShareActions({
           type="button"
           className="image-share-retry"
           disabled={sending}
-          onClick={() => share(image.file)}
+          onClick={() => share()}
         >
           Try sharing again
         </button>

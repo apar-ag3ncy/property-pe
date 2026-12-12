@@ -516,7 +516,9 @@ export async function deleteMedia(id: string, s: Session) {
   if (
     p.publicationStatus === 'published' &&
     row.kind === 'image' &&
-    (await list('property_media', { propertyId, kind: 'image' })).length <= 1
+    (await list('property_media', {
+      propertyId, agencyId: s.agencyId, kind: 'image',
+    })).length <= 1
   )
     throw new AppError(
       409,

@@ -10,14 +10,16 @@ import './broker.css'
 export default function Auth({
   reset = false,
   preview = false,
-  localDemo = false,
+  allowUsername = false,
+  allowRecovery = true,
 }: {
   reset?: boolean
   preview?: boolean
-  localDemo?: boolean
+  allowUsername?: boolean
+  allowRecovery?: boolean
 }) {
   const router = useRouter()
-  const useUsername = localDemo && !reset && !preview
+  const useUsername = allowUsername && !reset && !preview
   const [email, setEmail] = useState(''),
     [password, setPassword] = useState('')
   const [visible, setVisible] = useState(false),
@@ -133,12 +135,14 @@ export default function Auth({
           <form className="bk-form" onSubmit={submit}>
             {!recovery && (
               <label>
-                {useUsername ? 'Username' : 'Email address'}
+                {useUsername ? 'Username or email' : 'Email address'}
                 <input
                   type={useUsername ? 'text' : 'email'}
                   name={useUsername ? 'username' : 'email'}
                   autoComplete={useUsername ? 'username' : 'email'}
                   autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -167,7 +171,7 @@ export default function Auth({
                 </span>
               </label>
             )}
-            {!reset && (
+            {!reset && allowRecovery && (
               <Link className="bk-text-link" href="/forgot-password">
                 Forgot password?
               </Link>

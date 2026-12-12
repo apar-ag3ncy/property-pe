@@ -1,0 +1,26 @@
+.card-share-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.detail-share {
+  flex-wrap: wrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.card-share-buttons, .image-share-actions)
+    :is(.primary, .secondary, .icon-button):hover:not(:disabled) {
+    box-shadow: 0 4px 14px rgb(0 0 0 / 12%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.card-share-buttons, .image-share-actions)
+    :is(.primary, .secondary, .icon-button) {
+    transition:
+      box-shadow 160ms ease,
+      transform 140ms ease;
+  }
+}

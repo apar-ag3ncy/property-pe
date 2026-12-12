@@ -13,6 +13,8 @@ import {
   DoorOpen,
   Eye,
   KeyRound,
+  Images,
+  Map as MapIcon,
   MapPin,
   MapPinned,
   Search,
@@ -29,6 +31,7 @@ import {
   viewCountLabel,
   type HomeSummary,
 } from '@/lib/presentation'
+import { AreaMap } from './area-map'
 import { BottomTabs, BrandHeader, SaveButton } from './chrome'
 import { useSaved } from './local'
 import { usePropertyCarousel } from './use-property-carousel'
@@ -45,7 +48,7 @@ const defaults: Filters = {
   sort: 'featured',
 }
 const kinds = [
-  { v: 'all', title: 'All properties', icon: Building2 },
+  { v: 'all', title: 'All', icon: Building2 },
   { v: 'sale', title: 'Buy', icon: KeyRound },
   { v: 'rent', title: 'Rent', icon: DoorOpen },
 ]
@@ -53,9 +56,7 @@ function options(values: string[]) {
   return [...new Set(values.filter(Boolean))].sort()
 }
 const coverSizes = {
-  featured:
-    '(min-width: 1320px) 812px, (min-width: 1024px) 62vw, (min-width: 768px) 92vw',
-  area: '(min-width: 1024px) 90px, (min-width: 768px) 22vw',
+  featured: '(min-width: 1320px) 675px, (min-width: 768px) 52vw',
   result:
     '(min-width: 1320px) 290px, (min-width: 1152px) 22vw, (min-width: 900px) 30vw, (min-width: 768px) 44vw',
 }
@@ -138,7 +139,13 @@ function CardRates({
     </div>
   )
 }
-function Featured({ items }: { items: HomeSummary[] }) {
+function Discovery({
+  items,
+  mapOpen,
+}: {
+  items: HomeSummary[]
+  mapOpen: boolean
+}) {
   const {
     index: active,
     trackRef,
@@ -154,57 +161,63 @@ function Featured({ items }: { items: HomeSummary[] }) {
     )
   }
   return (
-    <section aria-label="Featured properties" className="featured-section">
-      <div className="section-line">
-        <h2>Featured properties</h2>
-        <div className="rail-tools">
-          <span>
-            {active + 1} / {items.length}
-          </span>
-          <button
-            className="rail-arrow"
-            aria-label="Previous featured property"
-            disabled={active === 0}
-            onClick={() => select(active - 1)}
-          >
-            <ChevronLeft size={16} />
-          </button>
-          <button
-            className="rail-arrow"
-            aria-label="Next featured property"
-            disabled={active === items.length - 1}
-            onClick={() => select(active + 1)}
-          >
-            <ChevronRight size={16} />
-          </button>
+    <div className="discover-layout" data-map={mapOpen}>
+      <section aria-label="Featured properties" className="featured-section">
+        {items.length > 1 && (
+          <div className="rail-tools">
+            <span>
+              {active + 1} / {items.length}
+            </span>
+            <button
+              className="rail-arrow"
+              aria-label="Previous featured property"
+              disabled={active === 0}
+              onClick={() => select(active - 1)}
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              className="rail-arrow"
+              aria-label="Next featured property"
+              disabled={active === items.length - 1}
+              onClick={() => select(active + 1)}
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        )}
+        <div ref={trackRef} className="feature-rail" onScroll={onScroll}>
+          {items.map((p, i) => (
+            <article className="feature-card" key={p.id} inert={active !== i}>
+              <div className="feature-image">
+                <Link href={'/p/' + p.slug} aria-label={'View ' + p.title}>
+                  <Cover p={p} priority={i === 0} slot="featured" />
+                  <div className="photo-scrim" />
+                  <span className="sale-tag">
+                    <i />
+                    {p.listingType === 'sale' ? 'For sale' : 'For rent'}
+                  </span>
+                  <div className="feature-title">
+                    <h3>{p.title}</h3>
+                    <p>
+                      <MapPin size={14} />
+                      {locationLabel(p)}
+                    </p>
+                  </div>
+                </Link>
+                <SaveButton id={p.id} title={p.title} overlay />
+              </div>
+              <CardRates p={p} featured />
+            </article>
+          ))}
         </div>
-      </div>
-      <div ref={trackRef} className="feature-rail" onScroll={onScroll}>
-        {items.map((p, i) => (
-          <article className="feature-card" key={p.id}>
-            <div className="feature-image">
-              <Link href={'/p/' + p.slug} aria-label={'View ' + p.title}>
-                <Cover p={p} priority={i === 0} slot="featured" />
-                <div className="photo-scrim" />
-                <span className="sale-tag">
-                  <i />
-                  {p.listingType === 'sale' ? 'For sale' : 'For rent'}
-                </span>
-                <div className="feature-title">
-                  <h3>{p.title}</h3>
-                  <p>
-                    <MapPin size={14} />
-                    {locationLabel(p)}
-                  </p>
-                </div>
-              </Link>
-              <SaveButton id={p.id} title={p.title} overlay />
-            </div>
-            <CardRates p={p} featured />
-          </article>
-        ))}
-      </div>
-    </section>
+      </section>
+      <AreaMap
+        properties={items}
+        activeId={items[active]?.id}
+        onSelect={(id) => move(items.findIndex((item) => item.id === id))}
+      />
+    </div>
   )
 }
 export function CompactProperty({ p }: { p: HomeSummary }) {
@@ -247,6 +260,7 @@ export function Explore({
     [query, setQuery] = useState(''),
     [filters, setFilters] = useState<Filters>(defaults),
     [editing, setEditing] = useState<Filters>(defaults)
+  const [mapOpen, setMapOpen] = useState(false)
   const [sheet, setSheet] = useState<'filters' | 'area' | null>(null)
   const saved = useSaved(),
     id = useId()
@@ -288,7 +302,12 @@ export function Explore({
     filters.sort !== 'featured' ||
     kind !== 'all'
   )
-  const defaultView = !savedOnly && !narrowed && base.length > 0
+  const location = filters.area || (cities.length === 1 ? cities[0] : '')
+  const heading = savedOnly
+    ? 'Saved properties'
+    : location
+      ? 'Homes in ' + location
+      : 'Explore properties'
   const reset = () => {
     setFilters(defaults)
     setQuery('')
@@ -318,12 +337,8 @@ export function Explore({
       <main className="browse-body">
         <div className="browse-intro">
           <div className="browse-heading">
-            <h1>{savedOnly ? 'Saved properties' : 'Find your space.'}</h1>
-            {preview && (
-              <p className="preview-caption">
-                Preview collection · Sample properties
-              </p>
-            )}
+            <h1>{heading}</h1>
+            {preview && <p className="preview-caption">Sample properties</p>}
           </div>
           {(!savedOnly || base.length > 0) && (
             <>
@@ -333,7 +348,7 @@ export function Explore({
                   <input
                     type="search"
                     aria-label="Search properties"
-                    placeholder="Search property or locality"
+                    placeholder="Search by property, area or city"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                   />
@@ -353,7 +368,7 @@ export function Explore({
                     filters.sort !== 'featured') && <i />}
                 </button>
               </div>
-              <div className="type-tabs" aria-label="Listing type">
+              <div className="type-tabs" role="group" aria-label="Listing type">
                 {kinds.map(({ v, title, icon: Icon }) => (
                   <button
                     key={v}
@@ -364,56 +379,42 @@ export function Explore({
                     {title}
                   </button>
                 ))}
+                {!savedOnly && found.length > 0 && (
+                  <button
+                    className="map-switch"
+                    aria-pressed={mapOpen}
+                    onClick={() => setMapOpen(!mapOpen)}
+                  >
+                    {mapOpen ? <Images size={16} /> : <MapIcon size={16} />}
+                    {mapOpen ? 'Photos' : 'Map'}
+                  </button>
+                )}
               </div>
             </>
           )}
         </div>
-        {defaultView && (
-          <div className="discover-layout">
-            <Featured items={base.slice(0, 6)} />
-            {areas.length > 0 && (
-              <section className="areas-section">
-                <div className="section-line">
-                  <h2>Browse by area</h2>
-                  <button
-                    className="text-action"
-                    onClick={() => setSheet('area')}
-                  >
-                    View all <ChevronRight size={15} />
-                  </button>
-                </div>
-                <div className="area-rail">
-                  {areas.map((a) => {
-                    const localHomes = homesByArea.get(a)!
-                    return (
-                      <button
-                        className="area-card"
-                        key={a}
-                        onClick={() => applyArea(a)}
-                      >
-                        <div>
-                          <Cover p={localHomes[0]} slot="area" />
-                        </div>
-                        <span className="area-copy">
-                          <strong>{a}</strong>
-                          <small className="wide-only">
-                            {localHomes.length}{' '}
-                            {localHomes.length === 1
-                              ? 'property'
-                              : 'properties'}
-                          </small>
-                        </span>
-                        <ArrowUpRight
-                          className="area-arrow wide-only"
-                          size={17}
-                        />
-                      </button>
-                    )
-                  })}
-                </div>
-              </section>
-            )}
+        {narrowed && (
+          <div className="applied-filters">
+            {[
+              filters.area,
+              filters.type && readable(filters.type),
+              filters.configuration,
+            ]
+              .filter(Boolean)
+              .map((v) => (
+                <span key={v}>{v}</span>
+              ))}
+            <button onClick={reset}>
+              Clear filters <X size={12} />
+            </button>
           </div>
+        )}
+        {!savedOnly && found.length > 0 && (
+          <Discovery
+            key={found.map((p) => p.id).join(':')}
+            items={found}
+            mapOpen={mapOpen}
+          />
         )}
         <section className="results-block" aria-label="Property results">
           <div className="section-line">
@@ -421,29 +422,13 @@ export function Explore({
               {savedOnly
                 ? 'Your shortlist'
                 : narrowed
-                  ? 'Results'
+                  ? 'Matching properties'
                   : 'All properties'}
             </h2>
             <span className="muted-count">
               {found.length} {found.length === 1 ? 'property' : 'properties'}
             </span>
           </div>
-          {narrowed && (
-            <div className="applied-filters">
-              {[
-                filters.area,
-                filters.type && readable(filters.type),
-                filters.configuration,
-              ]
-                .filter(Boolean)
-                .map((v) => (
-                  <span key={v}>{v}</span>
-                ))}
-              <button onClick={reset}>
-                Clear filters <X size={12} />
-              </button>
-            </div>
-          )}
           {found.map((p) => (
             <CompactProperty p={p} key={p.id} />
           ))}

@@ -27,8 +27,12 @@ Choose **Admin** in the navigation or open `/login`. Admin and broker accounts s
 1. Open **Listings**, add a property and enter its name, locality and specifications. Projects and developers can be reused across listings. Empty project-level fields inherit the associated project details.
 2. Upload a cover photo. Add other photographs, plans, a brochure, or a broker-supplied registration QR image if applicable. Marketing files attached to a published property are accessible to buyers. Use a private document system for confidential records.
 3. Choose a card layout, preview the colour photograph and publish. Changing the title or price preserves the listing's URL. Unpublishing removes anonymous access to the listing, its dynamic card and uploaded marketing media.
-4. Open the share sheet and choose **Share image**, then select WhatsApp to send the listing as one JPEG photo. Its QR code opens the listing's rates. On browsers without file sharing, save the image to attach it manually. The WhatsApp link option shares the listing URL with a tappable image preview.
+4. Tap **Share card** on a listing or **Share property** in the workspace. On supported phones, choose WhatsApp or another app to send a colour JPEG with the listing’s `#rates` link as its caption. Some apps drop the caption. The QR on the image opens the same rates, and the share options include a WhatsApp link preview, Copy link and Save image.
 5. Review enquiries and visit requests in **Inbox**. Set the broker phone, WhatsApp number and other agency contact information under **More → Settings** to enable direct contact actions.
+
+## Map and locations
+
+On phones, **Map** switches from photos to a map of the matching properties. On desktop the map and photos appear side by side. Choose a photo pin to select a property. Location permission is optional. The public location control only centres the map. In the property editor, check the pin before saving, since coordinates will be public on a published listing. Without coordinates, the original Mumbai localities use labelled area centres. For other areas, enter coordinates to add a pin. Leaflet loads the map from OpenStreetMap with attribution.
 
 ## Rates and views
 
@@ -42,7 +46,7 @@ Next.js App Router, React, TypeScript and Tailwind CSS serve the public pages an
 
 - `src/app/p/[slug]/page.tsx` renders published property details and social metadata on the server.
 - `src/app/api/[...resource]/route.ts` handles authenticated broker operations, public forms, file delivery and event recording. Zod validates incoming fields. Browser clients receive an HTTP-only broker session cookie.
-- `src/lib/server` owns authorization, validation, record projection, file storage and the demo adapter. In cloud mode, Next's server uses Supabase Auth, PostgreSQL and a private Storage bucket. Row-level security and grants restrict client access to database tables. The local demo uses SQLite and files outside the public directory.
+- `src/lib/server` owns authorization, validation, record projection, file storage and the demo adapter. Hosted deployments use Supabase PostgreSQL and private Storage. Dedicated projects use Supabase Auth. Shared projects use isolated Property Pe credentials and sessions. The local demo uses SQLite and files outside the public directory.
 - `src/app/api/cards` and `src/lib/cards` generate PNGs from the same property, agency, media and registration data as the website. Next ImageResponse renders the layout and Sharp processes the images. Published responses use version-aware validators. Draft previews require a session for the owning agency.
 - `public/brand` contains the original PDF logo artwork, its inverse, the licensed D-DIN companion typefaces and font licence. Photo credits for local samples are in `public/homes/credits.txt`.
 
@@ -50,9 +54,21 @@ Next.js App Router, React, TypeScript and Tailwind CSS serve the public pages an
 
 ### Phone preview
 
-With all three Supabase variables unset, a fresh Vercel import opens the sample catalog. The project’s `vercel.json` sets `PROPERTY_PE_PUBLIC_PREVIEW=1` at build time and runtime. Vercel's production domain supplies the origin for shared links and QR codes. To use a custom domain, set `NEXT_PUBLIC_SITE_URL` to its HTTPS origin before building. Visitors can browse four illustrative listings, save them in their browser, explore rates and share property cards. The preview uses bundled photos and read-only sample data. It rejects broker sign-in, uploads, view tracking, enquiries and visit submissions. The SQLite workspace and its credentials are used only by the local demo.
+With no Supabase configuration or gateway token, a fresh Vercel import opens the sample catalog. The project’s `vercel.json` sets `PROPERTY_PE_PUBLIC_PREVIEW=1` at build time and runtime. Vercel's production domain supplies the origin for shared links and QR codes. To use a custom domain, set `NEXT_PUBLIC_SITE_URL` to its HTTPS origin before building. Visitors can browse illustrative listings, save them in their browser, explore rates and share property cards. The preview uses bundled photos and read-only sample data. It rejects broker sign-in, uploads, view tracking, enquiries and visit submissions. The SQLite workspace and its credentials are used only by the local demo.
 
-### Agency deployment
+### Hosted configuration
+
+Choose **one** deployment mode per Supabase project. Both use `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SITE_URL` (the final HTTPS origin) and `PROPERTY_PE_DEMO=0` in Vercel. The equivalent integration names `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_ANON_KEY` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are supported. Set the server-only `PROPERTY_PE_ADMIN_EMAIL` to the admin's email to allow `propertype` as a sign-in name. The same account password works with its actual email address. Keep passwords out of Vercel and Git.
+
+### Shared project with isolated tables
+
+1. Run `supabase/isolated/001_property_pe.sql` once in the Supabase SQL editor. This installation uses only `pp_` tables, a private `property-pe-media` bucket and a restricted Edge Function. Leave the standalone migrations unapplied. Existing Auth accounts and sign-up triggers remain untouched. The SQL fails on a conflicting bucket or table name.
+2. Run `node scripts/provision-supabase.mjs` locally and enter the admin email and a unique password at the hidden password prompts. The script creates a private SQL file under the ignored `.property-pe/` directory with a salted scrypt verifier. Run that file in the Supabase SQL editor. Repeating setup preserves existing credentials. For a password change, run `node scripts/provision-supabase.mjs --rotate-password` and apply the generated SQL, which also revokes existing sessions for that admin. Email recovery is disabled in this mode.
+3. Generate a random 32-byte gateway token in a password manager. Put the raw token only in Vercel's sensitive `PROPERTY_PE_EDGE_TOKEN` variable. Run `node scripts/provision-supabase.mjs --gateway-hash` locally and paste the token at its hidden prompt. Set `PROPERTY_PE_EDGE_TOKEN_HASH` in [Supabase Edge Function secrets](https://supabase.com/docs/guides/functions/secrets) to the resulting SHA-256 hex digest. The function uses the project's built-in service role key. Leave the service key unset in Vercel.
+4. From the linked project, [deploy the gateway](https://supabase.com/docs/reference/cli/supabase-functions-deploy) with `supabase functions deploy property-pe-api --no-verify-jwt`. This function checks the private token itself, allows only Property Pe resources and rejects requests without a matching hash. An unauthenticated request to `/functions/v1/property-pe-api/rest/v1/properties` should return 403.
+5. Redeploy Vercel after setting the variables. Sign in at `/login`, update the agency contact details, create a draft and upload a photo. Verify a signed-out browser can see the photo and QR destination only after publication.
+
+### Dedicated project with Supabase Auth
 
 1. Create a Supabase project. Apply the SQL files in `supabase/migrations` in numbered order using the SQL editor or Supabase CLI. The first sets up the agency, property, media and enquiry tables, access policies and private storage bucket. The second adds aggregate property view counts. For an existing installation, apply the outstanding migrations.
 2. Create a broker account in **Authentication → Users**. In the SQL editor insert an agency and connect the user's Auth UUID to a broker profile. Replace the variables in the following example with actual values before running it.
@@ -68,7 +84,7 @@ select '<authentication-user-uuid>'::uuid, id, '<broker name>', '<broker email>'
 from new_agency;
 ```
 
-3. Import this Next.js project in Vercel. Set the variables listed in `.env.example`. Supply the Supabase project URL, the browser-safe anon key, the **server-only** service role key, and `NEXT_PUBLIC_SITE_URL` as the final HTTPS origin. Keep `PROPERTY_PE_DEMO=0` on hosted deployments. Use the normal Next.js build command `npm run build`.
+3. Import this Next.js project in Vercel and set the common variables above. Add the sensitive server-only `SUPABASE_SECRET_KEY` or legacy `SUPABASE_SERVICE_ROLE_KEY`. Leave `PROPERTY_PE_EDGE_TOKEN` unset. Use the normal Next.js build command `npm run build`.
 4. In Supabase Auth, configure the site URL and allow the exact `https://your-domain/forgot-password` recovery redirect. Set up email delivery for broker password resets. Add the broker's real contact details in the workspace.
 5. Publish an actual listing and open its URL and Open Graph image in a signed-out browser. Use a public HTTPS origin so buyers can follow shared links and scan the QR from another device. WhatsApp determines preview presentation and caching.
 
@@ -85,4 +101,4 @@ The card smoke test starts an isolated production server and disposable local da
 
 ## Operating limits
 
-A file upload is limited to 4 MB. Uploaded photographs are validated and resized server-side. Price-on-request listings hide the numeric price from public responses. Enquiry and visit forms store requests for the broker to process. The app measures contact-button clicks separately from requests received. The website displays registration details and the official QR supplied by the broker. Verification against regulator records remains the broker's responsibility.
+Each uploaded file is limited to 4 MB. The photo picker resizes larger photographs before sending them and can convert HEIC when supported by the device. The server independently validates and resizes photographs. Price-on-request listings hide the numeric price from public responses. Enquiry and visit forms store requests for the broker to process. The app measures contact-button clicks separately from requests received. The website displays registration details and the official QR supplied by the broker. Verification against regulator records remains the broker's responsibility.

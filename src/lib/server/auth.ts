@@ -3,17 +3,28 @@ import { cookies, headers } from 'next/headers'
 import {
   createHash,
   randomBytes,
+  scrypt,
   scryptSync,
   timingSafeEqual,
 } from 'node:crypto'
 import { readFileSync } from 'node:fs'
+import { promisify } from 'node:util'
 import path from 'node:path'
-import { AppError, isDemo, isPublicPreview } from './validation'
+import { AppError, isDemo, isPublicPreview, login } from './validation'
 import { cloud, localDb, localDir, one, limit } from './store'
 import { demoUser, demoEmail } from './seed'
+import { supabaseConfig } from './config'
 import type { Session } from './types'
 const cookieName = 'ppe_session'
 const lifetime = 8 * 60 * 60
+const derive = promisify(scrypt)
+export function privateSignIn() {
+  return !isDemo() && !!supabaseConfig().edgeToken
+}
+export function usernameEmail() {
+  if (isDemo()) return demoEmail
+  return login.shape.email.safeParse(process.env.PROPERTY_PE_ADMIN_EMAIL).data
+}
 const hash = (s: string) => createHash('sha256').update(s).digest('hex')
 const loopback = (host: string | null) =>
   !!host && /^(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/i.test(host)
@@ -77,6 +88,36 @@ export async function requireSession() {
   if (!session) throw new AppError(401, 'Sign in to your broker workspace.')
   return session
 }
+
+// Shared Supabase installations have their own Auth triggers and users. Keep
+// Property Pe profiles, password verifiers and opaque sessions entirely separate.
+async function isolatedUser(email: string, password: string) {
+  const client = cloud()
+  const account = await client
+    .from('profiles')
+    .select('id')
+    .eq('email', email.toLowerCase())
+    .maybeSingle()
+  if (account.error) throw new AppError(503, 'Unable to check this account.')
+  const id = account.data?.id
+  const record = await client
+    .from('pp_admin_passwords')
+    .select('password_hash')
+    .eq('user_id', id || '00000000-0000-0000-0000-000000000000')
+    .maybeSingle()
+  if (record.error) throw new AppError(503, 'Unable to check this account.')
+  const [salt, stored] = String(record.data?.password_hash || '').split(':')
+  const raw = (await derive(password, salt || '0'.repeat(32), 64)) as Buffer
+  const expected = Buffer.from(stored || '0'.repeat(128), 'hex')
+  if (
+    expected.length !== raw.length ||
+    !timingSafeEqual(raw, expected) ||
+    !id ||
+    !stored
+  ) throw new AppError(401, 'Check your sign-in details.')
+  return id as string
+}
+
 export async function signIn(email: string, password: string, req: Request) {
   await requestLimit(req, 'login', 12, 15 * 60, email.toLowerCase())
   const token = randomBytes(32).toString('base64url'),
@@ -98,7 +139,7 @@ export async function signIn(email: string, password: string, req: Request) {
       !timingSafeEqual(raw, Buffer.from(stored, 'hex')) ||
       email.toLowerCase() !== demoEmail
     )
-      throw new AppError(401, 'Check your email and password.')
+      throw new AppError(401, 'Check your sign-in details.')
     userId = demoUser
     db.prepare('DELETE FROM local_sessions WHERE expires<=?').run(Date.now())
     db.prepare('INSERT INTO local_sessions(token,expires) VALUES (?,?)').run(
@@ -106,13 +147,18 @@ export async function signIn(email: string, password: string, req: Request) {
       expires,
     )
   } else {
-    const { data, error } = await cloud(true).auth.signInWithPassword({
-      email,
-      password,
-    })
-    if (error || !data.user)
-      throw new AppError(401, 'Check your email and password.')
-    userId = data.user.id
+    if (privateSignIn()) {
+      await requestLimit(req, 'private-login', 24, 15 * 60)
+      userId = await isolatedUser(email, password)
+    } else {
+      const { data, error } = await cloud(true).auth.signInWithPassword({
+        email,
+        password,
+      })
+      if (error || !data.user)
+        throw new AppError(401, 'Check your sign-in details.')
+      userId = data.user.id
+    }
     if (!(await sessionFor(userId)))
       throw new AppError(403, 'Ask your agency to add your broker profile.')
     const { error: storeError } = await cloud()

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { supabaseConfig } from './config'
 export class AppError extends Error {
   constructor(
     public status: number,
@@ -199,11 +200,16 @@ export const visitStatus = z.enum([
   'cancelled',
 ])
 export const mediaKind = z.enum(['image', 'floor-plan', 'brochure', 'rera-qr'])
-export const isPublicPreview = () =>
-  process.env.PROPERTY_PE_PUBLIC_PREVIEW === '1' &&
-  !process.env.NEXT_PUBLIC_SUPABASE_URL &&
-  !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY &&
-  !process.env.SUPABASE_SERVICE_ROLE_KEY
+export function isPublicPreview() {
+  const { url, authKey, serviceKey, edgeToken } = supabaseConfig()
+  return (
+    process.env.PROPERTY_PE_PUBLIC_PREVIEW === '1' &&
+    !url &&
+    !authKey &&
+    !serviceKey &&
+    !edgeToken
+  )
+}
 export const isDemo = () =>
   process.env.PROPERTY_PE_DEMO === '1' &&
   !process.env.VERCEL &&

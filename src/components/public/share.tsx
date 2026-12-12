@@ -1,8 +1,11 @@
 'use client'
 import Image from 'next/image'
 import { useState } from 'react'
-import { Share2 } from 'lucide-react'
-import { ImageShareActions } from '@/components/ui/image-share-actions'
+import { Ellipsis, Share2 } from 'lucide-react'
+import {
+  ImageShareActions,
+  useCardShare,
+} from '@/components/ui/image-share-actions'
 import { Sheet } from '@/components/ui/sheet'
 import {
   propertyRatesPath,
@@ -25,19 +28,34 @@ export function ShareCard({
   const [open, setOpen] = useState(false)
   const ratesPath = propertyRatesPath(p.slug)
   const imageUrl = shareImagePath(p)
+  const card = useCardShare(imageUrl, new URL(ratesPath, siteUrl).href, p.slug)
   return (
     <>
-      <button
-        aria-label="Share property card"
-        className={iconOnly ? 'icon-button' : 'secondary'}
-        onClick={() => {
-          setOpen(true)
-          if (!preview) track(p.id, 'share')
-        }}
-      >
-        <Share2 size={19} />
-        {!iconOnly && 'Share card'}
-      </button>
+      <div className="card-share-buttons">
+        <button
+          aria-label="Share property card"
+          aria-busy={card.pending}
+          disabled={card.pending}
+          className={iconOnly ? 'icon-button' : 'secondary'}
+          onClick={() => {
+            void card.share(() => setOpen(true))
+            if (!preview) track(p.id, 'share')
+          }}
+        >
+          <Share2 size={19} />
+          {!iconOnly && 'Share card'}
+        </button>
+        {!iconOnly && card.showOptions && (
+          <button
+            type="button"
+            aria-label="More card options"
+            className="icon-button"
+            onClick={() => setOpen(true)}
+          >
+            <Ellipsis size={20} aria-hidden />
+          </button>
+        )}
+      </div>
       <Sheet open={open} onOpenChange={setOpen} title="Share property card">
         {open && (
           <>
@@ -56,12 +74,7 @@ export function ShareCard({
                 alt={'Property card for ' + p.title}
               />
             </a>
-            <ImageShareActions
-              key={imageUrl}
-              imageUrl={imageUrl}
-              ratesUrl={new URL(ratesPath, siteUrl).href}
-              slug={p.slug}
-            />
+            <ImageShareActions key={imageUrl} card={card} />
           </>
         )}
       </Sheet>

@@ -11,6 +11,7 @@ import {
   ExternalLink,
   FileText,
   ImagePlus,
+  LocateFixed,
   MoveDown,
   MoveUp,
   Plus,
@@ -37,6 +38,7 @@ import {
   useData,
 } from './client'
 import { cardUrl, ListingActions, listingPrice } from './ListingActions'
+import { preparePhoto } from './prepare-photo'
 
 const steps = [
   'Property details',
@@ -85,6 +87,59 @@ const defaults: Draft = {
 }
 function numeric(v: string) {
   return v === '' ? null : Number(v)
+}
+
+function PropertyLocation({
+  onLocate,
+}: {
+  onLocate: (latitude: number, longitude: number) => void
+}) {
+  const [finding, setFinding] = useState(false)
+  const [error, setError] = useState('')
+  const button = useRef<HTMLButtonElement>(null)
+  function locate() {
+    if (!navigator.geolocation) {
+      setError('Location is unavailable. Enter the coordinates manually.')
+      return
+    }
+    setFinding(true)
+    setError('')
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setFinding(false)
+        if (button.current && !button.current.closest('fieldset:disabled')) {
+          onLocate(
+            Number(coords.latitude.toFixed(6)),
+            Number(coords.longitude.toFixed(6)),
+          )
+        }
+      },
+      () => {
+        setFinding(false)
+        setError('Allow location access or enter the coordinates manually.')
+      },
+      { enableHighAccuracy: true, timeout: 12000 },
+    )
+  }
+  return (
+    <>
+      <p className="bk-hint">
+        Coordinates set a public map pin. Use your location only when you’re at
+        the property.
+      </p>
+      <button
+        type="button"
+        ref={button}
+        className="bk-secondary"
+        disabled={finding}
+        onClick={locate}
+      >
+        <LocateFixed size={17} />
+        {finding ? 'Finding your location…' : 'Use current location'}
+      </button>
+      {error && <p role="status" className="bk-hint">{error}</p>}
+    </>
+  )
 }
 
 export default function PropertyEditor({
@@ -560,6 +615,12 @@ export default function PropertyEditor({
                 <div className="bk-fields">
                   {textField('mapsUrl', 'Google Maps link', 'url')}
                   {textField('landmarks', 'Nearby landmarks', 'textarea')}
+                  <PropertyLocation
+                    onLocate={(latitude, longitude) => {
+                      set('latitude', latitude)
+                      set('longitude', longitude)
+                    }}
+                  />
                   <div className="bk-double">
                     {textField('latitude', 'Latitude', 'number', {
                       min: -90,
@@ -821,10 +882,12 @@ function MediaPanel({
   function add(files: File[], kind: MediaKind) {
     void work(async () => {
       for (const f of files) {
-        if (f.size > 4 * 1024 * 1024)
+        setProgress('Preparing ' + f.name)
+        const file = kind === 'image' ? await preparePhoto(f) : f
+        if (file.size > 4 * 1024 * 1024)
           throw new Error(f.name + ' exceeds the 4 MB upload limit.')
         setProgress('Uploading ' + f.name)
-        await upload(property.id, f, kind, (n) =>
+        await upload(property.id, file, kind, (n) =>
           setProgress(f.name + ' · ' + n + '%'),
         )
       }
@@ -855,11 +918,11 @@ function MediaPanel({
       >
         <ImagePlus size={23} />
         <strong>Add property photos</strong>
-        <span>JPEG, PNG or WebP · Up to 4 MB each</span>
+        <span>JPEG, PNG or WebP · Large photos resize automatically</span>
         <input
           type="file"
           multiple
-          accept="image/jpeg,image/png,image/webp"
+          accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
           disabled={working}
           aria-label="Upload property photos"
           onChange={(e) => {

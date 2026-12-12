@@ -91,6 +91,8 @@ export type HomeSummary = Pick<
   | 'title'
   | 'city'
   | 'locality'
+  | 'latitude'
+  | 'longitude'
   | 'listingType'
   | 'propertyType'
   | 'configuration'
@@ -111,6 +113,8 @@ export function summary(p: Property): HomeSummary {
     title,
     city,
     locality,
+    latitude,
+    longitude,
     listingType,
     propertyType,
     configuration,
@@ -130,6 +134,8 @@ export function summary(p: Property): HomeSummary {
     title,
     city,
     locality,
+    latitude,
+    longitude,
     listingType,
     propertyType,
     configuration,

@@ -4,9 +4,7 @@
 }
 
 .browse-intro,
-.discover-layout,
-.cover-picture,
-.area-copy {
+.cover-picture {
   display: contents;
 }
 
@@ -123,8 +121,7 @@
     font-weight: 700;
   }
 
-  .filter-button .wide-only,
-  .area-copy small {
+  .filter-button .wide-only {
     display: inline;
   }
 
@@ -136,42 +133,46 @@
     font-size: clamp(24px, 2.1vw, 30px);
   }
 
-  .rail-arrow {
-    width: 34px;
-    height: 34px;
-  }
-
-  .rail-tools {
-    gap: 6px;
-  }
-
-  .feature-rail,
-  .area-rail {
-    margin-inline: 0;
-    padding-inline: 0;
-    scroll-padding-inline: 0;
-  }
-
-  .feature-rail::after {
+  .type-tabs .map-switch {
     display: none;
   }
-
-  .feature-card {
-    flex-basis: 100%;
-    border-radius: 17px;
+  .discover-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.14fr) minmax(0, 1fr);
+    gap: clamp(16px, 1.6vw, 24px);
+    --area-map-height: 100%;
   }
-
+  .discover-layout .area-map {
+    border-radius: 20px;
+  }
   .feature-image {
-    aspect-ratio: 2.5;
+    aspect-ratio: 1.65;
+    min-height: 305px;
   }
-
+  .feature-card {
+    display: flex;
+    flex-direction: column;
+  }
+  .feature-card .card-rates {
+    flex: 1;
+  }
+  .rail-tools {
+    top: 16px;
+  }
+  .rail-arrow {
+    width: 36px;
+    height: 36px;
+  }
+  .rail-tools > span {
+    font-size: 14px;
+  }
   .feature-title {
     bottom: 24px;
     inset-inline: 25px;
   }
 
   .feature-title h3 {
-    font-size: clamp(38px, 3.4vw, 50px);
+    font-size: clamp(33px, 3.4vw, 48px);
   }
 
   .feature-title p {
@@ -196,34 +197,13 @@
     font-size: 23px;
   }
 
-  .area-rail {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 14px;
-    overflow: visible;
+  .feature-card .card-rates-link {
+    font-size: 16px;
+    min-height: 48px;
+    padding-inline: 18px;
   }
-
-  .area-card {
-    width: auto;
-    overflow-wrap: anywhere;
-  }
-
-  .area-card:nth-child(n + 5) {
-    display: none;
-  }
-
-  .area-card div {
-    height: auto;
-    aspect-ratio: 1.7;
-  }
-
-  .area-copy strong {
-    font-size: 18px;
-  }
-
-  .area-copy small {
-    color: var(--muted);
-    font-size: 14px;
+  .compact-property:focus-within {
+    box-shadow: 0 5px 25px #0001;
   }
 
   .results-block {
@@ -231,10 +211,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
     margin-top: 32px;
-  }
-
-  .browse-intro + .results-block {
-    margin-top: 0;
   }
 
   .results-block > :is(.section-line, .empty-list, .applied-filters) {
@@ -365,66 +341,25 @@
 
 @media (min-width: 1024px) {
   .browse-intro {
-    grid-template-columns: minmax(0, 1fr) minmax(360px, 40%);
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 43%);
     gap: 0 28px;
-    padding-block: 38px 30px;
+    padding-block: 32px 22px;
   }
-
   .browse-intro .browse-heading {
     grid-column: 1;
   }
-
   .browse-intro .type-tabs {
     grid-column: 1 / -1;
-    margin-top: 17px;
+    margin-top: 20px;
   }
-
-  .discover-layout:has(.areas-section) {
-    display: grid;
-    grid-template-columns: minmax(0, 2.1fr) minmax(0, 1fr);
-    gap: clamp(24px, 3vw, 44px);
-    align-items: start;
+  .type-tabs button {
+    min-height: 42px;
+    padding-inline: 20px;
+    font-size: 16px;
   }
-
-  .discover-layout .areas-section {
-    margin-top: 0;
-  }
-
-  .area-rail {
-    display: block;
-    margin-top: 6px;
-  }
-
-  .area-card {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding-block: 12px;
-    border-bottom: 1px solid var(--edge);
-    width: 100%;
-  }
-
-  .area-card div {
-    width: clamp(62px, 6.4vw, 90px);
-    aspect-ratio: 1.43;
-    flex-shrink: 0;
-  }
-
-  .area-copy {
-    display: grid;
-    gap: 3px;
-    min-width: 0;
-  }
-
-  .area-copy strong {
-    margin: 0;
-    font-size: 21px;
-  }
-
-  .area-arrow {
-    display: block;
-    margin-left: auto;
-    color: var(--muted);
+  .search-field,
+  .filter-button {
+    min-height: 52px;
   }
 }
 
@@ -437,15 +372,12 @@
 @media (min-width: 768px) and (hover: hover) {
   .header-tabs a:not([aria-current]):hover,
   .filter-button:hover,
-  .rail-arrow:not(:disabled):hover,
   .type-tabs button[aria-pressed='false']:hover {
     background: var(--wash);
   }
 
-  .area-card:hover strong,
-  .compact-overview:hover h3 {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+  .compact-property:hover {
+    box-shadow: 0 8px 28px #00000012;
   }
 
   .card-rates-link:hover {

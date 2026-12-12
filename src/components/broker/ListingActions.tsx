@@ -2,10 +2,21 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Archive, Eye, Link2, Pencil, Share2, Undo2 } from 'lucide-react'
+import {
+  Archive,
+  Eye,
+  Images,
+  Link2,
+  Pencil,
+  Share2,
+  Undo2,
+} from 'lucide-react'
 import type { Property, Theme } from '@/lib/server/types'
 import { propertyRatesPath, shareImagePath } from '@/lib/presentation'
-import { ImageShareActions } from '@/components/ui/image-share-actions'
+import {
+  ImageShareActions,
+  useCardShare,
+} from '@/components/ui/image-share-actions'
 import { Feedback, Sheet, message, money, request, themes } from './client'
 
 export function listingPrice(p: Property) {
@@ -65,6 +76,14 @@ export function ListingActions({
   }
   const ratesPath = propertyRatesPath(p.slug)
   const imageUrl = shareImagePath(p)
+  const site =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (typeof window !== 'undefined' && window.location.origin)
+  const card = useCardShare(
+    live ? imageUrl : '',
+    site ? new URL(ratesPath, site).href : ratesPath,
+    p.slug,
+  )
   return (
     <Sheet
       title={
@@ -113,12 +132,7 @@ export function ListingActions({
           {busy ? (
             <p role="status">Updating card…</p>
           ) : (
-            <ImageShareActions
-              key={imageUrl}
-              imageUrl={imageUrl}
-              ratesUrl={new URL(ratesPath, window.location.origin).href}
-              slug={p.slug}
-            />
+            <ImageShareActions key={imageUrl} card={card} />
           )}
           <Link className="bk-text-link" href={ratesPath}>
             Explore Rates <Link2 size={14} />
@@ -162,10 +176,20 @@ export function ListingActions({
                 <Eye size={19} />
                 View property page
               </Link>
-              <button onClick={() => setView('share')}>
+              <button
+                disabled={card.pending}
+                aria-busy={card.pending}
+                onClick={() => card.share(() => setView('share'))}
+              >
                 <Share2 size={19} />
                 Share property
               </button>
+              {card.showOptions && (
+                <button onClick={() => setView('share')}>
+                  <Images size={19} />
+                  Card style & links
+                </button>
+              )}
               <button onClick={() => setView('unpublish')}>
                 <Undo2 size={19} />
                 Unpublish

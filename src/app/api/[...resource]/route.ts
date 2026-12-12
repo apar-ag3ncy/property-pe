@@ -4,15 +4,15 @@ import * as rules from '@/lib/server/validation'
 import * as auth from '@/lib/server/auth'
 import * as data from '@/lib/server/data'
 import { list, one, update, constraintError } from '@/lib/server/store'
-import { demoEmail, demoUsername } from '@/lib/server/seed'
+import { adminUsername } from '@/lib/server/config'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 type Context = { params: Promise<{ resource: string[] }> }
-const localLogin = rules.login.extend({
+const signInCredentials = rules.login.extend({
   email: z.preprocess(
     (input) =>
-      typeof input === 'string' && input.trim().toLowerCase() === demoUsername
-        ? demoEmail
+      typeof input === 'string' && input.trim().toLowerCase() === adminUsername
+        ? auth.usernameEmail() ?? input
         : input,
     rules.login.shape.email,
   ),
@@ -69,14 +69,15 @@ async function handle(req: Request, ctx: Context) {
           demoLogin: await auth.getDemoLogin(),
         })
       if (post && id === 'login') {
-        const schema = rules.isDemo() ? localLogin : rules.login
-        const p = schema.parse(await json(req))
+        const p = signInCredentials.parse(await json(req))
         return reply(await auth.signIn(p.email, p.password, req))
       }
       if (post && id === 'logout') {
         await auth.signOut()
         return reply(true)
       }
+      if (id === 'reset' && auth.privateSignIn())
+        throw new rules.AppError(403, 'Contact your agency to reset your password.')
       if (post && id === 'reset') {
         const p = rules.recovery.parse(await json(req))
         await auth.startReset(p.email, req)

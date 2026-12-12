@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 import { AppError, isDemo, isPublicPreview } from './validation'
+import { gatewayFetch, supabaseConfig } from './config'
 import { previewRows } from './sample-catalog'
 
 export type Table =
@@ -32,13 +33,14 @@ const tables: Table[] = [
 export const localDir = () =>
   path.resolve(process.env.PROPERTY_PE_DATA_DIR || '.property-pe')
 export function cloud(auth = false) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = auth
-    ? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-    : process.env.SUPABASE_SERVICE_ROLE_KEY
+  const { url, authKey, serviceKey, edgeToken } = supabaseConfig()
+  if (auth && edgeToken)
+    throw new AppError(403, 'This workspace uses private sign-in.')
+  const key = auth || edgeToken ? authKey : serviceKey
   if (!url || !key)
     throw new AppError(503, 'Connect the agency database to continue.')
   return createClient(url, key, {
+    global: edgeToken ? { fetch: gatewayFetch(url, edgeToken) } : undefined,
     auth: {
       persistSession: false,
       autoRefreshToken: false,
