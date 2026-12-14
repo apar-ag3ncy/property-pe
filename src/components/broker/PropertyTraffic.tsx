@@ -25,7 +25,13 @@ const time = new Intl.DateTimeFormat('en-IN', {
 
 type Period = TrafficReport['period']
 
-export function PropertyTraffic({ scope }: { scope: Scope }) {
+export function PropertyTraffic({
+  scope,
+  ready,
+}: {
+  scope: Scope
+  ready: boolean
+}) {
   const [period, setPeriod] = useState<Period>('24h')
   // Keep at most two reports for this mounted workspace. Changing a listing's
   // publication status remounts the component and drops both snapshots.
@@ -68,6 +74,7 @@ export function PropertyTraffic({ scope }: { scope: Scope }) {
     setError('')
     setReload((n) => n + 1)
   }
+  if (!ready) return null
   return (
     <section className="bk-traffic" aria-label="Cloudflare Web Analytics">
       <div className="bk-traffic-head">
@@ -169,7 +176,7 @@ function Ranking({ data, scope }: { data: TrafficReport; scope: Scope }) {
                   height={46}
                   alt=""
                   loading="lazy"
-                  unoptimized
+                  unoptimized={!row.coverUrl.startsWith('/homes/')}
                   src={row.coverUrl}
                 />
               ) : (

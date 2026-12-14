@@ -1,15 +1,14 @@
 import { siteOrigin } from '@/lib/site'
 import { Explore } from '@/components/public/explore'
-import { getPublishedProperties } from '@/lib/server/data'
+import { browseCatalog } from '@/lib/server/data'
 import { isDemo, isPublicPreview } from '@/lib/server/validation'
 import { summary } from '@/lib/presentation'
-export const dynamic = 'force-dynamic'
 export default async function Home() {
-  const list = await getPublishedProperties()
+  const list = await browseCatalog()
   return (
     <Explore
       siteUrl={siteOrigin()}
-      properties={list.map(summary)}
+      properties={list.map(({ property }) => summary(property))}
       demo={isDemo()}
       preview={isPublicPreview()}
     />

@@ -9,7 +9,7 @@ import {
   MapPin,
   Maximize2,
 } from 'lucide-react'
-import { getAgency, getPublishedProperty } from '@/lib/server/data'
+import { browseCatalog } from '@/lib/server/data'
 import { isDemo, isPublicPreview } from '@/lib/server/validation'
 import {
   areaLabel,
@@ -36,12 +36,13 @@ import {
   UnitRate,
 } from '@/components/public/listing-facts'
 import '@/components/public/detail-desktop.css'
-export const dynamic = 'force-dynamic'
-const resolve = cache(getPublishedProperty)
+const resolve = cache(async (slug: string) =>
+  (await browseCatalog()).find(({ property }) => property.slug === slug),
+)
 type Props = { params: Promise<{ slug: string }> }
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params,
-    p = await resolve(slug)
+    p = (await resolve(slug))?.property
   if (!p) return { title: 'Property unavailable', robots: { index: false } }
   const site = siteOrigin(),
     url = site + '/p/' + encodeURIComponent(p.slug)
@@ -85,10 +86,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 export default async function PropertyPage({ params }: Props) {
   const { slug } = await params,
-    p = await resolve(slug)
-  if (!p) notFound()
+    listing = await resolve(slug)
+  if (!listing) notFound()
+  const p = listing.property
   const preview = isPublicPreview()
-  const a = preview ? null : await getAgency(p.agencyId),
+  const a = preview ? null : listing.agency,
     site = siteOrigin(),
     s = summary(p)
   const gallery = [...new Set([p.coverUrl, ...p.images].filter(Boolean))]

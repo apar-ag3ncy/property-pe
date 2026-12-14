@@ -1142,9 +1142,9 @@ function MediaPanel({
           (m.kind === 'floor-plan' &&
             !m.name.toLowerCase().endsWith('.pdf')) ? (
             <Image
-              unoptimized
-              width={46}
-              height={46}
+              unoptimized={!m.url.startsWith('/homes/')}
+              width={56}
+              height={56}
               alt={m.alt || 'Uploaded image'}
               src={m.url}
             />

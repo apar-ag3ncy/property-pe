@@ -103,12 +103,22 @@ async function handle(req: Request, ctx: Context) {
     }
     if (get && route === 'media' && parts.length === 2) {
       z.string().uuid().parse(id)
-      const file = await data.readMedia(id)
+      const listing = z.string().uuid().nullable().parse(
+        new URL(req.url).searchParams.get('listing'),
+      )
+      const media = await data.resolveMedia(id, listing)
+      if (!media) throw new rules.AppError(404, 'File not found.')
+      const cacheHeaders: Record<string, string> = media.etag
+        ? { ETag: media.etag, 'Cache-Control': 'private, no-cache, must-revalidate' }
+        : { 'Cache-Control': 'private, no-store' }
+      if (media.etag && req.headers.get('if-none-match') === media.etag)
+        return new Response(null, { status: 304, headers: cacheHeaders })
+      const file = await media.read()
       if (!file) throw new rules.AppError(404, 'File not found.')
       return new Response(new Uint8Array(file.bytes).buffer, {
         headers: {
           'Content-Type': file.contentType,
-          'Cache-Control': 'private, no-store',
+          ...cacheHeaders,
           'X-Content-Type-Options': 'nosniff',
           'Content-Security-Policy': "default-src 'none'; sandbox",
           'Content-Disposition':
@@ -302,7 +312,10 @@ async function handle(req: Request, ctx: Context) {
         { status: 400 },
       )
     if (e instanceof rules.AppError)
-      return NextResponse.json({ error: e.message }, { status: e.status })
+      return NextResponse.json(
+        { error: e.message },
+        { status: e.status, headers: { 'Cache-Control': 'private, no-store' } },
+      )
     console.error(
       'Property Pe request failed',
       e instanceof Error ? e.name : 'Unknown error',

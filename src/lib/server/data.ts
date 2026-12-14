@@ -2,7 +2,9 @@ import 'server-only'
 import { randomUUID } from 'node:crypto'
 import { readFile, mkdir, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
-import { cache } from 'react'
+import { unstable_cache } from 'next/cache'
+import { connection } from 'next/server'
+import { catalogScope, catalogTag } from './catalog-cache'
 import {
   list,
   linked,
@@ -32,12 +34,13 @@ const text = (v: unknown) => (typeof v === 'string' ? v : '')
 function supportedMedia(row: Row) {
   return mediaKind.options.some((kind) => row.kind === kind)
 }
-function mediaView(r: Row): Media {
+function mediaView(r: Row, published = false): Media {
   const file = text(r.storagePath)
+  const hint = published && r.kind === 'image' ? '?listing=' + r.propertyId : ''
   return {
     id: r.id,
     kind: r.kind as MediaKind,
-    url: file.startsWith('/homes/') ? file : '/api/media/' + r.id,
+    url: file.startsWith('/homes/') ? file : '/api/media/' + r.id + hint,
     alt: text(r.alt),
     name: text(r.name),
     displayOrder: 0,
@@ -144,7 +147,7 @@ function projectListing(
         text(a.createdAt).localeCompare(text(b.createdAt))
       )
     })
-    .map(mediaView)
+    .map((file) => mediaView(file, row.publicationStatus === PUBLIC))
   const cover =
     media.find((m) => m.id === row.coverMediaId && m.kind === 'image') ||
     media.find((m) => m.kind === 'image')
@@ -190,26 +193,28 @@ function projectListing(
   } as Property
 }
 
-// Share the agency read with the contact panel during one server render only.
-const agencyRows = cache((id: string) => linked('agencies', 'id', [id]))
-
-async function loadListings(rows: Row[], owner?: Session) {
+async function loadListings(
+  rows: Row[],
+  owner?: Session,
+  purpose: 'listing' | 'traffic' | 'overview' = 'listing',
+) {
   const ids = (key: string) => rows.map((row) => text(row[key])).filter(Boolean)
-  const agencyIds = [...new Set(ids('agencyId'))]
   const projectRows = linked('projects', 'id', ids('projectId'))
   const [media, projects, agencies, counts, developers] = await Promise.all([
     linked('property_media', 'propertyId', ids('id')),
     projectRows,
-    agencyIds.length === 1
-      ? agencyRows(agencyIds[0])
-      : linked('agencies', 'id', agencyIds),
-    linked('pp_property_view_counts', 'id', ids('id')),
-    projectRows.then((projects) =>
-      linked('developers', 'id', [
-        ...ids('developerId'),
-        ...projects.map((p) => text(p.developerId)).filter(Boolean),
-      ]),
-    ),
+    purpose === 'traffic' ? [] : linked('agencies', 'id', ids('agencyId')),
+    purpose === 'listing'
+      ? linked('pp_property_view_counts', 'id', ids('id'))
+      : [],
+    purpose === 'traffic'
+      ? []
+      : projectRows.then((projects) =>
+          linked('developers', 'id', [
+            ...ids('developerId'),
+            ...projects.map((p) => text(p.developerId)).filter(Boolean),
+          ]),
+        ),
   ])
   const index = (all: Row[]) => new Map(all.map((row) => [row.id, row]))
   const projectMap = index(projects),
@@ -251,11 +256,28 @@ async function hydrate(row: Row, owner?: Session) {
 function publicView(p: Property): Property {
   return p.priceDisplayType === 'on-request' ? { ...p, price: null } : p
 }
-export async function getPublishedProperties() {
+async function publishedCatalog() {
   const rows = await list('properties', { publicationStatus: PUBLIC })
-  return hydrateMany(
-    rows.sort((a, b) => text(b.publishedAt).localeCompare(text(a.publishedAt))),
-  ).then((properties) => properties.map(publicView))
+  rows.sort((a, b) => text(b.publishedAt).localeCompare(text(a.publishedAt)))
+  return (await loadListings(rows)).map(({ property, agency }) => ({
+    property: publicView(property),
+    agency: agencyView(agency),
+  }))
+}
+
+// One public projection serves Explore, Saved and detail pages. Do not cache
+// raw rows, storage paths, per-user responses or the HTML for these pages.
+export async function browseCatalog() {
+  await connection()
+  const scope = catalogScope()
+  if (!scope) return publishedCatalog()
+  return unstable_cache(publishedCatalog, [catalogTag, scope, 'v1'], {
+    tags: [catalogTag],
+    revalidate: 30,
+  })()
+}
+export async function getPublishedProperties() {
+  return (await publishedCatalog()).map(({ property }) => property)
 }
 export async function getPublishedProperty(slug: string) {
   const row = await one('properties', { slug, publicationStatus: PUBLIC })
@@ -299,7 +321,7 @@ function agencyView(row?: Row | null): Agency | null {
   }
 }
 export async function getAgency(id: string): Promise<Agency | null> {
-  const [row] = await agencyRows(id)
+  const [row] = await linked('agencies', 'id', [id])
   return agencyView(row)
 }
 export async function getOwned(id: string, session: Session) {
@@ -323,8 +345,11 @@ export async function publishedListingsForAnalytics(s: Session) {
     agencyId: s.agencyId,
     publicationStatus: PUBLIC,
   })
-  // Reuse the same authorized cover and project location as the listing page.
-  return hydrateMany(rows)
+  // Rankings need the authorized cover and location, never contact details
+  // or the separate all-time view totals.
+  return (await loadListings(rows, undefined, 'traffic')).map(
+    ({ property }) => property,
+  )
 }
 async function validateRefs(
   p: Record<string, unknown>,
@@ -614,9 +639,24 @@ export async function deleteMedia(id: string, s: Session) {
   await eraseObject(text(row.storagePath))
   await editProperty(propertyId, {}, s)
 }
-export async function readMedia(
-  id: string,
-): Promise<{ bytes: Uint8Array; contentType: string; name: string } | null> {
+export async function resolveMedia(id: string, listing: string | null) {
+  if (listing) {
+    // The hint lets us check publication and the file in parallel. Neither
+    // the URL nor the cached catalogue is proof that the photo is public.
+    const [photo, property] = await Promise.all([
+      one('property_media', { id, propertyId: listing, kind: 'image' }),
+      one('properties', { id: listing, publicationStatus: PUBLIC }),
+    ])
+    if (
+      !photo ||
+      !property ||
+      photo.propertyId !== property.id ||
+      photo.agencyId !== property.agencyId
+    )
+      return null
+    // Uploads get a new UUID and cannot overwrite an existing object.
+    return { etag: '"photo-' + id + '"', read: () => readMediaFile(photo) }
+  }
   const row = await one('property_media', { id })
   if (!row || !supportedMedia(row)) return null
   const p = await one('properties', {
@@ -629,7 +669,7 @@ export async function readMedia(
       (await getSession())?.agencyId !== p.agencyId)
   )
     return null
-  return readMediaFile(row)
+  return { etag: null, read: () => readMediaFile(row) }
 }
 async function readMediaFile(row: Row) {
   const key = String(row.storagePath),
@@ -744,13 +784,8 @@ export async function recordEvent(
     createdAt: now(),
   })
 }
-export async function overview(s: Session) {
-  const [records, leads, visits, events] = await Promise.all([
-    list('properties', { agencyId: s.agencyId }),
-    list('enquiries', { agencyId: s.agencyId }),
-    list('site_visits', { agencyId: s.agencyId }),
-    list('property_events', { agencyId: s.agencyId }),
-  ])
+async function recentInventory(s: Session) {
+  const records = await list('properties', { agencyId: s.agencyId })
   // A single hydration covers the latest four of each type and the combined
   // view. Switching tabs requires no additional database or browser requests.
   const active = records
@@ -761,12 +796,36 @@ export async function overview(s: Session) {
       active.filter((row) => row.listingType === type).slice(0, 4),
     ),
   )
+  const recent = await loadListings(
+    active.filter((row) => latest.has(row)),
+    s,
+    'overview',
+  )
+  return { records, active, recent }
+}
+export async function overview(s: Session) {
+  const [{ records, active, recent }, leads, visits, events] = await Promise.all([
+    recentInventory(s),
+    list('enquiries', { agencyId: s.agencyId }),
+    list('site_visits', { agencyId: s.agencyId }),
+    list('property_events', { agencyId: s.agencyId }),
+  ])
+  // These are the same agency-scoped events used by the overview totals.
+  const views = new Map<string, number>()
+  for (const event of events) {
+    if (event.eventType !== 'view') continue
+    const id = text(event.propertyId)
+    views.set(id, (views.get(id) ?? 0) + 1)
+  }
   const summary = (type?: Property['listingType']) =>
     summarisePortfolio(records, leads, visits, events, type)
   return {
     ...summary(),
     byType: { sale: summary('sale'), rent: summary('rent') },
-    recent: await hydrateMany(active.filter((row) => latest.has(row)), s),
+    recent: recent.map(({ property }) => ({
+      ...property,
+      viewCount: views.get(property.id) ?? 0,
+    })),
     rentals: active
       .filter(
         (row) => row.listingType === 'rent' && row.availabilityStatus === 'rented',

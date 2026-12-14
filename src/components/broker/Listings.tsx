@@ -1,5 +1,5 @@
 'use client'
-import { useMemo, useState } from 'react'
+import { memo, useMemo, useState } from 'react'
 import { useScrollReveal } from '@/components/ui/use-scroll-reveal'
 import Image from 'next/image'
 import {
@@ -47,6 +47,7 @@ const filters: { key: FilterKey; name: string }[] = [
   { key: 'constructionStatus', name: 'Construction' },
 ]
 type Filters = Partial<Record<FilterKey, string>>
+const titleOrder = new Intl.Collator('en-IN', { numeric: true })
 function matches(rows: Property[], active: Filters) {
   return rows.filter(
     (p) =>
@@ -60,12 +61,14 @@ export type ListingSelection = {
   start: 'actions' | 'share' | 'availability'
 }
 
-export function ListingRow({
+export const ListingRow = memo(function ListingRow({
   p,
   onMenu,
+  compact = false,
 }: {
   p: Property
   onMenu: (selection: ListingSelection) => void
+  compact?: boolean
 }) {
   return (
     <article className="bk-listing">
@@ -76,9 +79,14 @@ export function ListingRow({
         <span className="bk-thumb">
           {p.coverUrl ? (
             <Image
-              unoptimized
+              unoptimized={!p.coverUrl.startsWith('/homes/')}
               width={80}
               height={80}
+              sizes={
+                compact
+                  ? '112px'
+                  : '(max-width: 767px) 112px, (max-width: 1279px) calc(91vw / 2 - 9px), 382px'
+              }
               src={p.coverUrl}
               alt=""
               loading="lazy"
@@ -152,7 +160,7 @@ export function ListingRow({
       )}
     </article>
   )
-}
+})
 export default function Listings({
   initialFilters,
 }: {
@@ -172,6 +180,7 @@ export default function Listings({
     if (location.search) history.replaceState(null, '', location.pathname)
   }
   const searched = useMemo(() => {
+    if (!search.trim()) return data ?? []
     const words = search.trim().toLowerCase().split(/\s+/)
     return (data || []).filter((p) => {
       const haystack = [
@@ -194,9 +203,7 @@ export default function Listings({
     const rows = matches(searched, active)
     if (sort === 'views') rows.sort((a, b) => b.viewCount - a.viewCount)
     if (sort === 'name')
-      rows.sort((a, b) =>
-        a.title.localeCompare(b.title, 'en-IN', { numeric: true }),
-      )
+      rows.sort((a, b) => titleOrder.compare(a.title, b.title))
     return rows
   }, [searched, active, sort])
   const matchCount = pending ? matches(searched, pending).length : 0

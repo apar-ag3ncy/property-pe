@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
-import Image, { getImageProps } from 'next/image'
-import { useRef, useState } from 'react'
+import Image from 'next/image'
+import { memo, useCallback, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import {
   BedDouble,
@@ -55,19 +55,16 @@ import { PropertyPreview } from './property-preview'
 import { useScrollReveal } from '@/components/ui/use-scroll-reveal'
 import { usePropertyCarousel } from './use-property-carousel'
 import { CarouselPosition } from './carousel-position'
-const coverSizes = {
-  featured: '(min-width: 1320px) 675px, (min-width: 768px) 52vw',
-  result:
-    '(min-width: 1320px) 290px, (min-width: 1152px) 22vw, (min-width: 900px) 30vw, (min-width: 768px) 44vw',
-}
+import { coverSizes, resultSizes } from './photo-sizes'
+
 function Cover({
   p,
   priority = false,
-  slot = 'result',
+  featured = false,
 }: {
   p: HomeSummary
   priority?: boolean
-  slot?: keyof typeof coverSizes
+  featured?: boolean
 }) {
   if (!p.coverUrl) {
     return (
@@ -76,35 +73,18 @@ function Cover({
       </div>
     )
   }
-  const source = {
-    src: p.coverUrl,
-    width: 900,
-    height: 670,
-    unoptimized: p.coverUrl.startsWith('/api/'),
-  }
-  const desktop = getImageProps({
-    ...source,
-    alt: p.title,
-    sizes: coverSizes[slot],
-  }).props
   return (
-    <picture className="cover-picture">
-      {desktop.srcSet && (
-        <source
-          media="(min-width: 768px)"
-          srcSet={desktop.srcSet}
-          sizes={desktop.sizes}
-        />
-      )}
-      <Image
-        {...source}
-        alt={p.title}
-        sizes="(max-width: 480px) 86vw, 425px"
-        className="property-photo"
-        loading={priority ? 'eager' : 'lazy'}
-        fetchPriority={priority ? 'high' : 'auto'}
-      />
-    </picture>
+    <Image
+      src={p.coverUrl}
+      width={900}
+      height={670}
+      unoptimized={p.coverUrl.startsWith('/api/')}
+      alt={p.title}
+      sizes={featured ? coverSizes : resultSizes}
+      className="property-photo"
+      loading={priority ? 'eager' : 'lazy'}
+      fetchPriority={priority ? 'high' : featured ? 'low' : 'auto'}
+    />
   )
 }
 function CardRates({
@@ -172,6 +152,65 @@ function listingLabel(p: HomeSummary) {
   return p.listingType === 'sale' ? 'For sale' : 'For rent'
 }
 
+const FeaturedProperty = memo(function FeaturedProperty({
+  p,
+  active,
+  prefetch,
+  share,
+}: {
+  p: HomeSummary
+  active: boolean
+  prefetch: boolean
+  share: Share
+}) {
+  return (
+    <>
+      <PropertyPreview
+        p={p}
+        featured
+        cover={<Cover p={p} featured priority={active} />}
+        prefetch={prefetch}
+        actions={
+          <>
+            <SaveButton id={p.id} title={p.title} overlay />
+            <QuickShare p={p} share={share} />
+          </>
+        }
+      >
+        <span className="sale-tag">
+          <i />
+          {listingLabel(p)}
+        </span>
+        <div className="feature-title">
+          <h3>{p.title}</h3>
+          <p>
+            <MapPin size={14} />
+            {locationLabel(p)}
+          </p>
+          <div className="home-facts">
+            {p.configuration && (
+              <span>
+                <BedDouble size={16} /> {p.configuration}
+              </span>
+            )}
+            {!!p.carpetArea && (
+              <span>
+                <Maximize2 size={14} /> {areaLabel(p.carpetArea)}
+              </span>
+            )}
+            {p.viewCount > 0 && (
+              <span>
+                <Eye size={15} /> {viewCountLabel(p.viewCount)}
+              </span>
+            )}
+          </div>
+        </div>
+      </PropertyPreview>
+      <CardRates p={p} featured />
+    </>
+  )
+})
+
 function Discovery({
   share,
   items,
@@ -188,6 +227,10 @@ function Discovery({
     0,
     items.findIndex((p) => p.slug === selectedHome),
   )
+  // Keep the snap slots and every grid result, but don't hydrate a second
+  // copy of the entire catalogue. Prepare each neighbour before a swipe and
+  // retain the travelled range so long map glides can cross real cards.
+  const [[first, last], setRange] = useState([initial, initial])
   function setView(key: 'view' | 'home', value?: string) {
     const url = new URL(window.location.href)
     if (value) url.searchParams.set(key, value)
@@ -200,9 +243,10 @@ function Discovery({
     marker,
     select,
     onScroll,
-  } = usePropertyCarousel(items.length, initial, (index) =>
-    setView('home', index ? items[index].slug : undefined),
-  )
+  } = usePropertyCarousel(items.length, initial, (index) => {
+    setRange(([low, high]) => [Math.min(low, index), Math.max(high, index)])
+    setView('home', index ? items[index].slug : undefined)
+  })
   const rest = items.filter((_, index) => active !== index)
   const othersRef = useScrollReveal('.compact-pic', items[active].id)
   const noun = residential
@@ -261,48 +305,14 @@ function Discovery({
           <div ref={trackRef} className="feature-rail" onScroll={onScroll}>
             {items.map((p, i) => (
               <article className="feature-card" key={p.id} inert={active !== i}>
-                <PropertyPreview
-                  p={p}
-                  featured
-                  cover={<Cover p={p} priority={i === initial} slot="featured" />}
-                  prefetch={i === active && !mapOpen}
-                  actions={
-                    <>
-                      <SaveButton id={p.id} title={p.title} overlay />
-                      <QuickShare p={p} share={share} />
-                    </>
-                  }
-                >
-                  <span className="sale-tag">
-                    <i />
-                    {listingLabel(p)}
-                  </span>
-                  <div className="feature-title">
-                    <h3>{p.title}</h3>
-                    <p>
-                      <MapPin size={14} />
-                      {locationLabel(p)}
-                    </p>
-                    <div className="home-facts">
-                      {p.configuration && (
-                        <span>
-                          <BedDouble size={16} /> {p.configuration}
-                        </span>
-                      )}
-                      {!!p.carpetArea && (
-                        <span>
-                          <Maximize2 size={14} /> {areaLabel(p.carpetArea)}
-                        </span>
-                      )}
-                      {p.viewCount > 0 && (
-                        <span>
-                          <Eye size={15} /> {viewCountLabel(p.viewCount)}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </PropertyPreview>
-                <CardRates p={p} featured />
+                {(i === 0 || (i >= first - 1 && i <= last + 1)) && (
+                  <FeaturedProperty
+                    p={p}
+                    active={i === active}
+                    prefetch={i === active && !mapOpen}
+                    share={share}
+                  />
+                )}
               </article>
             ))}
           </div>
@@ -331,7 +341,13 @@ function Discovery({
     </>
   )
 }
-function CompactProperty({ p, share }: { p: HomeSummary; share: Share }) {
+const CompactProperty = memo(function CompactProperty({
+  p,
+  share,
+}: {
+  p: HomeSummary
+  share: Share
+}) {
   return (
     <article className="compact-property">
       <PropertyPreview
@@ -356,7 +372,8 @@ function CompactProperty({ p, share }: { p: HomeSummary; share: Share }) {
       <CardRates p={p} />
     </article>
   )
-}
+})
+
 export function Explore({
   properties,
   demo = false,
@@ -431,10 +448,13 @@ export function Explore({
     change(patch)
     setSheet(null)
   }
-  function share(p: HomeSummary) {
-    setSharing(p)
-    if (!preview) track(p.id, 'share')
-  }
+  const share = useCallback(
+    (p: HomeSummary) => {
+      setSharing(p)
+      if (!preview) track(p.id, 'share')
+    },
+    [preview],
+  )
   return (
     <>
       <BrandHeader preview={preview}>

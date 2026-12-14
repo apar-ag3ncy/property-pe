@@ -31,6 +31,7 @@ import {
 import { rememberVisit, track } from './local'
 import { usePropertyCarousel } from './use-property-carousel'
 import { CarouselPosition } from './carousel-position'
+import { coverSizes } from './photo-sizes'
 import { visitClock, visitTimeLabel } from './visit-time'
 export function ViewEvent({ id }: { id: string }) {
   const last = useRef('')
@@ -70,13 +71,13 @@ export function Gallery({
               <Image
                 width={1000}
                 height={800}
-                sizes="(max-width: 480px) 92vw, (max-width: 767px) 440px, (max-width: 1023px) calc(100vw / 2), (max-width: 1319px) calc(100vw / 1.84), 720px"
+                sizes={coverSizes}
                 unoptimized={src.startsWith('/api/')}
                 className="property-photo"
                 src={src}
                 alt={title + ' · photograph ' + (i + 1)}
-                fetchPriority={i === 0 ? 'high' : 'auto'}
-                loading={i === 0 ? 'eager' : 'lazy'}
+                fetchPriority={i === index ? 'high' : 'low'}
+                loading={i === index ? 'eager' : 'lazy'}
               />
             </button>
           ))}
@@ -137,6 +138,7 @@ export function Gallery({
                 unoptimized={src.startsWith('/api/')}
                 alt=""
                 loading="lazy"
+                fetchPriority="low"
               />
             </button>
           ))}
@@ -184,6 +186,7 @@ function EnlargedPhotos({
             src={src}
             alt={title + ' · photograph ' + (i + 1)}
             aria-hidden={i !== index}
+            fetchPriority={i === index ? 'high' : 'low'}
             loading={i === index ? 'eager' : 'lazy'}
           />
         ))}

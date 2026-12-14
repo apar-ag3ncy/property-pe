@@ -92,7 +92,15 @@ export function Overview() {
           {scope !== 'sale' && data && data.rentals.length > 0 && (
             <RentalTracker rentals={data.rentals} onChanged={refresh} />
           )}
-          <PropertyTraffic key={trafficRevision} scope={scope} />
+        </>
+      )}
+      {/* Fetch the report alongside inventory, keeping its place below the
+          metrics without showing an out-of-order panel while they load. */}
+      {(stats || !error) && (
+        <PropertyTraffic key={trafficRevision} scope={scope} ready={!!stats} />
+      )}
+      {stats && recent && (
+        <>
           <BuyerActivity stats={stats} />
           <section className="bk-recent-listings">
             <div className="bk-section-heading">
@@ -104,7 +112,7 @@ export function Overview() {
             {recent.length ? (
               <div className="bk-recent-grid" ref={recentRef}>
                 {recent.map((p) => (
-                  <ListingRow key={p.id} p={p} onMenu={setSelected} />
+                  <ListingRow key={p.id} p={p} onMenu={setSelected} compact />
                 ))}
               </div>
             ) : (

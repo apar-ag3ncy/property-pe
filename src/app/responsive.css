@@ -3,8 +3,7 @@
   display: none;
 }
 
-.browse-intro,
-.cover-picture {
+.browse-intro {
   display: contents;
 }
 

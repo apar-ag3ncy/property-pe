@@ -6,6 +6,7 @@ import path from 'node:path'
 import { AppError, isDemo, isPublicPreview } from './validation'
 import { gatewayFetch, supabaseConfig } from './config'
 import { previewRows } from './sample-catalog'
+import { invalidateCatalog } from './catalog-cache'
 
 export type Table =
   | 'agencies'
@@ -259,6 +260,7 @@ export async function insert(table: Table, row: Row) {
     .select()
     .single()
   failed(error)
+  invalidateCatalog(table)
   return appRow(data)
 }
 export async function update(
@@ -297,6 +299,7 @@ export async function update(
     .match(dbFields(filter))
     .select()
   failed(error)
+  if (data?.length) invalidateCatalog(table)
   return (data || []).map(appRow)
 }
 export async function remove(table: Table, filter: Filter) {
@@ -310,6 +313,7 @@ export async function remove(table: Table, filter: Filter) {
   }
   const { error } = await cloud().from(table).delete().match(dbFields(filter))
   failed(error)
+  invalidateCatalog(table)
 }
 export async function limit(key: string, maximum: number, seconds: number) {
   if (isDemo()) {

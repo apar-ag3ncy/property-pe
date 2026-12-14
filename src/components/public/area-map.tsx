@@ -196,7 +196,8 @@ function MapCard({
         {home.coverUrl && (
           <Image
             unoptimized={home.coverUrl.startsWith('/api/')}
-            loading="eager"
+            loading="lazy"
+            fetchPriority="low"
             src={home.coverUrl}
             width={64}
             height={64}
@@ -565,6 +566,8 @@ function MapMarker({
     content.className = 'area-map-photo'
     if (home.coverUrl) {
       const img = document.createElement('img')
+      img.fetchPriority = 'low'
+      img.decoding = 'async'
       // The bundled sample covers are large. Only load a thumbnail for a pin.
       img.src = home.coverUrl.startsWith('/homes/')
         ? getImageProps({ src: home.coverUrl, alt: '', width: 48, height: 48 }).props.src

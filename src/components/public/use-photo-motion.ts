@@ -28,17 +28,24 @@ export function usePhotoMotion(
         media.add(
           '(prefers-reduced-motion: no-preference)',
           () => {
-            const photos = Array.from(list.children, (slide) =>
-              slide.matches('img') ? slide : slide.querySelector('img'),
-            )
+            // Snap slots stay mounted. Resolve a photo on first travel because
+            // its featured card might not have been loaded when motion started.
+            const photos: HTMLImageElement[] = []
+            const slides = list.children
             function swipe(progress: number) {
               for (
                 let i = Math.floor(progress);
                 i <= Math.ceil(progress);
                 i++
               ) {
-                const photo = photos[i]
-                if (!(photo instanceof HTMLElement)) continue
+                const slide = slides[i]
+                const photo =
+                  photos[i] ??
+                  (slide instanceof HTMLImageElement
+                    ? slide
+                    : slide?.querySelector('img'))
+                if (!photo) continue
+                photos[i] = photo
                 const offset = progress - i
                 photo.style.setProperty('--pan', String(offset))
                 photo.style.setProperty('--depth', String(Math.abs(offset)))
