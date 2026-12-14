@@ -28,6 +28,7 @@ import './overview.css'
 import type { Property } from '@/lib/server/types'
 import { ListingRow, type ListingSelection } from './Listings'
 import { ListingActions } from './ListingActions'
+import { PropertyTraffic } from './PropertyTraffic'
 
 type OverviewData = PortfolioStats & {
   byType: Record<'sale' | 'rent', PortfolioStats>
@@ -44,6 +45,7 @@ export function Overview() {
     useData<OverviewData>('/api/overview')
   const [selected, setSelected] = useState<ListingSelection | null>(null)
   const [scope, setScope] = useState<Scope>('all')
+  const [trafficRevision, setTrafficRevision] = useState(0)
   const stats = scope === 'all' ? data : data?.byType[scope]
   const recent = data?.recent
     .filter((p) => scope === 'all' || p.listingType === scope)
@@ -79,6 +81,7 @@ export function Overview() {
       {stats && recent && (
         <>
           <Metrics scope={scope} stats={stats} />
+          <PropertyTraffic scope={scope} revision={trafficRevision} />
           <BuyerActivity stats={stats} />
           <section className="bk-recent-listings">
             <div className="bk-section-heading">
@@ -113,8 +116,10 @@ export function Overview() {
             if (
               !next?.id ||
               next.publicationStatus !== selected.property.publicationStatus
-            )
+            ) {
+              setTrafficRevision((n) => n + 1)
               return refresh()
+            }
             setData(
               (current) =>
                 current && {

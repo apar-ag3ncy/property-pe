@@ -215,7 +215,9 @@ export function BuyerActivity({ stats }: { stats: PortfolioStats }) {
   const events = new Map(stats.events.map((e) => [e.type, e.count]))
   return (
     <section className="bk-buyer-activity" aria-label="Buyer activity">
-      <h2>Buyer activity</h2>
+      <h2>
+        Buyer activity <span className="bk-activity-range">All time</span>
+      </h2>
       <ViewingGauge {...stats} />
       <dl>
         {(

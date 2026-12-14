@@ -313,6 +313,14 @@ export async function ownProperties(s: Session) {
     ),
   )
 }
+export async function publishedListingsForAnalytics(s: Session) {
+  const rows = await list('properties', {
+    agencyId: s.agencyId,
+    publicationStatus: PUBLIC,
+  })
+  // Reuse the same authorized cover and project location as the listing page.
+  return hydrateMany(rows)
+}
 async function validateRefs(
   p: Record<string, unknown>,
   s: Session,

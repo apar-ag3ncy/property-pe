@@ -5,6 +5,11 @@ import * as auth from '@/lib/server/auth'
 import * as data from '@/lib/server/data'
 import { list, one, update, constraintError } from '@/lib/server/store'
 import { adminUsername } from '@/lib/server/config'
+import {
+  analyticsConfig,
+  periodSchema,
+  propertyTraffic,
+} from '@/lib/server/cloudflare'
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 type Context = { params: Promise<{ resource: string[] }> }
@@ -134,6 +139,43 @@ async function handle(req: Request, ctx: Context) {
     }
     const s = await auth.requireSession()
     if (route === 'overview' && get && !id) return reply(await data.overview(s))
+    if (route === 'analytics' && get && parts.length === 1) {
+      const period = periodSchema.parse(
+        new URL(req.url).searchParams.get('period') ?? '24h',
+      )
+      const config = analyticsConfig.safeParse({
+        account: process.env.CLOUDFLARE_ACCOUNT_ID,
+        site: process.env.CLOUDFLARE_SITE_TAG,
+        token: process.env.CLOUDFLARE_ANALYTICS_TOKEN,
+      })
+      if (!config.success)
+        throw new rules.AppError(
+          503,
+          'Cloudflare reporting is not configured for this workspace.',
+        )
+
+      const listings = await data.publishedListingsForAnalytics(s)
+      const adminEmail = auth.usernameEmail()
+      const includePublicPages =
+        !!adminEmail && s.email.toLowerCase() === adminEmail.toLowerCase()
+      try {
+        return reply(
+          await propertyTraffic(
+            config.data,
+            period,
+            s.agencyId,
+            listings,
+            includePublicPages,
+          ),
+        )
+      } catch {
+        // Upstream errors may include account identifiers or query details.
+        throw new rules.AppError(
+          502,
+          'Cloudflare could not load these views. Try again shortly.',
+        )
+      }
+    }
     if (route === 'properties') {
       if (get && !action)
         return reply(

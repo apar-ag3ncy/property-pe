@@ -44,6 +44,14 @@ Sale cards show an illustrative monthly EMI. The example assumes 60% down, a 20-
 
 The card's view count comes from recorded property-page views. Repeat visits count as views. Opening a card image or sharing a link does not add a view.
 
+### Cloudflare property views
+
+Agent workspace → Overview ranks the signed-in agency’s published listings by Cloudflare page views over the last 24 hours or 7 days. Sale and rent filters apply before ranking. The configured administrator also sees web visits and page views for these listings plus Explore, Saved and Visits. Web visits count entries to the site. The separate all-time Buyer activity section uses the app’s own event records.
+
+The existing production beacon collects traffic. To read it, configure `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_SITE_TAG` from the Web Analytics report URL, then store `CLOUDFLARE_ANALYTICS_TOKEN` as a production-only Vercel secret. Grant only [Account Analytics Read](https://developers.cloudflare.com/analytics/graphql-api/getting-started/authentication/api-token-auth/) on the relevant Cloudflare account. Never reuse the public beacon ID as the site tag. If the domain changes, update the beacon guard and report hostname together.
+
+The signed-in endpoint excludes bots and caches successful counts for up to two minutes per server instance. Cloudflare may take a few minutes to process new views. Missing configuration or a failed query shows a separate error without changing the all-time totals.
+
 ## Architecture
 
 Next.js App Router, React, TypeScript and Tailwind CSS serve the public pages and Agent workspace. The shared sheet uses Radix's accessible dialog primitive in the shadcn component structure. Lucide supplies interface icons. GSAP animates button feedback, scroll-linked property photos, listing reveals and enquiry confirmations. Lenis smooths vertical wheel and trackpad scrolling. Touch momentum, sideways swipes and sheet scrolling stay native. Carousels also support mouse dragging. GSAP eases the release and arrow selections while the position indicator follows the actual slide. Card previews reserve their space and fade in when decoded. Reduced motion keeps navigation instant and disables photo effects and smoothing.
