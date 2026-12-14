@@ -73,8 +73,8 @@ function Count({ value }: { value: number }) {
   )
 }
 
-function Meter({ index, fraction }: { index: number; fraction: number }) {
-  if (index === 0) {
+function Meter({ status, fraction }: { status?: string; fraction: number }) {
+  if (!status) {
     return (
       <svg className="bk-towers" viewBox="0 0 78 52" aria-hidden>
         <path d="M2 51V21l20-7v37Z" fill="#797979" />
@@ -89,7 +89,7 @@ function Meter({ index, fraction }: { index: number; fraction: number }) {
       </svg>
     )
   }
-  if (index === 2) {
+  if (status === 'available') {
     return (
       <svg className="bk-ring" viewBox="0 0 56 56" aria-hidden>
         <circle cx="28" cy="28" r="23" strokeOpacity=".13" />
@@ -108,7 +108,7 @@ function Meter({ index, fraction }: { index: number; fraction: number }) {
       </svg>
     )
   }
-  const bars = index === 1 ? 6 : 14
+  const bars = status === 'sold' ? 14 : 6
   return (
     <span className="bk-bar-meter" aria-hidden>
       {Array.from({ length: bars }, (_, i) => (
@@ -131,8 +131,10 @@ export function Metrics({ stats, scope }: Props) {
   const rental = scope === 'rent'
   const metrics = [
     { title: 'Properties', count: stats.total },
-    { title: 'Published', count: stats.published, status: 'published' },
     { title: 'Available', count: stats.available, status: 'available' },
+    scope === 'all'
+      ? { title: 'Rented', count: stats.rented, status: 'rented' }
+      : { title: 'Reserved', count: stats.reserved, status: 'reserved' },
     {
       title: rental ? 'Rented' : 'Sold',
       count: rental ? stats.rented : stats.sold,
@@ -141,9 +143,9 @@ export function Metrics({ stats, scope }: Props) {
   ]
   return (
     <section className="bk-metrics" aria-label="Property totals">
-      {metrics.map(({ title, count, status }, index) => (
+      {metrics.map(({ title, count, status }) => (
         <Link
-          key={index}
+          key={title}
           className="bk-metric"
           href={listingPath(scope, status)}
         >
@@ -153,7 +155,7 @@ export function Metrics({ stats, scope }: Props) {
               <Count value={count} />
             </strong>
             <Meter
-              index={index}
+              status={status}
               fraction={stats.total ? count / stats.total : 0}
             />
           </div>

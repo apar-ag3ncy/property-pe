@@ -2,7 +2,6 @@
 import { useState } from 'react'
 import { useScrollReveal } from '@/components/ui/use-scroll-reveal'
 import {
-  Clock3,
   Plus,
   Building2,
   Users,
@@ -22,18 +21,15 @@ import {
   useData,
 } from './client'
 import { BuyerActivity, Metrics, listingPath, type Scope } from './Portfolio'
-import type { PortfolioStats } from '@/lib/server/overview'
+import type { overview } from '@/lib/server/data'
 import '@/components/ui/card-style-picker.css'
 import './overview.css'
-import type { Property } from '@/lib/server/types'
 import { ListingRow, type ListingSelection } from './Listings'
 import { ListingActions } from './ListingActions'
 import { PropertyTraffic } from './PropertyTraffic'
+import { RentalTracker } from './RentalTracker'
 
-type OverviewData = PortfolioStats & {
-  byType: Record<'sale' | 'rent', PortfolioStats>
-  recent: Property[]
-}
+type OverviewData = Awaited<ReturnType<typeof overview>>
 const scopes = [
   ['all', 'All'],
   ['sale', 'For sale'],
@@ -50,7 +46,10 @@ export function Overview() {
   const recent = data?.recent
     .filter((p) => scope === 'all' || p.listingType === scope)
     .slice(0, 4)
-  const recentRef = useScrollReveal<HTMLDivElement>('.bk-thumb', recent?.map((p) => p.id).join(':') ?? '')
+  const recentRef = useScrollReveal<HTMLDivElement>(
+    '.bk-thumb',
+    recent?.map((p) => p.id).join(':') ?? '',
+  )
   return (
     <>
       <div className="bk-overview-header">
@@ -72,15 +71,27 @@ export function Overview() {
             </button>
           ))}
         </div>
-        <span>
-          <Clock3 size={15} aria-hidden /> All time
-        </span>
+        {stats && (
+          <div className="bk-inventory-links">
+            {scope === 'all' && stats.reserved > 0 && (
+              <Link href={listingPath(scope, 'reserved')}>
+                {stats.reserved} reserved <ArrowUpRight size={15} aria-hidden />
+              </Link>
+            )}
+            <Link href={listingPath(scope, 'published')}>
+              {stats.published} published <ArrowUpRight size={15} aria-hidden />
+            </Link>
+          </div>
+        )}
       </div>
       <Feedback error={error} retry={refresh} />
       {!stats && !error && <Loading />}
       {stats && recent && (
         <>
           <Metrics scope={scope} stats={stats} />
+          {scope !== 'sale' && data && data.rentals.length > 0 && (
+            <RentalTracker rentals={data.rentals} onChanged={refresh} />
+          )}
           <PropertyTraffic key={trafficRevision} scope={scope} />
           <BuyerActivity stats={stats} />
           <section className="bk-recent-listings">
@@ -111,8 +122,6 @@ export function Overview() {
           {...selected}
           onClose={() => setSelected(null)}
           onChanged={(next) => {
-            // Publication changes affect the totals. A card style edit only
-            // changes the updated listing and its position in the recent list.
             if (
               !next?.id ||
               next.publicationStatus !== selected.property.publicationStatus
@@ -120,6 +129,12 @@ export function Overview() {
               setTrafficRevision((n) => n + 1)
               return refresh()
             }
+            if (
+              next.availabilityStatus !==
+                selected.property.availabilityStatus ||
+              next.leaseEndDate !== selected.property.leaseEndDate
+            )
+              return refresh()
             setData(
               (current) =>
                 current && {

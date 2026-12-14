@@ -80,6 +80,8 @@ export interface Property {
   propertyAge: number | null
   constructionStatus: string
   availabilityStatus: string
+  /** Agency workspace only. Public projections omit the field entirely. */
+  leaseEndDate?: string | null
   possessionDate: string
   address: string
   locality: string

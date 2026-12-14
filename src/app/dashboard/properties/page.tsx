@@ -4,7 +4,9 @@ import Listings from '@/components/broker/Listings'
 const initialFilters = z.object({
   listingType: z.enum(['sale', 'rent']).optional(),
   publicationStatus: z.literal('published').optional(),
-  availabilityStatus: z.enum(['available', 'sold', 'rented']).optional(),
+  availabilityStatus: z
+    .enum(['available', 'reserved', 'sold', 'rented'])
+    .optional(),
 })
 
 export default async function Page({

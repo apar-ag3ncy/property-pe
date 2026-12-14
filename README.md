@@ -34,6 +34,14 @@ Open **Share** in Explore, Saved or a property page. Choose **Signature black**,
 4. Tap **Share card** on a listing or the share icon beside a published home in the Agent workspace. Choose **WhatsApp & DMs** (1080 × 1350) or **Stories & status** (1080 × 1920). **Share card & link** opens the phone’s app picker with the selected JPEG and the listing’s `#rates` link. **Save image** downloads that same JPEG. Use **Copy link** if the receiving app drops captions or to add an Instagram link sticker. Sharing a URL alone uses the separate 1200 × 630 link preview. The picker reuses prepared images until the sheet closes. It skips loading the other size in advance when the browser reports Data Saver or a 2G connection.
 5. Review enquiries and visit requests in **Inbox**. Set the agent phone, WhatsApp number and other agency contact information under **More → Settings** to enable direct contact actions.
 
+### Rental follow-ups and completed sales
+
+In **Agent workspace → Overview → All**, tap **Rented** or **Sold** to view the matching homes. The totals include drafts and published listings. Archiving removes a listing from these counts and from follow-ups. Publication controls which listings buyers can see. Changing availability leaves publication alone and updates the badge on a published listing.
+
+Use **Update status** on a listing. Choose **Reserved** for a temporary hold. Choose **Sold** to close a sale without reminders. For a rental, choose **Rented** and optionally enter a lease end date. Only the property's agency sees that date. **Rental follow-ups** lists past dates, leases ending within 30 calendar days in India, missing dates and then later leases. These reminders appear in the workspace only.
+
+Tap a rental to save a new end date after renewal. When you've confirmed the property is vacant, choose **Available** to clear the current lease date. A date passing never changes availability automatically. The tracker stores the current lease date only.
+
 ## Map and locations
 
 On phones, use **Map view** to see matching properties and **Card view** to return to the selected home. On desktop the map and photos appear side by side. Choose a photo pin to select a property. Location permission is optional. Use **Expand** to browse the larger map. The location button centres the map on your device and shows approximate straight-line distance to the selected pin. Your position is kept in page memory. In the property editor, check the pin before saving, since coordinates will be public on a published listing. Without coordinates, the original Mumbai localities use labelled area centres. For other areas, enter coordinates to add a pin. Leaflet loads the map from OpenStreetMap with attribution.
@@ -76,6 +84,8 @@ Choose **one** deployment mode per Supabase project. Both use `SUPABASE_URL`, `S
 
 ### Shared project with isolated tables
 
+For rental tracking, apply `supabase/isolated/20261214124032_isolated_rental_tracking.sql` once after the base schema and before deploying the updated app. Use only this follow-up migration on an existing shared installation. It adds a nullable lease end date to `pp_properties`. Existing rentals start without a date. Correct any sale listings marked rented or rental listings marked sold before applying the constraint.
+
 1. Run `supabase/isolated/001_property_pe.sql` once in the Supabase SQL editor. This installation uses only `pp_` tables, a private `property-pe-media` bucket and a restricted Edge Function. Leave the standalone migrations unapplied. Existing Auth accounts and sign-up triggers remain untouched. The SQL fails on a conflicting bucket or table name.
 2. Run `node scripts/provision-supabase.mjs` locally and enter the admin email and a unique password at the hidden password prompts. The script creates a private SQL file under the ignored `.property-pe/` directory with a salted scrypt verifier. Run that file in the Supabase SQL editor. Repeating setup preserves existing credentials. For a password change, run `node scripts/provision-supabase.mjs --rotate-password` and apply the generated SQL, which also revokes existing sessions for that admin. Email recovery is disabled in this mode.
 3. Generate a random 32-byte gateway token in a password manager. Put the raw token only in Vercel's sensitive `PROPERTY_PE_EDGE_TOKEN` variable. Run `node scripts/provision-supabase.mjs --gateway-hash` locally and paste the token at its hidden prompt. Set `PROPERTY_PE_EDGE_TOKEN_HASH` in [Supabase Edge Function secrets](https://supabase.com/docs/guides/functions/secrets) to the resulting SHA-256 hex digest. The function uses the project's built-in service role key. Leave the service key unset in Vercel.
@@ -83,6 +93,8 @@ Choose **one** deployment mode per Supabase project. Both use `SUPABASE_URL`, `S
 5. Redeploy Vercel after setting the variables. Sign in at `/login`, update the agency contact details, create a draft and upload a photo. Verify a signed-out browser can see the photo and property page only after publication.
 
 ### Dedicated project with Supabase Auth
+
+The rental tracking migration for a dedicated database is `supabase/migrations/20261214124031_rental_tracking.sql`. It targets the unprefixed `properties` table.
 
 1. Create a Supabase project. Apply the SQL files in `supabase/migrations` in numbered order using the SQL editor or Supabase CLI. The first sets up the agency, property, media and enquiry tables, access policies and private storage bucket. The second adds aggregate property view counts. For an existing installation, apply the outstanding migrations.
 2. Create a broker account in **Authentication → Users**. In the SQL editor insert an agency and connect the user's Auth UUID to a broker profile. Replace the variables in the following example with actual values before running it.

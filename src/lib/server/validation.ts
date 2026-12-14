@@ -123,6 +123,13 @@ export const property = z
     furnishingStatus: str(80),
     propertyAge: numeric,
     availabilityStatus: z.enum(['available', 'reserved', 'sold', 'rented']),
+    leaseEndDate: z.iso
+      .date('Enter a valid lease end date')
+      .refine(
+        (value) => !value.startsWith('0000-'),
+        'Enter a valid lease end date',
+      )
+      .nullable(),
     ...area,
     postalCode: str(16),
     mapsUrl: url,

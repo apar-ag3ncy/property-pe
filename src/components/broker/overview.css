@@ -17,17 +17,27 @@
 }
 .bk-overview-tools {
   margin-block: 20px 14px;
+  flex-wrap: wrap;
 }
-.bk-overview-tools > span {
+.bk-inventory-links,
+.bk-inventory-links a {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 3px;
   font-size: 14px;
   white-space: nowrap;
   color: #515151;
 }
-.bk-scope {
-  width: min(74%, 300px);
+.bk-inventory-links {
+  gap: 16px;
+  margin-left: auto;
+}
+.bk-inventory-links a {
+  min-height: 40px;
+}
+.bk-overview-tools .bk-scope {
+  flex: 1 0 194px;
+  max-width: 300px;
   font-size: 15px;
   font-weight: 700;
 }
@@ -113,16 +123,16 @@
   border-radius: inherit;
   transform-origin: 50% 100%;
 }
-.bk-metric:nth-child(2) .bk-bar-meter {
+.bk-metric:nth-child(3) .bk-bar-meter {
   gap: 4px;
 }
-.bk-metric:nth-child(2) .bk-bar-meter i {
+.bk-metric:nth-child(3) .bk-bar-meter i {
   opacity: 0.58;
 }
-.bk-metric:nth-child(2) .bk-bar-meter i:nth-last-child(-n + 3) {
+.bk-metric:nth-child(3) .bk-bar-meter i:nth-last-child(-n + 3) {
   opacity: 0.8;
 }
-.bk-metric:nth-child(2) .bk-bar-meter i:last-child {
+.bk-metric:nth-child(3) .bk-bar-meter i:last-child {
   opacity: 1;
 }
 .bk-ring {
@@ -137,6 +147,84 @@
   text-anchor: middle;
   stroke: none;
   fill: currentColor;
+}
+.bk-rentals {
+  background: white;
+  border-radius: 21px;
+  margin-top: clamp(12px, 1.4vw, 20px);
+  padding-inline: clamp(14px, 1.9vw, 26px);
+}
+.bk-rentals summary,
+.bk-lease-list button {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  align-items: center;
+  padding-block: 14px;
+  cursor: pointer;
+  list-style: none;
+  text-align: left;
+  line-height: 1.25;
+}
+.bk-rentals summary::-webkit-details-marker {
+  display: none;
+}
+.bk-rentals summary strong {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+.bk-calendar-icon {
+  background: #171717;
+  color: white;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.bk-rentals small {
+  display: block;
+  margin-top: 3px;
+  color: var(--bk-muted);
+  font-size: 14px;
+}
+.bk-rentals summary > svg {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.bk-rentals[open] summary > svg {
+  transform: rotate(180deg);
+}
+.bk-lease-list {
+  max-height: min(46dvh, 390px);
+  overflow: auto;
+}
+.bk-root .bk-lease-list button {
+  border-top: 1px solid #e8e8e8;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  outline-offset: -2px;
+}
+.bk-lease-list button > span:first-child {
+  flex: 1;
+}
+.bk-lease-list button > span:nth-child(2) {
+  max-width: 46%;
+  text-align: right;
+}
+.bk-lease-list button > svg {
+  flex-shrink: 0;
+}
+@media (hover: hover) {
+  .bk-lease-list button:hover,
+  .bk-rentals summary:hover {
+    background: #f8f8f8;
+  }
+  .bk-inventory-links a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
 }
 .bk-buyer-activity {
   background: #121212;
@@ -273,10 +361,11 @@
   border-radius: 13px;
 }
 @media (max-width: 359px) {
-  .bk-scope {
+  .bk-overview-tools .bk-scope {
+    flex-basis: 180px;
     font-size: 13px;
   }
-  .bk-overview-tools > span {
+  .bk-inventory-links a {
     font-size: 13px;
   }
   .bk-overview-header .bk-create {
@@ -311,10 +400,10 @@
   .bk-overview-tools {
     margin: 24px 0 16px;
   }
-  .bk-scope {
+  .bk-overview-tools .bk-scope {
     font-size: 16px;
   }
-  .bk-overview-tools > span {
+  .bk-inventory-links a {
     font-size: 16px;
     gap: 7px;
   }

@@ -35,6 +35,7 @@ export function summarisePortfolio(
     viewed: published.filter((r) => viewed.has(r.id)).length,
     available: active.filter((p) => p.availabilityStatus === 'available')
       .length,
+    reserved: active.filter((p) => p.availabilityStatus === 'reserved').length,
     sold: active.filter((p) => p.availabilityStatus === 'sold').length,
     rented: active.filter((p) => p.availabilityStatus === 'rented').length,
     enquiries,

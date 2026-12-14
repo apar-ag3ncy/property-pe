@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { stationHomes } from '../src/lib/server/station-samples.ts'
+import { summary } from '../src/lib/presentation.ts'
 import {
   defaultSearch,
   findHomes,
@@ -33,6 +34,24 @@ const homes = [
 ]
 const matches = (patch) =>
   findHomes(homes, { ...defaultSearch, ...patch }).map((p) => p.title)
+
+test('property highlights use published facts and leave missing counts unknown', () => {
+  const listing = {
+    ...home,
+    bedrooms: 3,
+    bathrooms: null,
+    shortDescription: 'A study opens onto the balcony.',
+    agencyId: 'private',
+    media: [],
+  }
+  const preview = summary(listing)
+  assert.equal(preview.bedrooms, 3)
+  assert.equal(preview.bathrooms, null)
+  assert.equal(preview.carpetArea, home.carpetArea)
+  assert.equal('shortDescription' in preview, false)
+  assert.equal('agencyId' in preview, false)
+  assert.equal('media' in preview, false)
+})
 
 test('each Mumbai station has a distinct sample with a cover and a searchable line', () => {
   const listings = stationHomes.map((p) => ({

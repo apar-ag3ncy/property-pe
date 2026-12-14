@@ -1,0 +1,41 @@
+.bk-status-summary {
+  display: grid;
+  gap: 3px;
+  overflow-wrap: anywhere;
+  margin-top: -6px;
+}
+.bk-status-summary strong {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+.bk-status-summary span {
+  color: var(--bk-muted);
+  font-size: 14px;
+}
+.bk-availability-fields {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.bk-availability-fields legend {
+  padding: 0;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.bk-availability-fields .bk-scope {
+  width: 100%;
+  font-size: 15px;
+  background: #eee;
+}
+.bk-lease-field .bk-hint {
+  margin-top: 8px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.bk-lease-field svg {
+  display: inline;
+  vertical-align: -1px;
+  margin-right: 5px;
+}

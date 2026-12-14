@@ -116,7 +116,7 @@ export async function serveCard(
           property.id,
           property.cardVersion,
           property.viewCount,
-          cardDesignVersion,
+          cardDesignVersion[theme],
           agency?.updatedAt,
           theme,
           format,

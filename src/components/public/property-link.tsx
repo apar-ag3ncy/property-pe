@@ -69,7 +69,7 @@ export function PropertyLink({
   ...props
 }: Pick<
   ComponentProps<typeof Link>,
-  'href' | 'className' | 'aria-label' | 'children'
+  'href' | 'className' | 'aria-label' | 'aria-describedby' | 'onClick' | 'children'
 > & { featured?: boolean; result?: boolean }) {
   const anchor = useRef<HTMLAnchorElement>(null)
   const [intent, setIntent] = useState(false)

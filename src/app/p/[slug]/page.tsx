@@ -1,13 +1,10 @@
 import type { Metadata } from 'next'
-import { cache, type ReactNode } from 'react'
+import { cache } from 'react'
 import { notFound } from 'next/navigation'
 import {
   ArrowUpRight,
   BedDouble,
   Building2,
-  Check,
-  ChevronDown,
-  FileDown,
   Layers,
   MapPin,
   Maximize2,
@@ -17,11 +14,9 @@ import { isDemo, isPublicPreview } from '@/lib/server/validation'
 import {
   areaLabel,
   cardRateLabel,
-  dateLabel,
   locationLabel,
   priceLabel,
   readable,
-  rupees,
   shareImagePath,
   summary,
 } from '@/lib/presentation'
@@ -34,6 +29,12 @@ import {
   Gallery,
   ViewEvent,
 } from '@/components/public/detail-actions'
+import {
+  ListingFacts,
+  ListingFooter,
+  ListingCharges,
+  UnitRate,
+} from '@/components/public/listing-facts'
 import '@/components/public/detail-desktop.css'
 export const dynamic = 'force-dynamic'
 const resolve = cache(getPublishedProperty)
@@ -82,41 +83,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     },
   }
 }
-function Rows({
-  items,
-}: {
-  items: [string, string | number | null | undefined][]
-}) {
-  return (
-    <dl className="detail-rows">
-      {items
-        .filter(([, v]) => v != null && v !== '')
-        .map(([label, v]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-    </dl>
-  )
-}
-function Disclosure({
-  title,
-  children,
-}: {
-  title: string
-  children: ReactNode
-}) {
-  return (
-    <details className="detail-group">
-      <summary>
-        {title}
-        <ChevronDown size={18} />
-      </summary>
-      <div>{children}</div>
-    </details>
-  )
-}
 export default async function PropertyPage({ params }: Props) {
   const { slug } = await params,
     p = await resolve(slug)
@@ -126,47 +92,7 @@ export default async function PropertyPage({ params }: Props) {
     site = siteOrigin(),
     s = summary(p)
   const gallery = [...new Set([p.coverUrl, ...p.images].filter(Boolean))]
-  const specs: [string, string | number | null][] = [
-    ['Type', readable(p.propertyType)],
-    ['Bedrooms', p.bedrooms],
-    ['Bathrooms', p.bathrooms],
-    ['Balconies', p.balconies],
-    ['Floor', p.floorNumber],
-    ['Total floors', p.totalFloors],
-    ['Built-up area', p.builtUpArea && areaLabel(p.builtUpArea)],
-    [
-      'Super built-up area',
-      p.superBuiltUpArea && areaLabel(p.superBuiltUpArea),
-    ],
-    ['Parking', p.parking],
-    ['Facing', p.facing],
-    ['Furnishing', readable(p.furnishingStatus)],
-    ['Age', p.propertyAge != null ? p.propertyAge + ' years' : null],
-    ['Construction', readable(p.constructionStatus)],
-    ['Possession', p.possessionDate ? dateLabel(p.possessionDate) : null],
-  ]
-  const charges: [string, string | null][] = [
-    [
-      p.listingType === 'rent' ? 'Monthly rent per sq ft' : 'Price per sq ft',
-      p.price != null && p.carpetArea && p.priceDisplayType !== 'on-request'
-        ? rupees(Math.round(p.price / p.carpetArea))
-        : null,
-    ],
-    [
-      'Maintenance',
-      p.maintenanceCharges != null ? rupees(p.maintenanceCharges) : null,
-    ],
-    ['Parking', p.parkingCharges != null ? rupees(p.parkingCharges) : null],
-    [
-      'Additional charges',
-      p.additionalCharges != null ? rupees(p.additionalCharges) : null,
-    ],
-    ['Negotiable', p.negotiable ? 'Yes' : null],
-  ]
-  const files = p.media.filter(
-      (m) => m.kind === 'floor-plan' || m.kind === 'brochure',
-    ),
-    loc = locationLabel(p)
+  const loc = locationLabel(p)
   const address = [p.address, p.locality, p.city, p.state, p.postalCode]
     .filter(Boolean)
     .join(', ')
@@ -207,6 +133,7 @@ export default async function PropertyPage({ params }: Props) {
               {p.listingType === 'rent' ? 'For rent' : 'For sale'}
             </span>
             <span>
+              {p.floorNumber != null && readable(p.propertyType) + ' · '}
               {preview ? 'Sample listing' : readable(p.availabilityStatus)}
             </span>
           </div>
@@ -225,9 +152,11 @@ export default async function PropertyPage({ params }: Props) {
             <div className="price-line">
               <strong>{priceLabel(p)}</strong>
               {p.negotiable && <small>Negotiable</small>}
+              <UnitRate property={p} />
             </div>
             <EmiIllustration property={s} />
           </div>
+          <ListingCharges property={p} />
           <div className="spec-strip">
             {p.configuration && (
               <div>
@@ -248,7 +177,7 @@ export default async function PropertyPage({ params }: Props) {
                 <Layers size={20} />
                 <strong>
                   {p.floorNumber}
-                  {p.totalFloors ? ' of ' + p.totalFloors : ''}
+                  {p.totalFloors != null ? ' of ' + p.totalFloors : ''}
                 </strong>
                 <small>Floor</small>
               </div>
@@ -271,105 +200,10 @@ export default async function PropertyPage({ params }: Props) {
               )}
             </section>
           )}
-          <Disclosure title="Property details">
-            <Rows items={specs} />
-          </Disclosure>
-          {charges.some(([, v]) => v != null) && (
-            <Disclosure title="Price details">
-              <Rows items={charges} />
-            </Disclosure>
-          )}
-          {!!p.amenities.length && (
-            <Disclosure title="Amenities">
-              <ul className="amenities">
-                {p.amenities.map((am) => (
-                  <li key={am}>
-                    <Check size={15} />
-                    {am}
-                  </li>
-                ))}
-              </ul>
-            </Disclosure>
-          )}
-          {!!(loc || p.address || p.landmarks || maps) && (
-            <Disclosure title="Location">
-              {address && <p>{address}</p>}
-              {p.landmarks && <p>Nearby · {p.landmarks}</p>}
-              {maps && (
-                <a
-                  className="inline-link"
-                  href={maps}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  View area on map <ArrowUpRight size={16} />
-                </a>
-              )}
-            </Disclosure>
-          )}
-          {!!(
-            p.developerName ||
-            p.projectName ||
-            p.reraStatus ||
-            a?.agentReraNumber
-          ) && (
-            <Disclosure title="Project & registration">
-              <Rows
-                items={[
-                  ['Project', p.projectName],
-                  ['Developer', p.developerName],
-                  ['Project RERA status', readable(p.reraStatus)],
-                  ['Project registration', p.reraNumber],
-                  ['Agent registration', a?.agentReraNumber],
-                ]}
-              />
-              {p.developerDescription && <p>{p.developerDescription}</p>}
-              {p.reraVerificationUrl && (
-                <a
-                  className="inline-link"
-                  href={p.reraVerificationUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  View registration record <ArrowUpRight size={16} />
-                </a>
-              )}
-            </Disclosure>
-          )}
-          {(files.length > 0 || p.videoUrl) && (
-            <Disclosure title="Plans & media">
-              {files.map((f) => (
-                <a
-                  className="document-link"
-                  href={f.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  key={f.id}
-                >
-                  <FileDown size={18} />
-                  {f.name || readable(f.kind)}
-                  <ArrowUpRight size={15} />
-                </a>
-              ))}
-              {p.videoUrl && (
-                <a
-                  href={p.videoUrl}
-                  className="inline-link"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Watch property video <ArrowUpRight size={16} />
-                </a>
-              )}
-            </Disclosure>
-          )}
-          <section className="detail-share">
-            <div>
-              <h2>Property card</h2>
-              <p>Ref. {p.referenceNumber}</p>
-            </div>
+          <ListingFacts property={p} address={address} maps={maps} />
+          <ListingFooter property={p} agentRegistration={a?.agentReraNumber}>
             <ShareCard property={s} siteUrl={site} preview={preview} />
-          </section>
+          </ListingFooter>
         </div>
         {!preview && (
           <aside

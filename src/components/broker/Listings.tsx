@@ -9,6 +9,7 @@ import {
   Building2,
   Ellipsis,
   Plus,
+  Pencil,
   Search,
   Share2,
   SlidersHorizontal,
@@ -20,6 +21,7 @@ import {
   PageTitle,
   Sheet,
   label,
+  when,
   useData,
   WorkspaceLink as Link,
 } from './client'
@@ -55,7 +57,7 @@ function matches(rows: Property[], active: Filters) {
 
 export type ListingSelection = {
   property: Property
-  start: 'actions' | 'share'
+  start: 'actions' | 'share' | 'availability'
 }
 
 export function ListingRow({
@@ -87,8 +89,10 @@ export function ListingRow({
         </span>
         <span className="bk-listing-copy">
           <span className="bk-status-txt">
-            {label(p.publicationStatus)} · {label(p.availabilityStatus)} ·{' '}
-            {p.listingType === 'sale' ? 'For sale' : 'For rent'}
+            {label(p.publicationStatus)} ·{' '}
+            {p.listingType === 'sale' ? 'Sale' : 'Rental'}
+            {p.publicationStatus === 'archived' &&
+              ' · ' + label(p.availabilityStatus)}
           </span>
           <strong>{p.title}</strong>
           <span>{locationLabel(p) || 'Location pending'}</span>
@@ -129,6 +133,23 @@ export function ListingRow({
           <Ellipsis size={20} />
         </button>
       </div>
+      {p.publicationStatus !== 'archived' && (
+        <button
+          type="button"
+          className="bk-listing-status"
+          aria-haspopup="dialog"
+          onClick={() => onMenu({ property: p, start: 'availability' })}
+        >
+          <strong>{label(p.availabilityStatus)}</strong>
+          <span className="sr-only"> for {p.title} </span>
+          {p.availabilityStatus === 'rented'
+            ? p.leaseEndDate
+              ? 'Lease ends ' + when(p.leaseEndDate)
+              : 'Add end date'
+            : 'Update status'}
+          <Pencil size={14} aria-hidden />
+        </button>
+      )}
     </article>
   )
 }
@@ -179,7 +200,10 @@ export default function Listings({
     return rows
   }, [searched, active, sort])
   const matchCount = pending ? matches(searched, pending).length : 0
-  const gridRef = useScrollReveal<HTMLDivElement>('.bk-thumb', filtered.map((p) => p.id).join(':'))
+  const gridRef = useScrollReveal<HTMLDivElement>(
+    '.bk-thumb',
+    filtered.map((p) => p.id).join(':'),
+  )
   const totalFilters = Object.values(active).filter(Boolean).length
   return (
     <>
@@ -232,11 +256,7 @@ export default function Listings({
                 updateFilters({ ...active, publicationStatus: status })
               }
             >
-              {status
-                ? status === 'draft'
-                  ? 'Drafts'
-                  : label(status)
-                : 'Active'}
+              {status ? (status === 'draft' ? 'Drafts' : label(status)) : 'All'}
             </button>
           ))}
         </div>
@@ -339,7 +359,9 @@ export default function Listings({
                   }
                 >
                   <option value="">
-                    {key === 'publicationStatus' ? 'All active' : 'All'}
+                    {key === 'publicationStatus'
+                      ? 'All except archived'
+                      : 'All'}
                   </option>
                   {[
                     ...new Set(

@@ -230,6 +230,9 @@ test(
     )
     assert.equal(privatePreview.headers.get('etag'), null)
     await png(privatePreview, 1200, 630)
+    const editorialDraft = await card('?theme=editorial&format=portrait', { cookie })
+    assert.equal(editorialDraft.headers.get('cache-control'), 'private, no-store')
+    await png(editorialDraft, 1080, 1350)
     assert.equal((await card()).status, 404)
 
     // Make typography deterministic across image scans. Randomly generated
@@ -447,6 +450,14 @@ test(
           [metadata.format, metadata.width, metadata.height],
           ['jpeg', 1080, height],
         )
+        if (theme === 'editorial') {
+          // The silver treatment belongs to the frame, never the photograph.
+          const pixel = await sharp(bytes)
+            .extract({ left: 540, top: height / 2, width: 1, height: 1 })
+            .raw()
+            .toBuffer()
+          assert.ok(pixel[0] > 190 && pixel[1] < 80 && pixel[2] < 60)
+        }
         await assertNoQr(bytes)
         previousTag = response.headers.get('etag')
         assert.ok(previousTag)

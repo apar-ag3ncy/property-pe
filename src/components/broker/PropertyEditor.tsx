@@ -49,6 +49,7 @@ import {
   shareImagePath,
 } from '@/lib/presentation'
 import { ListingActions, listingPrice } from './ListingActions'
+import { AvailabilityFields } from './Availability'
 import { preparePhoto } from './prepare-photo'
 import './property-editor.css'
 
@@ -300,6 +301,8 @@ export default function PropertyEditor({
       </label>
     )
   }
+  const closed =
+    draft.availabilityStatus === 'rented' || draft.availabilityStatus === 'sold'
   const selectField = (
     key: Key,
     name: string,
@@ -310,6 +313,7 @@ export default function PropertyEditor({
       {name}
       <select
         aria-label={name}
+        disabled={key === 'listingType' && closed}
         value={String(draft[key] ?? '')}
         onChange={(e) => set(key, e.target.value)}
       >
@@ -356,6 +360,7 @@ export default function PropertyEditor({
   }
   async function save(extra: Draft = {}) {
     const patch = { ...changes, ...extra }
+    if (draft.availabilityStatus !== 'rented') delete patch.leaseEndDate
     if (saved && !Object.keys(patch).length) return saved
     const p = saved
       ? await request<Property>('/api/properties/' + saved.id, 'PATCH', patch)
@@ -579,6 +584,32 @@ export default function PropertyEditor({
                   '',
                 )}
               </div>
+              <AvailabilityFields
+                listingType={draft.listingType || 'sale'}
+                status={draft.availabilityStatus || 'available'}
+                endDate={draft.leaseEndDate ?? null}
+                onStatus={(status) => set('availabilityStatus', status)}
+                onDate={(date) => set('leaseEndDate', date)}
+              />
+              {closed && (
+                <p className="bk-hint">
+                  To switch between sale and rent, first select Available or
+                  Reserved.
+                </p>
+              )}
+              {saved &&
+                (saved.publicationStatus === 'published' ||
+                  saved.leaseEndDate) &&
+                draft.availabilityStatus !== saved.availabilityStatus && (
+                  <p className="bk-hint">
+                    {saved.publicationStatus === 'published' &&
+                      'Saving updates the public listing to “' +
+                        label(draft.availabilityStatus) +
+                        '”. '}
+                    {saved.leaseEndDate &&
+                      'Saving clears the previous lease end date.'}
+                  </p>
+                )}
               {textField('configuration', 'Configuration', 'text', {
                 placeholder: 'e.g. 2 BHK',
                 maxLength: 50,
@@ -627,12 +658,6 @@ export default function PropertyEditor({
                   step: 1,
                 })}
               </div>
-              {selectField(
-                'availabilityStatus',
-                'Availability',
-                ['available', 'reserved', 'sold', 'rented'],
-                '',
-              )}
               {selectField(
                 'constructionStatus',
                 'Construction',

@@ -1,6 +1,16 @@
 'use client'
 import { useRef, useState } from 'react'
-import { Archive, Check, Copy, Eye, Pencil, Share2, Undo2 } from 'lucide-react'
+import {
+  Archive,
+  Check,
+  CircleDot,
+  Copy,
+  Eye,
+  Pencil,
+  Share2,
+  Undo2,
+} from 'lucide-react'
+import { AvailabilitySheet } from './Availability'
 import type { Property, Theme } from '@/lib/server/types'
 import { CardSharePanel } from '@/components/ui/image-share-actions'
 import {
@@ -60,10 +70,10 @@ export function ListingActions({
   property: Property
   onClose: () => void
   onChanged: (p?: Property) => void
-  start?: 'actions' | 'share'
+  start?: 'actions' | 'share' | 'availability'
 }) {
   const [view, setView] = useState<
-    'actions' | 'share' | 'archive' | 'unpublish'
+    'actions' | 'share' | 'archive' | 'unpublish' | 'availability'
   >(start)
   const [theme, setTheme] = useState(p.cardTheme)
   const [cardVersion] = useState(p.cardVersion)
@@ -121,6 +131,11 @@ export function ListingActions({
     } finally {
       setBusy(false)
     }
+  }
+  if (view === 'availability') {
+    return (
+      <AvailabilitySheet property={p} onClose={onClose} onChanged={onChanged} />
+    )
   }
   return (
     <Sheet
@@ -182,6 +197,12 @@ export function ListingActions({
             <Pencil size={19} />
             Edit listing
           </Link>
+          {p.publicationStatus !== 'archived' && (
+            <button onClick={() => setView('availability')}>
+              <CircleDot size={19} />
+              Update status
+            </button>
+          )}
           {live ? (
             <>
               <Link href={publicPath}>

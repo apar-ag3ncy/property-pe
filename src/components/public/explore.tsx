@@ -51,6 +51,7 @@ import {
 import { CardSharePanel } from '@/components/ui/image-share-actions'
 import './browse.css'
 import { PropertyLink } from './property-link'
+import { PropertyPreview } from './property-preview'
 import { useScrollReveal } from '@/components/ui/use-scroll-reveal'
 import { usePropertyCarousel } from './use-property-carousel'
 import { CarouselPosition } from './carousel-position'
@@ -260,46 +261,47 @@ function Discovery({
           <div ref={trackRef} className="feature-rail" onScroll={onScroll}>
             {items.map((p, i) => (
               <article className="feature-card" key={p.id} inert={active !== i}>
-                <div className="feature-image">
-                  <PropertyLink
-                    href={'/p/' + p.slug}
-                    aria-label={'View ' + p.title}
-                    featured={i === active && !mapOpen}
-                  >
-                    <Cover p={p} priority={i === initial} slot="featured" />
-                    <div className="photo-scrim" />
-                    <span className="sale-tag">
-                      <i />
-                      {listingLabel(p)}
-                    </span>
-                    <div className="feature-title">
-                      <h3>{p.title}</h3>
-                      <p>
-                        <MapPin size={14} />
-                        {locationLabel(p)}
-                      </p>
-                      <div className="home-facts">
-                        {p.configuration && (
-                          <span>
-                            <BedDouble size={16} /> {p.configuration}
-                          </span>
-                        )}
-                        {!!p.carpetArea && (
-                          <span>
-                            <Maximize2 size={14} /> {areaLabel(p.carpetArea)}
-                          </span>
-                        )}
-                        {p.viewCount > 0 && (
-                          <span>
-                            <Eye size={15} /> {viewCountLabel(p.viewCount)}
-                          </span>
-                        )}
-                      </div>
+                <PropertyPreview
+                  p={p}
+                  featured
+                  cover={<Cover p={p} priority={i === initial} slot="featured" />}
+                  prefetch={i === active && !mapOpen}
+                  actions={
+                    <>
+                      <SaveButton id={p.id} title={p.title} overlay />
+                      <QuickShare p={p} share={share} />
+                    </>
+                  }
+                >
+                  <span className="sale-tag">
+                    <i />
+                    {listingLabel(p)}
+                  </span>
+                  <div className="feature-title">
+                    <h3>{p.title}</h3>
+                    <p>
+                      <MapPin size={14} />
+                      {locationLabel(p)}
+                    </p>
+                    <div className="home-facts">
+                      {p.configuration && (
+                        <span>
+                          <BedDouble size={16} /> {p.configuration}
+                        </span>
+                      )}
+                      {!!p.carpetArea && (
+                        <span>
+                          <Maximize2 size={14} /> {areaLabel(p.carpetArea)}
+                        </span>
+                      )}
+                      {p.viewCount > 0 && (
+                        <span>
+                          <Eye size={15} /> {viewCountLabel(p.viewCount)}
+                        </span>
+                      )}
                     </div>
-                  </PropertyLink>
-                  <SaveButton id={p.id} title={p.title} overlay />
-                  <QuickShare p={p} share={share} />
-                </div>
+                  </div>
+                </PropertyPreview>
                 <CardRates p={p} featured />
               </article>
             ))}
@@ -332,15 +334,16 @@ function Discovery({
 function CompactProperty({ p, share }: { p: HomeSummary; share: Share }) {
   return (
     <article className="compact-property">
-      <PropertyLink
-        result
-        className="compact-overview"
-        href={'/p/' + p.slug}
-        aria-label={'View ' + p.title}
+      <PropertyPreview
+        p={p}
+        cover={<Cover p={p} />}
+        actions={
+          <>
+            <SaveButton id={p.id} title={p.title} />
+            <QuickShare p={p} share={share} />
+          </>
+        }
       >
-        <div className="compact-pic">
-          <Cover p={p} />
-        </div>
         <div className="compact-text">
           <small>
             {listingLabel(p)} · {p.configuration || readable(p.propertyType)}
@@ -349,11 +352,7 @@ function CompactProperty({ p, share }: { p: HomeSummary; share: Share }) {
           <h3>{p.title}</h3>
           <p>{locationLabel(p)}</p>
         </div>
-      </PropertyLink>
-      <div className="result-actions">
-        <SaveButton id={p.id} title={p.title} />
-        <QuickShare p={p} share={share} />
-      </div>
+      </PropertyPreview>
       <CardRates p={p} />
     </article>
   )

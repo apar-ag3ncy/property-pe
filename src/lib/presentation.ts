@@ -119,6 +119,8 @@ export type HomeSummary = Pick<
   | 'listingType'
   | 'propertyType'
   | 'configuration'
+  | 'bedrooms'
+  | 'bathrooms'
   | 'price'
   | 'priceDisplayType'
   | 'carpetArea'
@@ -142,6 +144,8 @@ export function summary(p: Property): HomeSummary {
     listingType,
     propertyType,
     configuration,
+    bedrooms,
+    bathrooms,
     price,
     priceDisplayType,
     carpetArea,
@@ -164,6 +168,8 @@ export function summary(p: Property): HomeSummary {
     listingType,
     propertyType,
     configuration,
+    bedrooms,
+    bathrooms,
     price,
     priceDisplayType,
     carpetArea,
@@ -181,8 +187,12 @@ export const shareSizes = {
 } as const
 export type ShareFormat = keyof typeof shareSizes
 
-// Refresh cached social images whenever the shared card artwork changes.
-export const cardDesignVersion = '5'
+// Invalidate both the share URL and its ETag only for the changed artwork.
+export const cardDesignVersion = {
+  signature: '5',
+  editorial: '6',
+  classic: '5',
+} as const
 export function cardPath(
   p: Pick<Property, 'slug' | 'cardTheme' | 'cardVersion'>,
   format = 'landscape',
@@ -197,7 +207,7 @@ export function cardPath(
     new URLSearchParams({
       format,
       theme,
-      v: cardDesignVersion + '-' + p.cardVersion,
+      v: cardDesignVersion[theme] + '-' + p.cardVersion,
     }).toString()
   )
 }

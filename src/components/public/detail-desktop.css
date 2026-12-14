@@ -108,12 +108,6 @@
   .detail-story .about-property p {
     max-width: 65ch;
   }
-  .detail-story .detail-group summary {
-    min-height: 53px;
-  }
-  .detail-story .amenities {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .detail-contact-panel {
     position: sticky;
     top: 24px;
@@ -239,9 +233,7 @@
   gap: 5px;
   overflow-wrap: anywhere;
 }
-.detail-location svg,
-.document-link svg,
-.inline-link svg {
+.detail-location svg {
   flex-shrink: 0;
 }
 .detail-overview .detail-location a svg {
@@ -390,34 +382,6 @@
   overflow-wrap: anywhere;
 }
 
-.detail-story .detail-group summary {
-  gap: 12px;
-}
-.detail-story .detail-group[open] > div {
-  background: #fff;
-  padding: 16px;
-  margin-bottom: 14px;
-  border-radius: 16px;
-}
-.detail-story .detail-group > div > p:first-child {
-  margin-top: 0;
-}
-.detail-story :is(.document-link, .inline-link) {
-  overflow-wrap: anywhere;
-  min-height: 44px;
-}
-.detail-story .detail-rows > div {
-  align-items: baseline;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--edge);
-}
-.detail-story .detail-rows > div:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-.detail-story .detail-rows dd {
-  font-weight: 700;
-}
 .detail-contact-panel .inline-request > a {
   display: inline-flex;
   flex: 1;
@@ -507,7 +471,6 @@
 }
 @media (hover: hover) {
   .detail-location a:hover,
-  .detail-story :is(.document-link, .inline-link):hover,
   .broker-contact a:hover {
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -541,7 +504,6 @@
   .detail-thumbnails button[aria-pressed='false'] img {
     scale: calc(1.04 - .04 * var(--action-active, 0));
   }
-  .detail-group summary svg,
   .detail-thumbnails button,
   .date-shortcuts button,
   .emi-adjust {
@@ -551,17 +513,8 @@
       background 180ms ease,
       color 180ms ease;
   }
-  .detail-group[open] > div {
-    animation: reveal-specs 180ms ease-out;
-  }
   .date-shortcuts button:active,
   .emi-adjust:active {
     transform: scale(0.97);
-  }
-}
-@keyframes reveal-specs {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
   }
 }

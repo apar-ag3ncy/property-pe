@@ -139,6 +139,8 @@ function localWhere(filter: Filter) {
   )
 }
 export function constraintError(message: string): AppError | null {
+  if (message.includes('"pp_listing_availability"'))
+    return new AppError(409, 'This listing changed. Refresh and try again.')
   if (message === 'pp_last_photo')
     return new AppError(
       409,

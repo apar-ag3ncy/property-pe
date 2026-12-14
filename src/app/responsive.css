@@ -217,9 +217,8 @@
     margin-top: 0;
   }
 
-  .compact-overview {
+  .compact-overview .preview-front {
     display: block;
-    border-radius: inherit;
   }
 
   .compact-pic {

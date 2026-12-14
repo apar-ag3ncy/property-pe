@@ -193,7 +193,7 @@ function projectListing(
 // Share the agency read with the contact panel during one server render only.
 const agencyRows = cache((id: string) => linked('agencies', 'id', [id]))
 
-async function loadListings(rows: Row[]) {
+async function loadListings(rows: Row[], owner?: Session) {
   const ids = (key: string) => rows.map((row) => text(row[key])).filter(Boolean)
   const agencyIds = [...new Set(ids('agencyId'))]
   const projectRows = linked('projects', 'id', ids('projectId'))
@@ -235,14 +235,18 @@ async function loadListings(rows: Row[]) {
       agency,
       viewCounts.get(row.id) ?? 0,
     )
+    // Keep private dates outside publicKeys, including for public pages
+    // viewed by a signed-in agent. Only workspace reads pass an owner.
+    if (owner && owner.agencyId === row.agencyId)
+      property.leaseEndDate = text(row.leaseEndDate) || null
     return { property, files, agency }
   })
 }
-async function hydrateMany(rows: Row[]): Promise<Property[]> {
-  return (await loadListings(rows)).map(({ property }) => property)
+async function hydrateMany(rows: Row[], owner?: Session): Promise<Property[]> {
+  return (await loadListings(rows, owner)).map(({ property }) => property)
 }
-async function hydrate(row: Row) {
-  return (await hydrateMany([row]))[0]
+async function hydrate(row: Row, owner?: Session) {
+  return (await hydrateMany([row], owner))[0]
 }
 function publicView(p: Property): Property {
   return p.priceDisplayType === 'on-request' ? { ...p, price: null } : p
@@ -304,13 +308,14 @@ export async function getOwned(id: string, session: Session) {
   return row
 }
 export async function readOwned(id: string, s: Session) {
-  return hydrate(await getOwned(id, s))
+  return hydrate(await getOwned(id, s), s)
 }
 export async function ownProperties(s: Session) {
   return hydrateMany(
     (await list('properties', { agencyId: s.agencyId })).sort((a, b) =>
       text(b.updatedAt).localeCompare(text(a.updatedAt)),
     ),
+    s,
   )
 }
 export async function publishedListingsForAnalytics(s: Session) {
@@ -354,8 +359,31 @@ async function validateRefs(
       throw new AppError(400, 'Invalid photo order.')
   }
 }
+// Validate the effective state because a PATCH can change just one field.
+function availabilityPatch(
+  p: Record<string, unknown>,
+  current: Record<string, unknown>,
+) {
+  const type = p.listingType ?? current.listingType
+  const status = p.availabilityStatus ?? current.availabilityStatus
+  if (status === 'sold' && type !== 'sale')
+    throw new AppError(422, 'Only a sale listing can be marked sold.')
+  if (status === 'rented' && type !== 'rent')
+    throw new AppError(422, 'Only a rental listing can be marked rented.')
+  if (status !== 'rented') {
+    if (p.leaseEndDate != null)
+      throw new AppError(
+        422,
+        'Mark the property rented before adding a lease end date.',
+      )
+    if (current.availabilityStatus === 'rented')
+      return { ...p, leaseEndDate: null }
+  }
+  return p
+}
 export async function createProperty(p: Record<string, unknown>, s: Session) {
   if (!p.title) throw new AppError(400, 'Enter a property name.')
+  p = availabilityPatch(p, blanks)
   await validateRefs(p, s)
   const id = randomUUID(),
     code = id.replaceAll('-', '').slice(0, 12),
@@ -382,7 +410,7 @@ export async function createProperty(p: Record<string, unknown>, s: Session) {
     cardVersion: nowAt,
     publicationStatus: 'draft',
   })
-  return hydrate(row)
+  return hydrate(row, s)
 }
 export async function editProperty(
   id: string,
@@ -394,6 +422,18 @@ export async function editProperty(
   if (p.cardTheme && Object.keys(p).length === 1)
     return writeProperty(id, p, s)
   const existing = await getOwned(id, s)
+  const tracking =
+    'listingType' in p || 'availabilityStatus' in p || 'leaseEndDate' in p
+  if (tracking) {
+    p = availabilityPatch(p, existing)
+    // A quick status change cannot affect the publication requirements.
+    if (
+      Object.keys(p).every(
+        (key) => key === 'availabilityStatus' || key === 'leaseEndDate',
+      )
+    )
+      return writeProperty(id, p, s, existing)
+  }
   await validateRefs(p, s, id)
   if ((p.publicationStatus ?? existing.publicationStatus) === 'published') {
     const effective = await hydrate({ ...existing, ...p })
@@ -407,21 +447,32 @@ export async function editProperty(
         'Published properties need a name, a location and a cover photograph.',
       )
   }
-  return writeProperty(id, p, s)
+  return writeProperty(id, p, s, tracking ? existing : undefined)
 }
 async function writeProperty(
   id: string,
   p: Record<string, unknown>,
   s: Session,
+  previous?: Row,
 ) {
   const t = now()
-  const rows = await update(
-    'properties',
-    { id, agencyId: s.agencyId },
-    { ...p, updatedAt: t, cardVersion: t },
-  )
+  // Postgres has a check constraint. Guard the equivalent SQLite JSON
+  // update against a simultaneous listing type or availability change.
+  const filter: Record<string, string> = { id, agencyId: s.agencyId }
+  if (previous && isDemo()) {
+    filter.listingType = text(previous.listingType)
+    filter.availabilityStatus = text(previous.availabilityStatus)
+  }
+  const dateOnly = 'leaseEndDate' in p && Object.keys(p).length === 1
+  const rows = await update('properties', filter, {
+    ...p,
+    updatedAt: t,
+    ...(dateOnly ? {} : { cardVersion: t }),
+  })
+  if (!rows[0] && previous)
+    throw new AppError(409, 'This listing changed. Refresh and try again.')
   if (!rows[0]) throw new AppError(404, 'Property not found.')
-  return hydrate(rows[0])
+  return hydrate(rows[0], s)
 }
 export async function setPublication(id: string, status: string, s: Session) {
   const row = await getOwned(id, s)
@@ -715,6 +766,17 @@ export async function overview(s: Session) {
   return {
     ...summary(),
     byType: { sale: summary('sale'), rent: summary('rent') },
-    recent: await hydrateMany(active.filter((row) => latest.has(row))),
+    recent: await hydrateMany(active.filter((row) => latest.has(row)), s),
+    rentals: active
+      .filter(
+        (row) => row.listingType === 'rent' && row.availabilityStatus === 'rented',
+      )
+      .map((row) => ({
+        id: row.id,
+        title: text(row.title),
+        referenceNumber: text(row.referenceNumber),
+        publicationStatus: row.publicationStatus as Property['publicationStatus'],
+        leaseEndDate: text(row.leaseEndDate) || null,
+      })),
   }
 }

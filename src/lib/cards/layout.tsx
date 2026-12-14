@@ -2,6 +2,7 @@
 import type { CSSProperties, ReactNode } from 'react'
 import type { Agency, Property, Theme } from '@/lib/server/types'
 import { Facade, SignatureIcon, SignatureRate } from './signature'
+import { EditorialPhoto, SilverTower, StoryLines } from './editorial'
 import {
   areaLabel,
   cardRate,
@@ -233,7 +234,7 @@ export function CardLayout({
   const story = format === 'story'
   const detailSize = (landscape: number, standard: number) =>
     wide ? landscape : story ? Math.round(standard * 1.22) : standard
-  const sample = theme === 'signature' && / · Sample$/i.test(p.title)
+  const sample = theme !== 'classic' && / · Sample$/i.test(p.title)
   const title = trim(
     (sample ? p.title.replace(/ · Sample$/i, '') : p.title) ||
       'Untitled property',
@@ -274,6 +275,17 @@ export function CardLayout({
     background: cover === undefined ? 'transparent' : '#fff',
     color: '#101010',
   }
+  const facts = [
+    {
+      icon: 'bed',
+      value:
+        theme === 'editorial' ? p.configuration : trim(p.configuration, 16),
+    },
+    { icon: 'area', value: area },
+    { icon: 'building', value: desc },
+  ] as const
+  const visibleFacts = facts.filter((fact) => fact.value)
+  const factLength = visibleFacts.map((item) => item.value).join('').length
 
   if (theme === 'signature') {
     const slot = signaturePhotoSize(format)
@@ -292,12 +304,6 @@ export function CardLayout({
             : wide
               ? 126
               : 116
-    const facts = [
-      { icon: 'bed', value: trim(p.configuration, 16) },
-      { icon: 'area', value: area },
-      { icon: 'building', value: desc },
-    ] as const
-    const visibleFacts = facts.filter((fact) => fact.value)
     const meta = [credit, footer].filter(Boolean).join('   /   ')
     const tight = square || long
     const spacing = px(tight ? 22 : wide ? 64 : 36)
@@ -395,11 +401,7 @@ export function CardLayout({
                 style={{
                   gap: px(36),
                   paddingTop: px(8),
-                  fontSize: px(
-                    visibleFacts.map((item) => item.value).join('').length > 36
-                      ? 30
-                      : 36,
-                  ),
+                  fontSize: px(factLength > 36 ? 30 : 36),
                 }}
               >
                 {visibleFacts.map(({ icon, value }, i) => (
@@ -487,153 +489,210 @@ export function CardLayout({
   }
 
   if (theme === 'editorial') {
-    const border = wide ? 28 : storyInsets.side
-    const radius = wide ? 26 : 44
-    const compact = wide || square
-    const description = [place, ...specs].filter(Boolean).join('  ·  ')
+    const dense = square || title.length > 34 || place.length > 38 || !!footer
+    const gap = wide ? (dense ? 13 : 22) : dense ? 22 : 36
+    const displaySize =
+      title.length > 46
+        ? 62
+        : title.length > 28
+          ? 79
+          : title.length > 16
+            ? 98
+            : title.length > 11
+              ? 120
+              : 146
+    const scale = wide ? 0.54 : square ? 0.88 : 1
+    const px = (value: number) => Math.round(value * scale)
     const attribution = [credit, footer].filter(Boolean).join('   /   ')
-    const rateSize = wide ? 36 : rate.length > 27 ? 40 : 50
+    const photo = (
+      <EditorialPhoto
+        cover={cover}
+        wide={wide}
+        views={p.viewCount > 0 ? views : undefined}
+      />
+    )
+
     return (
-      <Column
+      <div
         style={{
           ...root,
-          padding: story ? storyPadding : border,
-          gap: wide ? 16 : square ? 24 : 34,
-          background: '#ededeb',
+          display: 'flex',
+          position: 'relative',
+          padding: story ? storyPadding : wide ? 32 : 48,
+          gap: wide ? 40 : 0,
+          backgroundImage:
+            'linear-gradient(122deg, #d4d4d4 0%, #f3f3f3 36%, #cccccc 75%, #e5e5e5 100%)',
           wordBreak: 'break-word',
         }}
       >
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Logo src={blackLogo} size={wide ? 62 : square ? 80 : 96} />
-          <Row style={{ gap: wide ? 18 : 26 }}>
-            <span style={{ fontSize: detailSize(18, 25), color: '#565656' }}>
-              {reference}
-            </span>
+        {story && <StoryLines />}
+        <Column
+          style={{
+            width: wide ? 544 : '100%',
+            gap,
+            justifyContent: 'space-between',
+          }}
+        >
+          <Row style={{ gap: px(24), flexShrink: 0 }}>
+            <Logo src={blackLogo} size={px(113)} />
+            <span style={{ height: 1, flex: 1, background: '#878787' }} />
+            {reference && (
+              <span
+                style={{
+                  color: '#333',
+                  letterSpacing: px(3),
+                  fontSize: px(reference.length > 20 ? 21 : 28),
+                }}
+              >
+                {reference}
+              </span>
+            )}
             <Row
               style={{
+                background: '#141414',
+                color: 'white',
+                padding: px(16) + 'px ' + px(28) + 'px',
                 borderRadius: 99,
-                background: '#fff',
-                padding: wide ? '9px 18px' : '14px 28px',
-                fontSize: detailSize(22, 30),
+                fontSize: px(30),
                 fontWeight: 700,
-                gap: 14,
+                letterSpacing: px(2),
+                gap: px(14),
+                flexShrink: 0,
               }}
             >
               <span
                 style={{
-                  width: 12,
-                  height: 12,
-                  borderRadius: 12,
-                  background: '#121212',
+                  width: px(12),
+                  height: px(12),
+                  background: 'white',
+                  borderRadius: 20,
                 }}
               />
-              {label}
+              {label.toUpperCase() + (sample ? ' / SAMPLE' : '')}
             </Row>
           </Row>
-        </Row>
-        <Column style={{ gap: wide ? 6 : 12 }}>
-          <CardTitle
-            text={title}
-            size={titleSize(wide ? 52 : square ? 70 : 84)}
-          />
-          {description && (
-            <span
+          <Row
+            style={{
+              gap: px(20),
+              justifyContent: 'space-between',
+              flexShrink: 0,
+            }}
+          >
+            <Column style={{ flex: 1, gap: px(14) }}>
+              <CardTitle text={title} size={px(displaySize)} lineHeight={1} />
+              {place && (
+                <Row
+                  style={{
+                    gap: px(12),
+                    color: '#333',
+                    fontSize: px(place.length > 38 ? 33 : 44),
+                  }}
+                >
+                  <SignatureIcon name="pin" size={px(42)} color="#222" />
+                  {place}
+                </Row>
+              )}
+            </Column>
+            {cover && title.length < 29 && <SilverTower size={px(185)} />}
+          </Row>
+          {!wide && photo}
+          {!!visibleFacts.length && (
+            <Row
               style={{
-                color: '#474747',
-                fontSize: wide ? 24 : square ? 32 : 36,
+                flexShrink: 0,
+                justifyContent:
+                  visibleFacts.length > 2 ? 'space-between' : 'flex-start',
+                gap: px(factLength > 40 ? 12 : 24),
+                fontSize: px(factLength > 40 ? 28 : factLength > 33 ? 32 : 38),
+                fontWeight: 700,
               }}
             >
-              {description}
-            </span>
+              {visibleFacts.map(({ icon, value }, i) => (
+                <Row key={icon} style={{ gap: px(15) }}>
+                  {i > 0 && (
+                    <span
+                      style={{
+                        height: px(40),
+                        width: 1,
+                        background: '#909090',
+                        marginRight: px(22),
+                      }}
+                    />
+                  )}
+                  <SignatureIcon name={icon} size={px(42)} color="#171717" />
+                  <span
+                    style={{
+                      maxWidth: px(visibleFacts.length > 2 ? 360 : 490),
+                    }}
+                  >
+                    {value}
+                  </span>
+                </Row>
+              ))}
+            </Row>
           )}
-        </Column>
-        {/* Variable-length text gets priority over the photo crop. */}
-        <Row
-          style={{
-            flex: 1,
-            position: 'relative',
-            overflow: 'hidden',
-            borderRadius: radius,
-          }}
-        >
-          {cover ? (
-            <img
-              src={cover}
-              alt=""
-              style={{
-                position: 'absolute',
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-              }}
-            />
-          ) : (
-            <Photo src={null} width={width - border * 2} height={height} />
-          )}
-        </Row>
-        <Column
-          style={{
-            padding: wide ? '16px 24px' : square ? '24px 32px' : '32px 36px',
-            background: '#fff',
-            borderRadius: radius,
-            gap: compact ? 14 : 24,
-          }}
-        >
-          <Row style={{ justifyContent: 'space-between', gap: 16 }}>
-            <Column style={{ flex: 1, gap: 6 }}>
-              <span style={{ fontSize: rateSize, fontWeight: 700 }}>
-                {rate}
-              </span>
+          <Row
+            style={{
+              borderTop: '2px solid #858585',
+              paddingTop: gap,
+              justifyContent: 'space-between',
+              flexShrink: 0,
+            }}
+          >
+            <Column style={{ flex: 1, gap: px(9) }}>
+              <SignatureRate teaser={teaser} scale={scale} darkInk />
               {assumptions && (
-                <span style={{ fontSize: detailSize(18, 25), color: '#555' }}>
+                <span style={{ fontSize: wide ? 17 : 26, color: '#414141' }}>
                   {assumptions}
                 </span>
               )}
             </Column>
             <Row
               style={{
-                padding: wide ? '16px 24px' : '25px 34px',
+                padding:
+                  px(13) +
+                  'px ' +
+                  px(13) +
+                  'px ' +
+                  px(13) +
+                  'px ' +
+                  px(40) +
+                  'px',
                 background: '#121212',
-                borderRadius: 99,
-                color: '#fff',
+                borderRadius: 100,
+                color: 'white',
+                fontSize: px(43),
+                fontWeight: 700,
+                letterSpacing: -scale,
+                gap: px(24),
+              }}
+            >
+              Explore Rates
+              <Row
+                style={{
+                  background: '#efefef',
+                  padding: px(18),
+                  borderRadius: 80,
+                }}
+              >
+                <SignatureIcon name="arrow" size={px(44)} color="#101010" />
+              </Row>
+            </Row>
+          </Row>
+          {attribution && (
+            <span
+              style={{
+                fontSize: wide ? 16 : 23,
+                color: '#424242',
                 flexShrink: 0,
               }}
             >
-              <RatesLabel size={wide ? 25 : 35} />
-            </Row>
-          </Row>
-          <Row
-            style={{
-              justifyContent: 'space-between',
-              borderTop: '2px dashed #ccc',
-              paddingTop: compact ? 12 : 20,
-              color: '#4b4b4b',
-              fontSize: detailSize(20, 28),
-            }}
-          >
-            <Row style={{ gap: 12 }}>
-              <svg
-                width={detailSize(22, 32)}
-                height={detailSize(22, 32)}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-              >
-                <path d="M2 12S5.5 5 12 5s10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-              {views}
-            </Row>
-            {desc && <span>{desc}</span>}
-          </Row>
+              {attribution}
+            </span>
+          )}
         </Column>
-        {attribution && (
-          <span style={{ fontSize: detailSize(17, 22), color: '#555' }}>
-            {attribution}
-          </span>
-        )}
-      </Column>
+        {wide && photo}
+      </div>
     )
   }
 

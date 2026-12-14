@@ -13,16 +13,18 @@ const paths = {
 export function SignatureIcon({
   name,
   size,
+  color = 'white',
 }: {
   name: keyof typeof paths
   size: number
+  color?: string
 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24">
       <path
         d={paths[name]}
         fill="none"
-        stroke="white"
+        stroke={color}
         strokeWidth={name === 'arrow' ? 2.6 : 1.8}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -56,9 +58,11 @@ export function Facade({ width }: { width: number }) {
 export function SignatureRate({
   teaser,
   scale,
+  darkInk = false,
 }: {
   teaser: ReturnType<typeof cardRate>
   scale: number
+  darkInk?: boolean
 }) {
   const amount = teaser.monthly?.replace('₹', '')
   if (!amount)
@@ -75,7 +79,7 @@ export function SignatureRate({
       <span
         style={{
           fontSize: 28 * scale,
-          color: '#ccc',
+          color: darkInk ? '#373737' : '#ccc',
           letterSpacing: 3 * scale,
         }}
       >
@@ -85,7 +89,7 @@ export function SignatureRate({
         {/* The bundled DIN font has no rupee glyph. */}
         <svg width={size * 0.51} height={size * 0.7} viewBox="0 0 51 70">
           <path
-            fill="white"
+            fill={darkInk ? '#101010' : 'white'}
             d="M2 0h47l-4 8H32q3 3 4 8h13l-4 8h-9q-2 14-20 17l24 29H25L2 41v-8h9q12 0 14-9H0l4-8h21q-2-8-15-8H0Z"
           />
         </svg>
@@ -97,7 +101,7 @@ export function SignatureRate({
         <span
           style={{
             fontSize: 38 * scale,
-            color: '#ddd',
+            color: darkInk ? '#363636' : '#ddd',
             marginLeft: 7 * scale,
             marginTop: size * 0.35,
           }}

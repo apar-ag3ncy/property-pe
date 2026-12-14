@@ -14,7 +14,13 @@ let cover: Cover | undefined
 // be present in another slide, the map, and a comparison sheet.
 export function rememberCover(link: HTMLAnchorElement | null) {
   cover = undefined
-  if (!link || link.hash || matchMedia(reduced).matches) return
+  if (
+    !link ||
+    link.hash ||
+    link.closest('[data-highlights="true"]') ||
+    matchMedia(reduced).matches
+  )
+    return
   const image = link.querySelector<HTMLImageElement>('img.property-photo')
   if (!image?.naturalWidth) return
   const rect = (
