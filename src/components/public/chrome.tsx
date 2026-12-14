@@ -56,11 +56,11 @@ export function BrandHeader({
       )}
       <Navigation className="header-tabs" preview={preview} />
       {children}
+      {/* Leave the public document and its analytics behind on agent entry. */}
       {!back && (
-        <Link className="agent-login" href="/login">
+        <a className="agent-login" href="/login">
           Agent login <ArrowUpRight size={15} />
-          <OpeningPage />
-        </Link>
+        </a>
       )}
       <SaveNotice />
     </header>

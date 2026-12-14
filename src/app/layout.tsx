@@ -3,6 +3,7 @@ import { siteOrigin } from '@/lib/site'
 import { isPublicPreview } from '@/lib/server/validation'
 import { AppMotion } from '@/components/ui/app-motion'
 import { RouteMotion } from '@/components/ui/route-motion'
+import { CloudflareAnalytics } from '@/components/public/cloudflare-analytics'
 import 'lenis/dist/lenis.css'
 import './globals.css'
 import './responsive.css'
@@ -36,6 +37,7 @@ export default function RootLayout({
         <AppMotion />
         <div className="phone-canvas">{children}</div>
         <RouteMotion />
+        {process.env.VERCEL_ENV === 'production' && <CloudflareAnalytics />}
       </body>
     </html>
   )
