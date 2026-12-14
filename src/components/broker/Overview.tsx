@@ -81,7 +81,7 @@ export function Overview() {
       {stats && recent && (
         <>
           <Metrics scope={scope} stats={stats} />
-          <PropertyTraffic scope={scope} revision={trafficRevision} />
+          <PropertyTraffic key={trafficRevision} scope={scope} />
           <BuyerActivity stats={stats} />
           <section className="bk-recent-listings">
             <div className="bk-section-heading">

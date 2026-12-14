@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
 import {
   Building2,
@@ -12,7 +12,8 @@ import {
 import type { TrafficReport } from '@/lib/server/cloudflare'
 import { locationLabel } from '@/lib/presentation'
 import type { Scope } from './Portfolio'
-import { useData, WorkspaceLink } from './client'
+import { WorkspaceLink } from './client'
+import { isFresh, readTraffic } from './read-traffic'
 import './property-traffic.css'
 
 const number = new Intl.NumberFormat('en-IN')
@@ -22,15 +23,51 @@ const time = new Intl.DateTimeFormat('en-IN', {
   timeZone: 'Asia/Kolkata',
 })
 
-export function PropertyTraffic({
-  scope,
-  revision,
-}: {
-  scope: Scope
-  revision: number
-}) {
-  const [period, setPeriod] = useState<TrafficReport['period']>('24h')
+type Period = TrafficReport['period']
+
+export function PropertyTraffic({ scope }: { scope: Scope }) {
+  const [period, setPeriod] = useState<Period>('24h')
+  // Keep at most two reports for this mounted workspace. Changing a listing's
+  // publication status remounts the component and drops both snapshots.
+  const [reports, setReports] = useState<
+    Partial<Record<Period, TrafficReport>>
+  >({})
+  const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
+  const data = reports[period]
+  useEffect(() => {
+    if (data) return
+    const controller = new AbortController()
+    const { signal } = controller
+    readTraffic(period, signal).then(
+      (next) => {
+        if (!signal.aborted)
+          setReports((previous) => ({ ...previous, [period]: next }))
+      },
+      (err: Error) => {
+        if (!signal.aborted) {
+          setReports({})
+          setError(err.message)
+        }
+      },
+    )
+    return () => controller.abort()
+  }, [data, period, reload])
+
+  function selectPeriod(next: Period) {
+    if (next === period) return
+    const cached = reports[next]
+    if (cached && !isFresh(cached))
+      setReports({ ...reports, [next]: undefined })
+    setError('')
+    setPeriod(next)
+  }
+
+  function refresh() {
+    setReports({ ...reports, [period]: undefined })
+    setError('')
+    setReload((n) => n + 1)
+  }
   return (
     <section className="bk-traffic" aria-label="Cloudflare Web Analytics">
       <div className="bk-traffic-head">
@@ -47,7 +84,7 @@ export function PropertyTraffic({
                 type="button"
                 key={value}
                 aria-pressed={value === period}
-                onClick={() => setPeriod(value)}
+                onClick={() => selectPeriod(value)}
               >
                 {value === '24h' ? 'Last 24 hours' : 'Last 7 days'}
               </button>
@@ -56,47 +93,29 @@ export function PropertyTraffic({
           <button
             type="button"
             aria-label="Refresh Cloudflare views"
-            onClick={() => setReload((n) => n + 1)}
+            onClick={refresh}
+            disabled={!data && !error}
           >
             <RefreshCw size={16} aria-hidden />
           </button>
         </div>
       </div>
-      <Report
-        key={[period, revision, reload].join('-')}
-        period={period}
-        scope={scope}
-      />
+      {error ? (
+        <div className="bk-traffic-note" role="alert">
+          {error}{' '}
+          <button type="button" onClick={refresh}>
+            Retry
+          </button>
+        </div>
+      ) : data ? (
+        <Ranking key={scope + period} data={data} scope={scope} />
+      ) : (
+        <p role="status" className="bk-traffic-note">
+          Loading property views…
+        </p>
+      )}
     </section>
   )
-}
-
-function Report({
-  period,
-  scope,
-}: {
-  period: TrafficReport['period']
-  scope: Scope
-}) {
-  const { data, error, refresh } = useData<TrafficReport>(
-    '/api/analytics?period=' + period,
-  )
-  if (error)
-    return (
-      <div className="bk-traffic-note" role="alert">
-        {error}{' '}
-        <button type="button" onClick={refresh}>
-          Retry
-        </button>
-      </div>
-    )
-  if (!data)
-    return (
-      <p role="status" className="bk-traffic-note">
-        Loading property views…
-      </p>
-    )
-  return <Ranking key={scope} data={data} scope={scope} />
 }
 
 function Ranking({ data, scope }: { data: TrafficReport; scope: Scope }) {
