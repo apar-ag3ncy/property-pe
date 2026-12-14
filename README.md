@@ -22,6 +22,10 @@ Choose **Agent login** in the header or open `/login`. Admin and agent accounts 
 
 **Explore** searches across the property name, layout and location. Try “3 BHK flat in Bandra”. Swipe the main card or use the arrows to change the selected property. The list below shows the other matches. Use **Buy** or **Rent** to set a purchase budget or monthly rent limit in **Filters**. The result count updates before applying the filters, and the URL keeps your search when you go back. **Saved** keeps bookmarks in the buyer’s browser. Save two or more homes to compare layouts, areas, availability and rate summaries side by side. **Visits** shows copies of visit requests submitted from that browser, with no stored customer name or telephone number. The broker's inbox holds the actual requests and their current statuses. The example real estate, prices and photography are illustrative. New uploads supply the actual listing photography for a connected agency.
 
+### Sharing a home
+
+Open **Share** in Explore, Saved or a property page. Choose **Signature black**, **Editorial grey** or **Classic white**, then pick **WhatsApp & DMs** (1080 × 1350) or **Stories & status** (1080 × 1920). The preview, saved JPEG and shared image use the same selection. Closing the panel clears your choice. Only the Agent workspace changes the listing’s default style, which also controls the preview for a shared link.
+
 ## Agent workflow
 
 1. Open **Listings**, add a property and enter its name, locality and specifications. Projects and developers can be reused across listings. Empty project-level fields inherit the associated project details.

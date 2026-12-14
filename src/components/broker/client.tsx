@@ -171,11 +171,6 @@ export function money(value?: number | null) {
       ? '₹' + format(value / 100000) + ' lakh'
       : '₹' + format(value)
 }
-export const themes = [
-  { value: 'signature', name: 'Signature black', label: 'Signature' },
-  { value: 'editorial', name: 'Editorial grey', label: 'Editorial' },
-  { value: 'classic', name: 'Classic white', label: 'Classic' },
-] as const
 export const constructionOptions = [
   'ready-to-move',
   'under-construction',

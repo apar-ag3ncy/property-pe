@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react'
 import type { Agency, Company, Lead, Project } from '@/lib/server/types'
+import { themes } from '@/components/ui/card-style-picker'
 import {
   Feedback,
   WorkspaceLink as Link,
@@ -26,7 +27,6 @@ import {
   message,
   request,
   reraOptions,
-  themes,
   useData,
   when,
 } from './client'

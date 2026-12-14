@@ -7,7 +7,12 @@ import { z } from 'zod'
 import { cardDesignVersion, shareFilename } from '@/lib/presentation'
 import { getCardProperty } from '@/lib/server/data'
 import { AppError } from '@/lib/server/validation'
-import { CardLayout, dimensions, signaturePhotoSize } from './layout'
+import {
+  CardLayout,
+  dimensions,
+  signatureBlack,
+  signaturePhotoSize,
+} from './layout'
 
 const cardQuery = z
   .object({
@@ -186,7 +191,7 @@ export async function serveCard(
         background.extend({
           bottom: size.height - slot.height,
           right: size.width - slot.width,
-          background: '#141414',
+          background: signatureBlack,
         })
       }
       const composed = background.composite([{ input: layer }])

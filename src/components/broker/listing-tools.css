@@ -192,13 +192,4 @@
       color 180ms,
       box-shadow 200ms;
   }
-  .style-swatch svg {
-    animation: bk-swatch-in 180ms ease-out;
-  }
-}
-@keyframes bk-swatch-in {
-  from {
-    opacity: 0;
-    transform: scale(0.8);
-  }
 }

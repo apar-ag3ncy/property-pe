@@ -105,6 +105,22 @@ test('a Vercel import without an agency database serves rates and keeps the samp
   const rates = await fetch(origin + '/p/palm-court-1001')
   assert.equal(rates.status, 200)
   assert.match(await rates.text(), /id="rates"/)
+  // Anonymous image choices must leave the default card and link preview intact.
+  const card = '/api/cards/palm-court-1001?social=1&format=portrait'
+  const readCard = async (theme = '') => {
+    const response = await fetch(origin + card + theme)
+    assert.equal(response.status, 200)
+    return Buffer.from(await response.arrayBuffer())
+  }
+  const original = await readCard()
+  const editorial = await readCard('&theme=editorial')
+  const classic = await readCard('&theme=classic')
+  assert.notDeepEqual(editorial, original)
+  assert.notDeepEqual(classic, original)
+  assert.notDeepEqual(editorial, classic)
+  assert.deepEqual(await readCard(), original)
+  const { data: unchanged } = await api(origin, 'public/properties/palm-court-1001')
+  assert.equal(unchanged.cardTheme, 'signature')
   const { data: session } = await api(origin, 'auth/session')
   assert.deepEqual(session, { session: null, demoLogin: null })
   for (const endpoint of ['auth/login', 'enquiries', 'events', 'site-visits']) {

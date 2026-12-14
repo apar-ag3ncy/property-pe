@@ -1387,79 +1387,7 @@ fieldset.bk-fields {
   }
 }
 
-.card-style-picker {
-  min-width: 0;
-}
-.card-style-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  color: #161616;
-  font-size: 15px;
-  font-weight: 700;
-  margin-bottom: 6px;
-}
-.card-style-heading [role='status'] {
-  font-weight: 400;
-  font-size: 13px;
-  color: #606060;
-}
-.card-style-options,
-.bk-scope {
-  display: grid;
-  position: relative;
-  isolation: isolate;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  background: #dededb;
-  border-radius: 32px;
-  padding: 4px;
-}
-:is(.card-style-options, .bk-scope)::before {
-  content: '';
-  position: absolute;
-  inset: 4px auto 4px 4px;
-  width: calc((100% - 8px) / 3);
-  border-radius: inherit;
-  background: white;
-  box-shadow: 0 2px 9px #0001;
-  z-index: -1;
-}
-:is(.card-style-options, .bk-scope):has(
-    button:nth-child(2)[aria-pressed='true']
-  )::before {
-  transform: translateX(100%);
-}
-:is(.card-style-options, .bk-scope):has(
-    button:nth-child(3)[aria-pressed='true']
-  )::before {
-  transform: translateX(200%);
-}
-.card-style-picker .card-style-options button,
-.bk-workspace .bk-scope button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(4px, 1.6vw, 8px);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.15;
-  border-radius: 28px;
-  min-height: 42px;
-  padding: 6px 2px;
-  color: #4a4a4a;
-}
-.bk-workspace .bk-scope button {
-  font-size: inherit;
-}
-.card-style-picker button[aria-pressed='true'],
-.bk-workspace .bk-scope button[aria-pressed='true'] {
-  color: #121212;
-}
 @media (prefers-reduced-motion: no-preference) {
-  :is(.card-style-options, .bk-scope)::before {
-    transition: transform 285ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  }
   .bk-tabs a,
   .bk-account {
     transition:
@@ -1485,35 +1413,7 @@ fieldset.bk-fields {
     background: var(--bk-soft);
   }
 }
-.style-swatch {
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 20px;
-  flex: none;
-  border-radius: 4px;
-  color: #fff;
-  background: #191919;
-  box-shadow: inset 0 0 0 1px #0002;
-}
-.style-swatch[data-theme='editorial'] {
-  background: #808080;
-}
-.style-swatch[data-theme='classic'] {
-  color: #111;
-  background: #fff;
-  box-shadow: inset 0 0 0 1px #999;
-}
-@media (max-width: 359px) {
-  .card-style-picker .card-style-options button {
-    font-size: 13px;
-  }
-}
 @media (hover: hover) and (pointer: fine) {
-  .card-style-picker button[aria-pressed='false']:hover {
-    background: #ffffff3d;
-    color: #111;
-  }
   .bk-action-list :is(a, button):hover,
   .bk-round:enabled:hover {
     background: var(--bk-soft);

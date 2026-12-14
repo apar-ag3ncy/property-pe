@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Check, Copy, Download, MessageCircle, Share2 } from 'lucide-react'
 import { createCardImages } from '@/lib/card-images'
 import { cardShareData } from '@/lib/card-share'
@@ -14,6 +14,7 @@ import {
   type ShareFormat,
 } from '@/lib/presentation'
 import { CardPlaceholder } from './card-placeholder'
+import { CardStylePicker, type StyleControl } from './card-style-picker'
 import './image-share.css'
 
 const choices = [
@@ -25,18 +26,22 @@ export function CardSharePanel({
   property,
   siteUrl,
   onExplore,
-  children,
+  styleControl,
 }: {
   property: Pick<HomeSummary, 'slug' | 'title' | 'cardTheme' | 'cardVersion'>
   siteUrl?: string
   onExplore?: () => void
-  children?: ReactNode
+  styleControl?: StyleControl
 }) {
   const [format, setFormat] = useState<ShareFormat>('portrait')
   const [images] = useState(createCardImages)
-  const imageUrl = shareImagePath(property, format)
+  // A buyer's choice lasts only for this sheet. Only the workspace supplies
+  // a controlled picker that can save a new default to the listing.
+  const [localTheme, setLocalTheme] = useState(property.cardTheme)
+  const card = styleControl ? property : { ...property, cardTheme: localTheme }
+  const imageUrl = shareImagePath(card, format)
   const alternate = shareImagePath(
-    property,
+    card,
     format === 'portrait' ? 'story' : 'portrait',
   )
   useEffect(() => images.clear, [images])
@@ -97,7 +102,12 @@ export function CardSharePanel({
           )
         })}
       </div>
-      {children}
+      <CardStylePicker
+        value={card.cardTheme}
+        onChange={styleControl?.onChange ?? setLocalTheme}
+        saving={styleControl?.saving}
+        error={styleControl?.error}
+      />
       {/* A new selection must never offer the previous file, even during loading. */}
       <PreparedCard
         key={imageUrl}

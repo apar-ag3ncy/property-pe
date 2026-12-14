@@ -1,8 +1,10 @@
 /* eslint-disable @next/next/no-img-element -- ImageResponse embeds image bytes on the server. */
 import type { CSSProperties, ReactNode } from 'react'
 import type { Agency, Property, Theme } from '@/lib/server/types'
+import { Facade, SignatureIcon, SignatureRate } from './signature'
 import {
-  cardRateLabel,
+  areaLabel,
+  cardRate,
   emiAssumptionsLabel,
   locationLabel,
   shareSizes,
@@ -16,12 +18,14 @@ export const dimensions = {
 } as const
 export type CardFormat = keyof typeof dimensions
 
+export const signatureBlack = '#0c0c0c'
+
 export function signaturePhotoSize(format: CardFormat) {
   if (format === 'landscape')
     return { width: 632, height: dimensions[format].height }
   return {
     width: dimensions[format].width,
-    height: format === 'square' ? 475 : format === 'story' ? 875 : 655,
+    height: format === 'square' ? 696 : format === 'story' ? 1210 : 910,
   }
 }
 
@@ -229,25 +233,18 @@ export function CardLayout({
   const story = format === 'story'
   const detailSize = (landscape: number, standard: number) =>
     wide ? landscape : story ? Math.round(standard * 1.22) : standard
+  const sample = theme === 'signature' && / · Sample$/i.test(p.title)
   const title = trim(
-    p.title || 'Untitled property',
+    (sample ? p.title.replace(/ · Sample$/i, '') : p.title) ||
+      'Untitled property',
     wide && theme === 'signature' ? 50 : 71,
   )
   const place = trim(locationLabel(p) || p.state, 59)
-  const specs = [
-    p.configuration,
-    p.carpetArea
-      ? new Intl.NumberFormat('en-IN').format(p.carpetArea) + ' sq ft'
-      : '',
-  ].filter(Boolean)
-  const rate = cardRateLabel(p).replace('₹', 'Rs. ')
-  const assumptions =
-    p.listingType === 'sale' &&
-    p.priceDisplayType !== 'on-request' &&
-    p.price != null &&
-    p.price > 0
-      ? emiAssumptionsLabel
-      : ''
+  const area = p.carpetArea ? areaLabel(p.carpetArea) : ''
+  const specs = [p.configuration, area].filter(Boolean)
+  const teaser = cardRate(p)
+  const rate = teaser.label.replace('₹', 'Rs. ')
+  const assumptions = teaser.monthly ? emiAssumptionsLabel : ''
   const views = viewCountLabel(p.viewCount)
   const rates = <RatesLabel size={detailSize(22, 28)} />
   const desc = pretty(p.constructionStatus || '')
@@ -279,79 +276,210 @@ export function CardLayout({
   }
 
   if (theme === 'signature') {
-    const { width: imageWidth, height: imageHeight } =
-      signaturePhotoSize(format)
+    const slot = signaturePhotoSize(format)
+    const panel = wide ? width - slot.width : width
+    const scale = panel / 1080
+    const px = (v: number) => Math.round(v * scale)
+    const inset = px(56)
+    const long = title.length > 30 || place.length > 42 || !!footer
+    const displaySize =
+      title.length > 50
+        ? 63
+        : title.length > 30
+          ? 78
+          : title.length > 17
+            ? 96
+            : wide
+              ? 126
+              : 116
+    const facts = [
+      { icon: 'bed', value: trim(p.configuration, 16) },
+      { icon: 'area', value: area },
+      { icon: 'building', value: desc },
+    ] as const
+    const visibleFacts = facts.filter((fact) => fact.value)
+    const meta = [credit, footer].filter(Boolean).join('   /   ')
+    const tight = square || long
+    const spacing = px(tight ? 22 : wide ? 64 : 36)
+
     return (
       <div
         style={{
           ...root,
           display: 'flex',
-          flexDirection: wide ? 'row' : 'column',
-          background: cover === undefined ? 'transparent' : '#141414',
-          color: '#fff',
+          position: 'relative',
+          color: 'white',
+          background: cover === undefined ? 'transparent' : signatureBlack,
         }}
       >
-        <Photo src={cover} width={imageWidth} height={imageHeight} />
+        <Photo src={cover} {...slot} />
+        {!wide && (
+          <div
+            style={{
+              position: 'absolute',
+              top: 0,
+              width,
+              height: slot.height,
+              backgroundImage: story
+                ? 'linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.62) 24%, rgba(0,0,0,0) 42%, rgba(12,12,12,0.2) 55%, #0c0c0c 100%)'
+                : 'linear-gradient(180deg, rgba(0,0,0,0.65) 0%, rgba(0,0,0,0.49) 16%, rgba(0,0,0,0) 36%, rgba(12,12,12,0.25) 55%, #0c0c0c 100%)',
+            }}
+          />
+        )}
+        <Facade width={px(story ? 860 : 580)} />
         <Column
           style={{
-            width: wide ? width - imageWidth : width,
-            height: wide ? height : height - imageHeight,
-            padding: wide ? '33px 37px' : '40px 48px',
-            ...(story && { paddingBottom: storyInsets.bottom }),
+            position: 'absolute',
+            right: 0,
+            width: panel,
+            height,
+            padding:
+              (story ? storyInsets.top : inset) +
+              'px ' +
+              inset +
+              'px ' +
+              (story ? storyInsets.bottom : px(44)) +
+              'px',
             justifyContent: 'space-between',
           }}
         >
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Logo src={whiteLogo} size={wide ? 76 : story ? 101 : 87} />
-            <span style={{ fontSize: story ? 30 : 22, color: '#ddd' }}>
-              {label}
-            </span>
-          </Row>
-          <Column style={{ gap: wide ? 9 : 12 }}>
-            <CardTitle text={title} size={titleSize(wide ? 53 : 76)} />
-            {place && (
-              <span style={{ fontSize: detailSize(25, 32), color: '#ddd' }}>
-                {place}
-              </span>
-            )}
-          </Column>
-          <Column
-            style={{ gap: 9, borderTop: '1px solid #666', paddingTop: 17 }}
-          >
-            <span style={{ fontSize: wide ? 35 : 47, fontWeight: 700 }}>
-              {rate}
-            </span>
-            {assumptions && (
-              <span style={{ fontSize: detailSize(17, 22), color: '#ccc' }}>
-                {assumptions}
-              </span>
-            )}
-            <Specs values={specs} dark scale={detailSize(23, 31)} />
-            {!!desc && (
-              <span style={{ fontSize: detailSize(21, 27), color: '#ddd' }}>
-                {desc}
-              </span>
-            )}
-            {!!credit && (
-              <span style={{ fontSize: detailSize(18, 23), color: '#ccc' }}>
-                {credit}
-              </span>
-            )}
-          </Column>
-          <Column
-            style={{ borderTop: '1px solid #666', paddingTop: 13, gap: 7 }}
-          >
-            <Row style={{ justifyContent: 'space-between', gap: 8 }}>
-              <span style={{ fontSize: detailSize(18, 23), color: '#ddd' }}>
-                {[reference, views].filter(Boolean).join(' · ')}
-              </span>
-              {rates}
+          <Row style={{ justifyContent: 'space-between', flexShrink: 0 }}>
+            <Logo src={whiteLogo} size={px(132)} />
+            <Row
+              style={{
+                gap: px(16),
+                borderRadius: 100,
+                background: '#101010',
+                border: '1px solid #888',
+                fontSize: px(29),
+                letterSpacing: px(2),
+                padding: px(17) + 'px ' + px(29) + 'px',
+                fontWeight: 700,
+              }}
+            >
+              <span
+                style={{
+                  background: '#fff',
+                  borderRadius: 50,
+                  width: px(14),
+                  height: px(14),
+                }}
+              />
+              {label.toUpperCase()}
+              {sample && (
+                <span style={{ color: '#ccc', fontWeight: 400 }}>
+                  {' '}
+                  / SAMPLE
+                </span>
+              )}
             </Row>
-            {footer && (
-              <span style={{ fontSize: detailSize(16, 21), color: '#ccc' }}>
-                {footer}
-              </span>
+          </Row>
+          <Column style={{ gap: spacing, wordBreak: 'break-word' }}>
+            <Column style={{ gap: px(12) }}>
+              <CardTitle text={title} size={px(displaySize)} lineHeight={1} />
+              {place && (
+                <Row
+                  style={{
+                    gap: px(12),
+                    fontSize: px(place.length > 40 ? 32 : 42),
+                    color: '#efefef',
+                  }}
+                >
+                  <SignatureIcon name="pin" size={px(42)} />
+                  {place}
+                </Row>
+              )}
+            </Column>
+            {!!visibleFacts.length && (
+              <Row
+                style={{
+                  gap: px(36),
+                  paddingTop: px(8),
+                  fontSize: px(
+                    visibleFacts.map((item) => item.value).join('').length > 36
+                      ? 30
+                      : 36,
+                  ),
+                }}
+              >
+                {visibleFacts.map(({ icon, value }, i) => (
+                  <Row key={icon} style={{ gap: px(16) }}>
+                    {i > 0 && (
+                      <span
+                        style={{
+                          width: 1,
+                          height: px(36),
+                          background: '#666',
+                          marginRight: px(20),
+                        }}
+                      />
+                    )}
+                    <SignatureIcon name={icon} size={px(42)} />
+                    {value}
+                  </Row>
+                ))}
+              </Row>
             )}
+            <Column
+              style={{
+                gap: px(10),
+                borderTop: '1px solid #606060',
+                paddingTop: spacing,
+              }}
+            >
+              <Row style={{ justifyContent: 'space-between', gap: px(16) }}>
+                <SignatureRate teaser={teaser} scale={scale} />
+                <Row
+                  style={{
+                    gap: px(22),
+                    borderRadius: 150,
+                    background: '#fff',
+                    color: '#0c0c0c',
+                    padding:
+                      px(13) +
+                      'px ' +
+                      px(13) +
+                      'px ' +
+                      px(13) +
+                      'px ' +
+                      px(36) +
+                      'px',
+                    fontSize: px(42),
+                    fontWeight: 700,
+                    letterSpacing: -scale,
+                    flexShrink: 0,
+                  }}
+                >
+                  Explore Rates
+                  <Row
+                    style={{
+                      background: '#0c0c0c',
+                      borderRadius: 80,
+                      padding: px(18),
+                    }}
+                  >
+                    <SignatureIcon name="arrow" size={px(44)} />
+                  </Row>
+                </Row>
+              </Row>
+              {assumptions && (
+                <span style={{ fontSize: px(25), color: '#bbb' }}>
+                  {assumptions}
+                </span>
+              )}
+            </Column>
+            <Column style={{ gap: px(8), color: '#c8c8c8', fontSize: px(26) }}>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Row style={{ gap: px(12) }}>
+                  {p.viewCount > 0 && (
+                    <SignatureIcon name="eye" size={px(32)} />
+                  )}
+                  {p.viewCount > 0 ? views : ''}
+                </Row>
+                <span style={{ letterSpacing: px(3) }}>{reference}</span>
+              </Row>
+              {meta && <span style={{ fontSize: px(23) }}>{meta}</span>}
+            </Column>
           </Column>
         </Column>
       </div>

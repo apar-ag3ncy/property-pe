@@ -3,7 +3,6 @@ import { useRef, useState } from 'react'
 import { Archive, Check, Copy, Eye, Pencil, Share2, Undo2 } from 'lucide-react'
 import type { Property, Theme } from '@/lib/server/types'
 import { CardSharePanel } from '@/components/ui/image-share-actions'
-import { CardStylePicker } from './CardStylePicker'
 import {
   locationLabel,
   propertyRatesPath,
@@ -145,14 +144,8 @@ export function ListingActions({
             cardTheme: theme,
           }}
           siteUrl={process.env.NEXT_PUBLIC_SITE_URL}
-        >
-          <CardStylePicker
-            value={theme}
-            onChange={chooseTheme}
-            saving={busy}
-            error={error}
-          />
-        </CardSharePanel>
+          styleControl={{ onChange: chooseTheme, saving: busy, error }}
+        />
       ) : view === 'archive' || view === 'unpublish' ? (
         <div className="bk-share">
           <p>

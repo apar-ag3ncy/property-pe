@@ -2,19 +2,26 @@
 
 import { Check } from 'lucide-react'
 import type { Theme } from '@/lib/server/types'
-import { themes } from './client'
+import './card-style-picker.css'
+
+export const themes = [
+  { value: 'signature', name: 'Signature black', label: 'Signature' },
+  { value: 'editorial', name: 'Editorial grey', label: 'Editorial' },
+  { value: 'classic', name: 'Classic white', label: 'Classic' },
+] as const
+
+export type StyleControl = {
+  onChange: (value: Theme) => void
+  saving?: boolean
+  error?: string
+}
 
 export function CardStylePicker({
   value,
   onChange,
   saving = false,
   error,
-}: {
-  value: Theme
-  onChange: (value: Theme) => void
-  saving?: boolean
-  error?: string
-}) {
+}: StyleControl & { value: Theme }) {
   return (
     <div className="card-style-picker" role="group" aria-label="Card style">
       <div className="card-style-heading">

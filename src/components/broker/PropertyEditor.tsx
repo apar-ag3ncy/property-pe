@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { CardStylePicker } from './CardStylePicker'
+import { CardStylePicker } from '@/components/ui/card-style-picker'
 import { CardPlaceholder } from '@/components/ui/card-placeholder'
 import { ActionArrow } from '@/components/ui/action-arrow'
 import Image from 'next/image'

@@ -23,6 +23,7 @@ import {
 } from './client'
 import { BuyerActivity, Metrics, listingPath, type Scope } from './Portfolio'
 import type { PortfolioStats } from '@/lib/server/overview'
+import '@/components/ui/card-style-picker.css'
 import './overview.css'
 import type { Property } from '@/lib/server/types'
 import { ListingRow, type ListingSelection } from './Listings'

@@ -59,19 +59,24 @@ export function emiEstimate(
   return { monthly, loan, downPayment }
 }
 
-export function cardRateLabel(p: ListingPrice) {
+export function cardRate(p: ListingPrice) {
   if (p.price == null || p.priceDisplayType === 'on-request')
-    return 'Rates on request'
-  if (p.listingType === 'rent') return 'Rental rates inside'
+    return { label: 'Rates on request', monthly: null }
+  if (p.listingType === 'rent')
+    return { label: 'Rental rates inside', monthly: null }
   const emi = emiEstimate(p)
-  if (!emi) return 'Explore pricing'
+  if (!emi) return { label: 'Explore pricing', monthly: null }
   const compact =
     emi.monthly >= 100000
       ? rupees(emi.monthly)
       : emi.monthly >= 1000
         ? '₹' + Math.round(emi.monthly / 1000) + 'k'
         : rupees(emi.monthly)
-  return 'Est. EMI from ' + compact + '/mo'
+  return { label: 'Est. EMI from ' + compact + '/mo', monthly: compact }
+}
+
+export function cardRateLabel(p: ListingPrice) {
+  return cardRate(p).label
 }
 
 export function viewCountLabel(views: number) {
@@ -177,7 +182,7 @@ export const shareSizes = {
 export type ShareFormat = keyof typeof shareSizes
 
 // Refresh cached social images whenever the shared card artwork changes.
-export const cardDesignVersion = '4'
+export const cardDesignVersion = '5'
 export function cardPath(
   p: Pick<Property, 'slug' | 'cardTheme' | 'cardVersion'>,
   format = 'landscape',
