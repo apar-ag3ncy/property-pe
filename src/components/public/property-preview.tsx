@@ -70,15 +70,11 @@ export function PropertyPreview({
   cover,
   children,
   actions,
-  featured = false,
-  prefetch = false,
 }: {
   p: HomeSummary
   cover: ReactNode
   children: ReactNode
   actions: ReactNode
-  featured?: boolean
-  prefetch?: boolean
 }) {
   // Keep the layers mounted through the return, then release them while idle.
   const [side, setSide] = useState<'photo' | 'highlights'>()
@@ -114,12 +110,9 @@ export function PropertyPreview({
       keepPhoto.current = true
       showPhoto()
     }
-    const rail = preview.current?.closest('.feature-rail')
-    rail?.addEventListener('scroll', showPhoto, { once: true })
     document.addEventListener('pointerdown', outside)
     document.addEventListener('keydown', escape)
     return () => {
-      rail?.removeEventListener('scroll', showPhoto)
       document.removeEventListener('pointerdown', outside)
       document.removeEventListener('keydown', escape)
     }
@@ -128,7 +121,7 @@ export function PropertyPreview({
   return (
     <div
       ref={preview}
-      className={featured ? 'feature-image' : 'result-preview'}
+      className="result-preview"
       data-highlights={open}
       onFocus={(e) => {
         if (e.target.matches('a:focus-visible')) setSide('highlights')
@@ -150,9 +143,8 @@ export function PropertyPreview({
           if (held.current && event.detail > 0) event.preventDefault()
           held.current = false
         }}
-        className={featured ? undefined : 'compact-overview'}
-        featured={prefetch}
-        result={!featured}
+        className="compact-overview"
+        result
       >
         <div
           className="preview-scene"
@@ -213,10 +205,7 @@ export function PropertyPreview({
             }}
           >
             <div className="preview-front" aria-hidden={open}>
-              <div className={featured ? 'preview-photo' : 'compact-pic'}>
-                {cover}
-                {featured && <div className="photo-scrim" />}
-              </div>
+              <div className="compact-pic">{cover}</div>
               {children}
             </div>
             <div className="preview-back" aria-hidden={!open}>
@@ -233,9 +222,7 @@ export function PropertyPreview({
           </div>
         </div>
       </PropertyLink>
-      <div className={featured ? 'feature-tools' : 'result-actions'}>
-        {actions}
-      </div>
+      <div className="result-actions">{actions}</div>
     </div>
   )
 }

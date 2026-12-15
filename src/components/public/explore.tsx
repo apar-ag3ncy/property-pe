@@ -165,47 +165,48 @@ const FeaturedProperty = memo(function FeaturedProperty({
 }) {
   return (
     <>
-      <PropertyPreview
-        p={p}
-        featured
-        cover={<Cover p={p} featured priority={active} />}
-        prefetch={prefetch}
-        actions={
-          <>
-            <SaveButton id={p.id} title={p.title} overlay />
-            <QuickShare p={p} share={share} />
-          </>
-        }
-      >
-        <span className="sale-tag">
-          <i />
-          {listingLabel(p)}
-        </span>
-        <div className="feature-title">
-          <h3>{p.title}</h3>
-          <p>
-            <MapPin size={14} />
-            {locationLabel(p)}
-          </p>
-          <div className="home-facts">
-            {p.configuration && (
-              <span>
-                <BedDouble size={16} /> {p.configuration}
-              </span>
-            )}
-            {!!p.carpetArea && (
-              <span>
-                <Maximize2 size={14} /> {areaLabel(p.carpetArea)}
-              </span>
-            )}
-            {p.viewCount > 0 && (
-              <span>
-                <Eye size={15} /> {viewCountLabel(p.viewCount)}
-              </span>
-            )}
+      <div className="feature-image">
+        <PropertyLink
+          href={'/p/' + p.slug}
+          aria-label={'View ' + p.title}
+          featured={prefetch}
+        >
+          <Cover p={p} featured priority={active} />
+          <div className="photo-scrim" />
+          <span className="sale-tag">
+            <i />
+            {listingLabel(p)}
+          </span>
+          <div className="feature-title">
+            <h3>{p.title}</h3>
+            <p>
+              <MapPin size={14} />
+              {locationLabel(p)}
+            </p>
+            <div className="home-facts">
+              {p.configuration && (
+                <span>
+                  <BedDouble size={16} /> {p.configuration}
+                </span>
+              )}
+              {!!p.carpetArea && (
+                <span>
+                  <Maximize2 size={14} /> {areaLabel(p.carpetArea)}
+                </span>
+              )}
+              {p.viewCount > 0 && (
+                <span>
+                  <Eye size={15} /> {viewCountLabel(p.viewCount)}
+                </span>
+              )}
+            </div>
           </div>
+        </PropertyLink>
+        <div className="feature-tools">
+          <SaveButton id={p.id} title={p.title} overlay />
+          <QuickShare p={p} share={share} />
         </div>
-      </PropertyPreview>
+      </div>
       <CardRates p={p} featured />
     </>
   )
