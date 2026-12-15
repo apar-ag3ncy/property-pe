@@ -1,7 +1,7 @@
-import Lenis from 'lenis'
+import type Lenis from 'lenis'
 
-function connectScroll() {
-  const lenis = new Lenis({
+function connectScroll(Scroll: typeof Lenis) {
+  const lenis = new Scroll({
     autoRaf: true,
     lerp: 0.18,
     stopInertiaOnNavigate: true,
@@ -47,15 +47,24 @@ function connectScroll() {
 }
 
 export function enableSmoothScroll() {
-  const motion = matchMedia('(prefers-reduced-motion: no-preference)')
+  // Touch scrolling is native. Avoid loading or running a wheel animation
+  // loop on phones, including when the page is sitting still.
+  const motion = matchMedia('(any-pointer: fine) and (prefers-reduced-motion: no-preference)')
+  let disposed = false
   let disconnect: (() => void) | undefined
   function sync() {
     disconnect?.()
-    disconnect = motion.matches ? connectScroll() : undefined
+    disconnect = undefined
+    if (!motion.matches) return
+    void import('lenis').then(({ default: Scroll }) => {
+      if (!disposed && motion.matches && !disconnect)
+        disconnect = connectScroll(Scroll)
+    }).catch(() => {}) // Keep native scrolling if the optional chunk fails.
   }
   sync()
   motion.addEventListener('change', sync)
   return () => {
+    disposed = true
     motion.removeEventListener('change', sync)
     disconnect?.()
   }

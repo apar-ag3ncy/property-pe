@@ -1,6 +1,7 @@
 'use client'
 
 import Image from 'next/image'
+import { photoProps } from './photo-sizes'
 import { useState } from 'react'
 import { ActionArrow } from '@/components/ui/action-arrow'
 import {
@@ -294,7 +295,7 @@ export function AreaList({
                     alt=""
                     width={46}
                     height={46}
-                    unoptimized={photo.startsWith('/api/')}
+                    {...photoProps(photo)}
                   />
                 ) : (
                   <MapPinned size={22} />
@@ -355,7 +356,7 @@ export function CompareHomes({ homes }: { homes: HomeSummary[] }) {
                   width={320}
                   height={190}
                   alt=""
-                  unoptimized={p.coverUrl.startsWith('/api/')}
+                  {...photoProps(p.coverUrl)}
                 />
               ) : (
                 <Building2 size={28} />

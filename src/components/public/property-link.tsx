@@ -3,7 +3,7 @@
 import Link, { useLinkStatus } from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowLeft } from 'lucide-react'
-import { useEffect, useRef, useState, type ComponentProps } from 'react'
+import { useRef, useState, type ComponentProps } from 'react'
 import { rememberCover } from '@/components/ui/route-motion'
 
 // Only remember an in-app transition in this tab. External visits and reloads
@@ -60,42 +60,17 @@ export function canPrefetch() {
   return !connection?.saveData && !connection?.effectiveType?.endsWith('2g')
 }
 
-// Wait for the selected slide or a visible result to settle. A quick swipe
-// or search shouldn't launch a server request for every passing card.
+// Only warm routes a visitor is about to open. Merely scrolling through
+// listings shouldn't compete with loading their photos.
 export function PropertyLink({
   children,
-  featured,
-  result,
   ...props
 }: Pick<
   ComponentProps<typeof Link>,
   'href' | 'className' | 'aria-label' | 'aria-describedby' | 'onClick' | 'children'
-> & { featured?: boolean; result?: boolean }) {
+>) {
   const anchor = useRef<HTMLAnchorElement>(null)
   const [intent, setIntent] = useState(false)
-  useEffect(() => {
-    if ((!featured && !result) || intent || !canPrefetch()) return
-    let timer: number | undefined
-    const schedule = () => {
-      timer = window.setTimeout(() => setIntent(true), 160)
-    }
-    let observer: IntersectionObserver | undefined
-    if (featured) schedule()
-    else if (anchor.current && 'IntersectionObserver' in window) {
-      observer = new IntersectionObserver(
-        (entries) => {
-          window.clearTimeout(timer)
-          if (entries[entries.length - 1].intersectionRatio >= 0.5) schedule()
-        },
-        { threshold: 0.5 },
-      )
-      observer.observe(anchor.current)
-    }
-    return () => {
-      window.clearTimeout(timer)
-      observer?.disconnect()
-    }
-  }, [featured, result, intent])
   return (
     <Link
       {...props}

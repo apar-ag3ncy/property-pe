@@ -15,6 +15,7 @@ import {
   Plus,
 } from 'lucide-react'
 import { PropertyLink } from './property-link'
+import { photoProps, pinPhoto } from './photo-sizes'
 import { Sheet } from '@/components/ui/sheet'
 import Image, { getImageProps } from 'next/image'
 import type { LatLngTuple, Map as LeafletMap } from 'leaflet'
@@ -195,7 +196,7 @@ function MapCard({
       >
         {home.coverUrl && (
           <Image
-            unoptimized={home.coverUrl.startsWith('/api/')}
+            {...photoProps(home.coverUrl)}
             loading="lazy"
             fetchPriority="low"
             src={home.coverUrl}
@@ -568,10 +569,10 @@ function MapMarker({
       const img = document.createElement('img')
       img.fetchPriority = 'low'
       img.decoding = 'async'
-      // The bundled sample covers are large. Only load a thumbnail for a pin.
+      // Leaflet creates native image nodes outside the React tree.
       img.src = home.coverUrl.startsWith('/homes/')
         ? getImageProps({ src: home.coverUrl, alt: '', width: 48, height: 48 }).props.src
-        : home.coverUrl
+        : pinPhoto(home.coverUrl)
       img.alt = ''
       content.append(img)
     } else content.textContent = home.title.slice(0, 1)

@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next'
+import { coverWidths, thumbnailWidths } from './src/lib/photo-preview'
 
 const config: NextConfig = {
   devIndicators: false,
@@ -8,6 +9,8 @@ const config: NextConfig = {
     '/api/cards/**': ['./public/brand/**/*', './public/homes/**/*'],
   },
   images: {
+    imageSizes: thumbnailWidths.map(Number),
+    deviceSizes: coverWidths.map(Number),
     localPatterns: [
       { pathname: '/homes/**', search: '' },
       { pathname: '/brand/**', search: '' },

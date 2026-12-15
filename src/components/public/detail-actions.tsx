@@ -31,7 +31,7 @@ import {
 import { rememberVisit, track } from './local'
 import { usePropertyCarousel } from './use-property-carousel'
 import { CarouselPosition } from './carousel-position'
-import { coverSizes } from './photo-sizes'
+import { coverSizes, photoProps } from './photo-sizes'
 import { visitClock, visitTimeLabel } from './visit-time'
 export function ViewEvent({ id }: { id: string }) {
   const last = useRef('')
@@ -72,7 +72,7 @@ export function Gallery({
                 width={1000}
                 height={800}
                 sizes={coverSizes}
-                unoptimized={src.startsWith('/api/')}
+                {...photoProps(src)}
                 className="property-photo"
                 src={src}
                 alt={title + ' · photograph ' + (i + 1)}
@@ -135,7 +135,7 @@ export function Gallery({
                 width={90}
                 height={63}
                 sizes="90px"
-                unoptimized={src.startsWith('/api/')}
+                {...photoProps(src)}
                 alt=""
                 loading="lazy"
                 fetchPriority="low"

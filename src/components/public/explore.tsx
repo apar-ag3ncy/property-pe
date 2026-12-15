@@ -55,7 +55,7 @@ import { PropertyPreview } from './property-preview'
 import { useScrollReveal } from '@/components/ui/use-scroll-reveal'
 import { usePropertyCarousel } from './use-property-carousel'
 import { CarouselPosition } from './carousel-position'
-import { coverSizes, resultSizes } from './photo-sizes'
+import { coverSizes, photoProps, resultSizes } from './photo-sizes'
 
 function Cover({
   p,
@@ -78,11 +78,12 @@ function Cover({
       src={p.coverUrl}
       width={900}
       height={670}
-      unoptimized={p.coverUrl.startsWith('/api/')}
+      {...photoProps(p.coverUrl)}
       alt={p.title}
       sizes={featured ? coverSizes : resultSizes}
       className="property-photo"
-      loading={priority ? 'eager' : 'lazy'}
+      preload={priority}
+      loading={priority ? undefined : 'lazy'}
       fetchPriority={priority ? 'high' : featured ? 'low' : 'auto'}
     />
   )
@@ -155,12 +156,10 @@ function listingLabel(p: HomeSummary) {
 const FeaturedProperty = memo(function FeaturedProperty({
   p,
   active,
-  prefetch,
   share,
 }: {
   p: HomeSummary
   active: boolean
-  prefetch: boolean
   share: Share
 }) {
   return (
@@ -169,7 +168,6 @@ const FeaturedProperty = memo(function FeaturedProperty({
         <PropertyLink
           href={'/p/' + p.slug}
           aria-label={'View ' + p.title}
-          featured={prefetch}
         >
           <Cover p={p} featured priority={active} />
           <div className="photo-scrim" />
@@ -310,7 +308,6 @@ function Discovery({
                   <FeaturedProperty
                     p={p}
                     active={i === active}
-                    prefetch={i === active && !mapOpen}
                     share={share}
                   />
                 )}
@@ -334,8 +331,8 @@ function Discovery({
           <div className="section-line">
             <h2>More {noun}</h2>
           </div>
-          {rest.map((p) => (
-            <CompactProperty share={share} p={p} key={p.id} />
+          {rest.map((p, i) => (
+            <CompactProperty share={share} p={p} key={p.id} deferPhoto={i >= 4} />
           ))}
         </section>
       )}
@@ -345,15 +342,37 @@ function Discovery({
 const CompactProperty = memo(function CompactProperty({
   p,
   share,
+  deferPhoto,
 }: {
   p: HomeSummary
   share: Share
+  deferPhoto: boolean
 }) {
+  // Native lazy loading can fetch several screens of photos on mobile.
+  // Keep every listing searchable, but only mount later images near the fold.
+  const [nearby, setNearby] = useState(false)
+  const observe = useCallback((card: HTMLElement | null) => {
+    if (!card) return
+    if (!('IntersectionObserver' in window)) {
+      setNearby(true)
+      return
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setNearby(true)
+      },
+      { rootMargin: '600px 0px' },
+    )
+    observer.observe(card)
+    return () => observer.disconnect()
+  }, [])
+  const defer = deferPhoto && !nearby
+  const photo = <Cover p={p} />
   return (
-    <article className="compact-property">
+    <article className="compact-property" ref={defer ? observe : undefined}>
       <PropertyPreview
         p={p}
-        cover={<Cover p={p} />}
+        cover={defer ? <noscript>{photo}</noscript> : photo}
         actions={
           <>
             <SaveButton id={p.id} title={p.title} />
@@ -580,8 +599,8 @@ export function Explore({
                 )}
               </div>
             )}
-            {found.map((p) => (
-              <CompactProperty share={share} p={p} key={p.id} />
+            {found.map((p, i) => (
+              <CompactProperty share={share} p={p} key={p.id} deferPhoto={i >= 4} />
             ))}
             {!found.length && (
               <div className="empty-list" role="status">

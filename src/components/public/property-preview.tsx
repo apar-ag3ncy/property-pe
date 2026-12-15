@@ -144,7 +144,6 @@ export function PropertyPreview({
           held.current = false
         }}
         className="compact-overview"
-        result
       >
         <div
           className="preview-scene"

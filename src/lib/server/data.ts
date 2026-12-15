@@ -4,6 +4,7 @@ import { readFile, mkdir, unlink, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { unstable_cache } from 'next/cache'
 import { connection } from 'next/server'
+import type { PreviewWidth } from '@/lib/photo-preview'
 import { catalogScope, catalogTag } from './catalog-cache'
 import {
   list,
@@ -639,7 +640,45 @@ export async function deleteMedia(id: string, s: Session) {
   await eraseObject(text(row.storagePath))
   await editProperty(propertyId, {}, s)
 }
-export async function resolveMedia(id: string, listing: string | null) {
+const previewVersion = 'webp-v1'
+
+async function readPreview(photo: Row, width: PreviewWidth) {
+  async function render() {
+    const [file, { default: sharp }] = await Promise.all([
+      readMediaFile(photo),
+      import('sharp'),
+    ])
+    // A temporary storage failure must not become a cached missing photo.
+    if (!file) throw new AppError(404, 'File not found.')
+    const bytes = await sharp(file.bytes, { limitInputPixels: 36000000 })
+      .rotate()
+      .resize({ width: Number(width), withoutEnlargement: true })
+      .webp({ quality: 76, effort: 2 })
+      .toBuffer()
+    return bytes.toString('base64')
+  }
+
+  // Only the derived pixels are shared, never the permission check. The
+  // Next data cache serializes values as JSON, so store a compact string.
+  const scope = catalogScope()
+  const encoded = scope
+    ? await unstable_cache(render, [
+        previewVersion, scope, text(photo.agencyId), text(photo.propertyId),
+        photo.id, width,
+      ], { revalidate: 86400 })()
+    : await render()
+  return {
+    bytes: Buffer.from(encoded, 'base64'),
+    contentType: 'image/webp',
+    name: photo.id + '.webp',
+  }
+}
+
+export async function resolveMedia(
+  id: string,
+  listing: string | null,
+  width: PreviewWidth | null = null,
+) {
   if (listing) {
     // The hint lets us check publication and the file in parallel. Neither
     // the URL nor the cached catalogue is proof that the photo is public.
@@ -655,6 +694,11 @@ export async function resolveMedia(id: string, listing: string | null) {
     )
       return null
     // Uploads get a new UUID and cannot overwrite an existing object.
+    if (width)
+      return {
+        etag: '"' + previewVersion + '-' + id + '-' + width + '"',
+        read: () => readPreview(photo, width),
+      }
     return { etag: '"photo-' + id + '"', read: () => readMediaFile(photo) }
   }
   const row = await one('property_media', { id })

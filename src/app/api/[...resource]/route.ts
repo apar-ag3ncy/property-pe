@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { NextResponse } from 'next/server'
+import { previewWidths } from '@/lib/photo-preview'
 import * as rules from '@/lib/server/validation'
 import * as auth from '@/lib/server/auth'
 import * as data from '@/lib/server/data'
@@ -103,10 +104,12 @@ async function handle(req: Request, ctx: Context) {
     }
     if (get && route === 'media' && parts.length === 2) {
       z.string().uuid().parse(id)
-      const listing = z.string().uuid().nullable().parse(
-        new URL(req.url).searchParams.get('listing'),
-      )
-      const media = await data.resolveMedia(id, listing)
+      const params = new URL(req.url).searchParams
+      const listing = z.string().uuid().nullable().parse(params.get('listing'))
+      const width = z.enum(previewWidths).nullable().parse(params.get('w'))
+      if (width && !listing)
+        throw new rules.AppError(400, 'A photo preview requires a listing.')
+      const media = await data.resolveMedia(id, listing, width)
       if (!media) throw new rules.AppError(404, 'File not found.')
       const cacheHeaders: Record<string, string> = media.etag
         ? { ETag: media.etag, 'Cache-Control': 'private, no-cache, must-revalidate' }

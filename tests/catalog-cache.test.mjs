@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
+import sharp from 'sharp'
 
 async function listen(server) {
   server.listen(0, '127.0.0.1')
@@ -71,12 +72,16 @@ test('published pages reuse one catalog and invalidate it immediately on unpubli
     profiles: [{ id: user, agency_id: agency, role: 'admin' }],
     broker_sessions: [{ token_hash: createHash('sha256').update(token).digest('hex'), user_id: user }],
   }
+  const jpeg = await sharp({
+    create: { width: 800, height: 600, channels: 3, background: '#3c5c79' },
+  }).jpeg().toBuffer()
   let propertyReads = 0, downloads = 0
   const gateway = createServer(async (req, res) => {
     const { pathname, searchParams } = new URL(req.url, 'http://127.0.0.1')
     if (pathname.includes('/storage/v1/object/')) {
+      downloads++
       res.setHeader('Content-Type', 'image/jpeg')
-      return res.end('photo-' + ++downloads)
+      return res.end(jpeg)
     }
     const table = pathname.split('/').at(-1)
     if (!Object.hasOwn(tables, table)) return res.writeHead(404).end()
@@ -109,6 +114,12 @@ test('published pages reuse one catalog and invalidate it immediately on unpubli
   for (const route of ['/', '/saved', '/p/known']) {
     const html = await request(route)
     assert.match(html, /Cache Test Residence/, route)
+    if (route !== '/saved') {
+      const cover = html.match(/<img\b[^>]*class="property-photo"[^>]*>/)?.[0] ?? ''
+      assert.match(cover, /fetchPriority="high"/i, route)
+      assert.ok(cover.includes('/api/media/' + image + '?listing=' + id + '&amp;w=750 750w'), route)
+      assert.match(cover, /src="[^"]+&amp;w=1440"/, route)
+    }
     assert.doesNotMatch(html, /Private Draft|secret-draft|leaseEndDate|2032-02-29|987654321|98,76,54,321|98\.77 Cr/, route)
   }
   const pageReads = propertyReads
@@ -123,19 +134,62 @@ test('published pages reuse one catalog and invalidate it immediately on unpubli
   }
   assert.equal((await session()).userId, user)
   const media = '/api/media/' + image
-  assert.equal(await request(media), 'photo-1')
-  assert.equal(await request(media), 'photo-2')
+  for (let i = 0; i < 2; i++) {
+    const original = await fetch(origin + media)
+    assert.match(original.headers.get('cache-control'), /no-store/)
+    assert.deepEqual(Buffer.from(await original.arrayBuffer()), jpeg)
+  }
   assert.equal(published.coverUrl, media + '?listing=' + id)
   const photo = await fetch(origin + published.coverUrl)
-  assert.equal(await photo.text(), 'photo-3')
+  assert.equal(photo.headers.get('content-type'), 'image/jpeg')
+  assert.deepEqual(Buffer.from(await photo.arrayBuffer()), jpeg)
   assert.match(photo.headers.get('cache-control'), /private, no-cache, must-revalidate/)
   const headers = { 'If-None-Match': photo.headers.get('etag') }
   await request(published.coverUrl, 304, { headers })
   await request(media + '?listing=' + randomUUID(), 404, { headers })
-  tables.property_media[0].agency_id = randomUUID()
-  await request(published.coverUrl, 404, { headers })
-  tables.property_media[0].agency_id = agency
+  await request(media + '?w=256', 400)
+  await request(published.coverUrl + '&w=257', 400)
   assert.equal(downloads, 3)
+
+  const variants = new Map([[published.coverUrl, headers]])
+  for (const width of [256, 640]) {
+    const url = published.coverUrl + '&w=' + width
+    // A validator for the original (or another width) must not suppress this body.
+    const preview = await fetch(origin + url, { headers: [...variants.values()].at(-1) })
+    assert.equal(preview.status, 200)
+    assert.equal(preview.headers.get('content-type'), 'image/webp')
+    assert.match(preview.headers.get('cache-control'), /private, no-cache, must-revalidate/)
+    const bytes = Buffer.from(await preview.arrayBuffer())
+    const info = await sharp(bytes).metadata()
+    assert.equal(info.format, 'webp')
+    assert.equal(info.width, width)
+    assert.equal(info.height, width * 3 / 4)
+    const etag = preview.headers.get('etag')
+    assert.ok(etag)
+    for (const previous of variants.values()) assert.notEqual(etag, previous['If-None-Match'])
+    const validator = { 'If-None-Match': etag }
+    variants.set(url, validator)
+
+    const reads = propertyReads, stored = downloads
+    const repeat = await fetch(origin + url)
+    assert.equal(repeat.headers.get('etag'), etag)
+    assert.deepEqual(Buffer.from(await repeat.arrayBuffer()), bytes)
+    await request(url, 304, { headers: validator })
+    assert.equal(propertyReads, reads + 2, 'Both cache hits recheck publication')
+    assert.equal(downloads, stored, 'Cached previews must not download the source again')
+  }
+
+  async function assertRevoked() {
+    for (const [url, validator] of variants) {
+      await request(url, 404)
+      await request(url, 404, { headers: validator })
+    }
+  }
+  const stored = downloads
+  tables.property_media[0].agency_id = randomUUID()
+  await assertRevoked()
+  tables.property_media[0].agency_id = agency
+  assert.equal(downloads, stored)
   await request('/api/properties/' + id + '/unpublish', 200, { method: 'POST', headers: { cookie } })
   assert.equal(home.publication_status, 'draft')
   const before = propertyReads
@@ -145,8 +199,8 @@ test('published pages reuse one catalog and invalidate it immediately on unpubli
   assert.doesNotMatch(await request('/p/known', 404), /Cache Test Residence/)
   await request(lookup, 404)
   await request(media, 404)
-  await request(published.coverUrl, 404, { headers })
-  assert.equal(downloads, 3)
+  await assertRevoked()
+  assert.equal(downloads, stored)
   tables.broker_sessions.length = 0
   assert.equal(await session(), null, 'Session revocation must take effect immediately')
   assert.equal(pageReads, 1, 'Home, saved and detail share the published projection')

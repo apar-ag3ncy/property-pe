@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
+import { preload } from 'react-dom'
 import { setSaved, useSaved } from './local'
 import { canPrefetch, PropertyBackLink } from './property-link'
 
@@ -30,6 +31,11 @@ export function BrandHeader({
   back?: boolean
   preview?: boolean
 }) {
+  for (const weight of ['regular', 'bold']) {
+    preload('/brand/din-' + weight + '.woff', {
+      as: 'font', type: 'font/woff', crossOrigin: 'anonymous',
+    })
+  }
   return (
     <header className={back ? 'app-header property-header' : 'app-header'}>
       {back ? (
@@ -40,6 +46,7 @@ export function BrandHeader({
             src="/brand/logo.png"
             width={62}
             height={55}
+            loading="eager"
             alt="Property Pe"
           />
         </Link>
@@ -75,6 +82,7 @@ function Navigation({
 }) {
   const current = usePathname()
   const saved = useSaved()
+  const [intent, setIntent] = useState<string>()
   const links = preview
     ? destinations.filter(({ path }) => path !== '/visits')
     : destinations
@@ -84,7 +92,10 @@ function Navigation({
         <Link
           key={path}
           href={path}
-          prefetch={current !== path && canPrefetch()}
+          prefetch={current !== path && intent === path}
+          onMouseEnter={() => canPrefetch() && setIntent(path)}
+          onFocus={() => canPrefetch() && setIntent(path)}
+          onPointerDown={() => canPrefetch() && setIntent(path)}
           aria-current={current === path ? 'page' : undefined}
         >
           {current === path && <i className="tab-surface" aria-hidden />}
