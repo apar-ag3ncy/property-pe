@@ -18,6 +18,15 @@ test('Indigo Flat shows listing facts and directions without opening panels', as
     assert.match(main, /\bid="rates"/)
     assert.doesNotMatch(main, /<details\b/)
     assert.match(main, /<a\b[^>]*href="https:\/\/www\.google\.com\/maps\//)
+    const amenities = main.match(/<section\b[^>]*aria-labelledby="amenities-title"[^>]*>(.*?)<\/section>/s)?.[1]
+    if (amenities) {
+      assert.ok(main.indexOf(amenities) < main.indexOf('About this property'))
+      for (const item of amenities.matchAll(/<li\b[^>]*>(.*?)<\/li>/gs)) {
+        assert.match(item[1], /<svg\b[^>]*aria-hidden="true"/)
+        if (!item[1].includes('Shared workshop'))
+          assert.doesNotMatch(item[1], /lucide-check\b/)
+      }
+    }
     return main.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ')
   }
 
@@ -64,8 +73,23 @@ test('Indigo Flat shows listing facts and directions without opening panels', as
   assert.match(hidden, /Parking/)
   assert.match(hidden, /Shared workshop/)
 
+  const features = await change({
+    parking: '2 fixed spaces',
+    amenities: [
+      'Car parking', 'Visitor parking', 'Sports courts', 'Landscaped gardens',
+      'Jogging and cycling track', 'Sky deck', '  sky  DECK  ', 'Mini theatre',
+    ],
+  })
+  assert.match(features, /Amenities .*Sports courts .*Landscaped gardens .*Jogging and cycling track/)
+  assert.match(features, /Mini theatre/)
+  assert.equal(features.match(/sky deck/gi)?.length, 1)
+  assert.doesNotMatch(features, /Car parking/)
+  assert.match(features, /Visitor parking/)
+  assert.match(features, /2 fixed parking spaces/)
+
   const sparse = await change({
     amenities: [],
+    parking: '',
     maintenanceCharges: null,
     balconies: null,
     bedrooms: null,

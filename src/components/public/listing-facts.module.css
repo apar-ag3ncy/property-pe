@@ -44,13 +44,16 @@
 .facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 17px 12px;
-  padding: 19px 16px;
-  background: #fff;
-  border-radius: 20px;
+  gap: 14px 16px;
+  margin-block-start: 16px;
+  padding-block: 16px;
+  border-block: 1px solid var(--edge);
   font-size: 16px;
   font-weight: 700;
   letter-spacing: -0.015em;
+}
+.facts + p {
+  margin-top: 16px;
 }
 .facts li,
 .amenities li,
@@ -60,21 +63,61 @@
   align-items: center;
   gap: 9px;
 }
+.amenities {
+  --symbol: 36px;
+  border-radius: 20px;
+  padding: 19px 16px 20px;
+  background: #fff;
+}
 .amenities h2 {
-  font-size: 21px;
-  line-height: 1.15;
+  font-size: 23px;
+  line-height: 1.13;
   font-weight: 700;
-  letter-spacing: -0.035em;
-  margin-bottom: 13px;
+  letter-spacing: -0.045em;
+  margin-bottom: 17px;
 }
 .amenities ul {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 11px 23px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
 }
 .amenities li {
   font-size: 16px;
-  gap: 7px;
+  line-height: 1.2;
+  color: #282828;
+  text-wrap: pretty;
+}
+.amenities li:only-child,
+.facts li:only-child {
+  grid-column: 1 / -1;
+}
+.symbol {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--symbol);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--wash);
+}
+@media (max-width: 767px) {
+  :global(.detail-body):has(.amenities) :global(.spec-strip) {
+    margin-bottom: 12px;
+  }
+}
+@container listing (17rem <= width < 35rem) {
+  .facts:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .facts:has(> :nth-child(3):last-child) li {
+    flex-direction: column;
+    text-align: center;
+    text-wrap: balance;
+    font-size: 15px;
+    gap: 7px;
+  }
 }
 .location {
   display: grid;
@@ -195,18 +238,28 @@
   border-radius: 22px;
   padding: 9px 15px;
 }
-@container listing (min-width: 32rem) {
-  .facts {
+@container listing (min-width: 35rem) {
+  .facts,
+  .amenities ul {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding: 22px;
-    gap: 21px 14px;
+    gap: 18px;
+  }
+  .amenities {
+    --symbol: 40px;
+    padding: 24px;
+  }
+  .amenities h2 {
+    font-size: 26px;
+    margin-bottom: 20px;
+  }
+  .facts li,
+  .amenities li {
+    gap: 11px;
     font-size: 17px;
   }
-  .facts li {
-    gap: 12px;
-  }
-  .amenities ul {
-    column-gap: 32px;
+  .facts:has(> :nth-child(4):last-child),
+  .amenities ul:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @container listing (max-width: 26rem) {
@@ -229,20 +282,29 @@
     font-size: 16px;
   }
 }
-@container listing (max-width: 20rem) {
+@container listing (max-width: 21rem) {
+  .amenities {
+    --symbol: 30px;
+    padding: 16px 12px;
+  }
+  .amenities ul,
   .facts {
     gap: 14px 8px;
-    padding: 16px 12px;
-    font-size: 15px;
   }
+  .amenities li,
   .facts li {
     gap: 6px;
+    font-size: 15px;
   }
+  .amenities svg,
   .facts svg {
     width: 18px;
   }
-  .amenities ul {
-    column-gap: 15px;
+}
+@container listing (max-width: 17rem) {
+  .amenities ul,
+  .facts {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 @media (hover: hover) {

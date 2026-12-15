@@ -193,15 +193,6 @@ export default async function PropertyPage({ params }: Props) {
           </div>
         </header>
         <div className="detail-story">
-          {(p.description || p.shortDescription) && (
-            <section className="about-property">
-              <h2>About this property</h2>
-              {p.shortDescription && <p>{p.shortDescription}</p>}
-              {p.description && p.description !== p.shortDescription && (
-                <p>{p.description}</p>
-              )}
-            </section>
-          )}
           <ListingFacts property={p} address={address} maps={maps} />
           <ListingFooter property={p} agentRegistration={a?.agentReraNumber}>
             <ShareCard property={s} siteUrl={site} preview={preview} />

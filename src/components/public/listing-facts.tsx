@@ -4,41 +4,26 @@ import {
   ArrowUpRight,
   Bath,
   BedDouble,
-  Bike,
-  BookOpen,
   Building2,
   CalendarDays,
   CarFront,
-  Cctv,
-  Check,
   CirclePlay,
   Compass,
-  ConciergeBell,
   Construction,
-  Dices,
-  Dumbbell,
   FileDown,
   FileText,
-  Footprints,
-  House,
   KeyRound,
   Layers,
   MapPin,
   MapPinned,
   Maximize2,
   Ruler,
-  Shield,
-  SquareParking,
-  Sun,
-  ToyBrick,
   TrainFront,
-  Trees,
-  WavesLadder,
-  Zap,
   type LucideIcon,
 } from 'lucide-react'
 import { areaLabel, dateLabel, readable, rupees } from '@/lib/presentation'
 import type { Property } from '@/lib/server/types'
+import { Amenities } from './amenities'
 import styles from './listing-facts.module.css'
 
 type Listing = { property: Property }
@@ -90,6 +75,8 @@ function parkingLabel(parking: string) {
   if (parking === 'One space') return '1 parking space'
   if (parking === 'Two spaces') return '2 parking spaces'
   if (parking === 'No reserved space') return 'No reserved parking'
+  if (/^\d/.test(parking) && /\bspaces?\b/i.test(parking))
+    return parking.replace(/\bspaces?\b/i, 'parking $&')
   return 'Parking · ' + parking
 }
 
@@ -110,7 +97,7 @@ function Balcony() {
   )
 }
 
-function Highlights({ property: p }: Listing) {
+function About({ property: p }: Listing) {
   const facts: [LucideIcon | typeof Balcony, string | null][] = [
     [BedDouble, count(p.bedrooms, 'bedroom')],
     [Bath, count(p.bathrooms, 'bathroom')],
@@ -142,87 +129,25 @@ function Highlights({ property: p }: Listing) {
       p.possessionDate && 'Possession · ' + dateLabel(p.possessionDate),
     ],
   ]
-  if (!facts.some(([, value]) => value)) return null
+  const highlights = facts.filter(([, value]) => value)
+  if (!p.shortDescription && !p.description && !highlights.length) return null
   return (
-    <ul aria-label="Property highlights" className={styles.facts}>
-      {facts.map(
-        ([Icon, value], index) =>
-          value && (
+    <section className="about-property">
+      <h2>About this property</h2>
+      {p.shortDescription && <p>{p.shortDescription}</p>}
+      {!!highlights.length && (
+        <ul aria-label="Property highlights" className={styles.facts}>
+          {highlights.map(([Icon, value], index) => (
             <li key={index}>
               <Icon aria-hidden size={21} />
               <span>{value}</span>
             </li>
-          ),
+          ))}
+        </ul>
       )}
-    </ul>
-  )
-}
-
-// Match whole amenity names so custom descriptions keep their original meaning.
-const amenities: Record<string, LucideIcon> = {
-  security: Shield,
-  cctv: Cctv,
-  parking: SquareParking,
-  'visitor parking': CarFront,
-  'power backup': Zap,
-  'swimming pool': WavesLadder,
-  pool: WavesLadder,
-  gym: Dumbbell,
-  gymnasium: Dumbbell,
-  'fitness room': Dumbbell,
-  garden: Trees,
-  'terrace garden': Trees,
-  'rooftop terrace': Sun,
-  clubhouse: House,
-  'play area': ToyBrick,
-  "children's play area": ToyBrick,
-  'jogging track': Footprints,
-  'walking track': Footprints,
-  'bicycle parking': Bike,
-  'bike storage': Bike,
-  'indoor games': Dices,
-  'reading room': BookOpen,
-  concierge: ConciergeBell,
-}
-
-function AmenityIcon({ name }: { name: string }) {
-  if (name === 'lift' || name === 'elevator')
-    return (
-      <svg
-        aria-hidden
-        width="21"
-        height="21"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M6 5l2-2 2 2m4-2 2 2 2-2M4 21V9a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v12M12 8v13M2 21h20" />
-      </svg>
-    )
-  const Icon = Object.hasOwn(amenities, name) ? amenities[name] : Check
-  return <Icon aria-hidden size={21} />
-}
-
-function Amenities({ property: p }: Listing) {
-  const items = [...new Set(p.amenities)].filter(
-    (name) => !p.parking || name.trim().toLowerCase() !== 'parking',
-  )
-  if (!items.length) return null
-  return (
-    <section className={styles.amenities}>
-      <h2>Amenities</h2>
-      <ul>
-        {items.map((name) => (
-          <li key={name}>
-            <AmenityIcon
-              name={name.trim().toLowerCase().replaceAll('’', "'")}
-            />
-            <span>{name}</span>
-          </li>
-        ))}
-      </ul>
+      {p.description && p.description !== p.shortDescription && (
+        <p>{p.description}</p>
+      )}
     </section>
   )
 }
@@ -337,8 +262,8 @@ export function ListingFacts({
   )
   return (
     <div className={styles.summary}>
-      <Highlights property={p} />
       <Amenities property={p} />
+      <About property={p} />
       <Location address={address} maps={maps} nearby={p.landmarks} />
       {(files.length > 0 || p.videoUrl) && (
         <section className={styles.media} aria-label="Plans and media">
