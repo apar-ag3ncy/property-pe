@@ -69,35 +69,41 @@
   stroke-width: 1.6;
 }
 .portrait {
+  --lion-width: min(100% + 16px, 74px);
   position: relative;
   flex: none;
   align-self: flex-end;
   width: 60px;
   margin: 0 0 -6px -6px;
   height: 38px;
+  filter: drop-shadow(0 2px 3px #21190a1c);
 }
-.portrait::before {
-  content: '';
-  position: absolute;
-  inset: -26px 0 0;
-}
+/* The raised head is tappable, but its motion never moves the hit area. */
+.portrait::before,
 .portrait img {
   position: absolute;
   bottom: 0;
-  left: -7%;
-  width: 112%;
+  right: -2px;
+  width: var(--lion-width);
+}
+.portrait::before {
+  content: '';
+  aspect-ratio: 4 / 5;
+}
+.portrait img {
   max-width: none;
   height: auto;
-  transform-origin: 50% 84%;
-  /* Frame the supplied portrait above the button while keeping its hit box still. */
+  transform-origin: 50% 77%;
   clip-path: polygon(
-    0 50%, 12% 44%, 17% 36%, 22% 26%, 21% 19%, 24% 16%, 31% 15%,
-    38% 12%, 50% 11%, 54% 10%, 61% 14%, 66% 14%, 68% 18%, 66% 21%,
-    71% 26%, 75% 34%, 75% 40%, 80% 44%, 91% 47%, 97% 54%,
-    97% 63%, 92% 68%, 82% 71%, 66% 73%, 43% 73%, 25% 71%,
-    11% 68%, 0 61%
+    0 47.5%, 10% 45.5%, 16% 35%, 21% 26%, 23% 22%, 22% 19%,
+    23% 17%, 27% 15%, 34% 14%, 36% 12.8%, 40% 12%, 44% 12.4%,
+    47% 12%, 51% 10.8%, 54% 11.5%, 56% 13.8%, 62% 14.3%,
+    65% 16%, 66% 18%, 64% 21%, 71% 28%, 74% 36%, 77% 44%,
+    90% 47%, 92% 48%, 95% 54%, 95% 61%, 98% 67%, 97% 70%,
+    93% 72%, 86% 74%, 73% 76%, 54% 77%, 36% 76.5%, 21% 75%,
+    10% 72%, 4% 69%, 1% 66%, 0 63%
   );
-  transform: translateY(27%);
+  translate: 0 23%;
   pointer-events: none;
 }
 
@@ -144,6 +150,9 @@
   .dock > :first-child {
     padding-inline: 6px;
   }
+  .portrait {
+    margin-left: 0;
+  }
   .dock .whatsapp {
     font-size: 1.0625rem;
   }
@@ -182,7 +191,9 @@
     transition: transform 160ms ease-out, background-color 180ms ease, box-shadow 180ms ease;
   }
   .portrait img {
-    animation: arrive 480ms cubic-bezier(.2,.8,.2,1) both;
+    animation:
+      arrive 480ms cubic-bezier(.2,.8,.2,1),
+      breathe 4.4s ease-in-out 480ms infinite;
     transition: rotate 240ms ease-out;
   }
   .call:active, .whatsapp:active, .enquire:active, .visit:active {
@@ -198,7 +209,12 @@
   }
 }
 @keyframes arrive {
-  from { opacity: 0; transform: translateY(38%) rotate(-10deg) scale(.88); }
-  65% { opacity: 1; transform: translateY(25%) rotate(2deg); }
-  to { transform: translateY(27%); }
+  from { opacity: 0; transform: translateY(12px) rotate(-8deg) scale(.88); }
+  65% { opacity: 1; transform: translateY(-2px) rotate(1deg); }
+  to { transform: none; }
+}
+@keyframes breathe {
+  0%, 100% { transform: none; }
+  45% { transform: translateY(-3px) rotate(-1.5deg) scale(1.015); }
+  80% { transform: translateY(-.5px) rotate(.6deg); }
 }
