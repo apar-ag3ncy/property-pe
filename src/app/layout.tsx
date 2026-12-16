@@ -18,7 +18,10 @@ export const metadata: Metadata = {
     ? 'Explore sample properties, compare rates and share a property card.'
     : 'Browse an agent’s property collection, save a property card or request a visit.',
   ...(isPublicPreview() && { robots: { index: false, follow: false } }),
-  icons: { icon: '/brand/logo.png' },
+  icons: {
+    icon: '/brand/property-pe-black.png',
+    apple: '/brand/property-pe-black.png',
+  },
 }
 export const viewport: Viewport = {
   width: 'device-width',

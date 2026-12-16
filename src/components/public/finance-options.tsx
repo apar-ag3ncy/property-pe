@@ -47,8 +47,8 @@ export function EmiIllustration({ property }: { property: HomeSummary }) {
         </div>
       </div>
       <div className={styles.split}>
-        {choice.downPaymentPercent}% down ({rupees(estimate.downPayment)}) ·{' '}
-        {rupees(estimate.loan)} loan
+        {choice.downPaymentPercent}% down payment
+        <span> ({rupees(estimate.downPayment)}) · {rupees(estimate.loan)} loan</span>
       </div>
       <button
         type="button"

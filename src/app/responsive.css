@@ -34,7 +34,7 @@
   .app-header .brand-home {
     justify-self: start;
   }
-  .app-header .agent-login, .app-header .detail-top-actions {
+  .app-header .detail-top-actions {
     justify-self: end;
     font-size: 15px;
   }

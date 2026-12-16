@@ -491,27 +491,37 @@ export function Explore({
     },
     [preview],
   )
+  const areaPicker = areas.length > 0 && (
+    <button
+      className="location-pill"
+      title="Choose an area"
+      aria-expanded={sheet === 'area'}
+      aria-haspopup="dialog"
+      onClick={() => setSheet('area')}
+    >
+      <MapPin size={17} aria-hidden />
+      <span>{place || 'all locations'}</span>
+      <ChevronDown size={20} aria-hidden />
+    </button>
+  )
+  const headerArea = !savedOnly && !!areaPicker
   return (
     <>
-      <BrandHeader preview={preview} />
+      <BrandHeader preview={preview}>
+        {headerArea && areaPicker}
+      </BrandHeader>
       <main className="browse-body home-browse" data-explore={!savedOnly}>
         <div className="browse-intro">
           <div className="browse-heading">
-            <h1>
+            <h1
+              className={headerArea ? 'explore-title' : undefined}
+              aria-label={headerArea ? (place ? heading + ' in ' + place : heading + ' across all locations') : undefined}
+            >
               {heading}
-              {areas.length > 0 && (
+              {areaPicker && (
                 <>
                   {place ? ' in ' : ' across '}
-                  <button
-                    className="location-pill"
-                    title="Choose an area"
-                    aria-expanded={sheet === 'area'}
-                    aria-haspopup="dialog"
-                    onClick={() => setSheet('area')}
-                  >
-                    <span>{place || 'all locations'}</span>
-                    <ChevronDown size={20} aria-hidden />
-                  </button>
+                  {areaPicker}
                 </>
               )}
             </h1>

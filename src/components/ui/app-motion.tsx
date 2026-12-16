@@ -16,7 +16,6 @@ const controls = [
   '.rail-arrow',
   '.filter-button',
   '.location-pill',
-  '.agent-login',
   '.applied-filters button',
   '.gallery-controls button',
   '.emi-adjust',

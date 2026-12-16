@@ -13,13 +13,13 @@ import {
   ChevronRight,
   Expand,
   Mail,
-  MessageCircle,
   Phone,
 } from 'lucide-react'
 import { Sheet } from '@/components/ui/sheet'
 import {
   dateLabel,
   locationLabel,
+  propertyPath,
   type HomeSummary,
 } from '@/lib/presentation'
 import { rememberVisit, track } from './local'
@@ -28,6 +28,7 @@ import { CarouselPosition } from './carousel-position'
 import { MapLink, type PhotoLocation } from './map-link'
 import { coverSizes, photoProps } from './photo-sizes'
 import { visitClock, visitTimeLabel } from './visit-time'
+import contact from './contact-actions.module.css'
 export function ViewEvent({ id }: { id: string }) {
   const last = useRef('')
   useEffect(() => {
@@ -292,14 +293,33 @@ function VisitSchedule({
   )
 }
 
+function WhatsAppMark() {
+  return (
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" aria-hidden>
+      <path
+        d="M3.6 17.1a9.75 9.75 0 1 1 3.58 3.42L2 22l1.6-4.9Z"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinejoin="round"
+      />
+      <path
+        fill="currentColor"
+        d="M8.85 6.75c.36 0 .53.1.69.5l.98 2.32c.14.34.08.54-.12.81l-.77.95c-.17.2-.16.38-.01.64a8.31 8.31 0 0 0 3.85 3.26c.28.12.48.1.67-.14l1.06-1.29c.21-.26.42-.31.74-.17l2.21 1.06c.37.18.45.33.41.71-.16 1.63-1.39 2.49-2.92 2.49-2.49 0-5.5-1.98-7.32-4.37-1.12-1.47-1.73-2.68-1.73-3.89 0-1.46 1.02-2.88 1.87-2.88Z"
+      />
+    </svg>
+  )
+}
+
 export function ContactActions({
   property: p,
   phone,
+  sandip,
   whatsapp,
   siteUrl,
 }: {
   property: HomeSummary
   phone: string
+  sandip: boolean
   whatsapp: string
   siteUrl: string
 }) {
@@ -432,55 +452,71 @@ export function ContactActions({
       setBusy(false)
     }
   }
-  const contact = Boolean(phone || whatsapp)
+  const visitButton = (
+    <button
+      type="button"
+      className={contact.visit}
+      aria-haspopup="dialog"
+      onClick={() => start('visit')}
+    >
+      <CalendarDays size={19} aria-hidden /> Request a visit
+    </button>
+  )
+  const message = `Hi, I’m interested in ${p.title}. Is it available?\n${siteUrl}${propertyPath(p.slug)}`
   return (
     <>
-      <div className="contact-bar">
-        <button className="secondary" onClick={() => start('enquiry')}>
-          <Mail size={17} /> Enquire
-        </button>
-        <button className="primary" onClick={() => start('visit')}>
-          <CalendarDays size={17} /> Request a visit
-        </button>
+      <div className={contact.dock}>
+        {phone ? (
+          <a
+            className={contact.call}
+            href={'tel:' + phone.replace(/[^+\d]/g, '')}
+            title={phone}
+            onClick={() => track(p.id, 'call')}
+          >
+            {sandip ? (
+              <>
+                <span className={contact.portrait} aria-hidden>
+                  <Image
+                    src="/brand/sandip-lion.png"
+                    width={80}
+                    height={144}
+                    alt=""
+                    loading="eager"
+                    fetchPriority="low"
+                  />
+                </span>
+                <span className={contact.name}>
+                  <span><Phone size={13} aria-hidden /> Call</span>
+                  Sandipbhai
+                </span>
+              </>
+            ) : (
+              <><Phone size={18} aria-hidden /> Call agent</>
+            )}
+          </a>
+        ) : visitButton}
+        {whatsapp ? (
+          <a
+            className={contact.whatsapp}
+            onClick={() => track(p.id, 'whatsapp')}
+            href={'https://wa.me/' + whatsapp.replace(/\D/g, '') + '?text=' + encodeURIComponent(message)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <WhatsAppMark /> WhatsApp
+          </a>
+        ) : (
+          <button
+            type="button"
+            className={contact.enquire}
+            aria-haspopup="dialog"
+            onClick={() => start('enquiry')}
+          >
+            <Mail size={18} aria-hidden /> Enquire
+          </button>
+        )}
       </div>
-      {contact && (
-        <div className="inline-request">
-          {phone && (
-            <a
-              className={whatsapp ? 'secondary' : 'primary'}
-              href={'tel:' + phone.replace(/[^+\d]/g, '')}
-              onClick={() => track(p.id, 'call')}
-            >
-              <Phone size={17} />
-              Call agent
-            </a>
-          )}
-          {whatsapp && (
-            <a
-              className="primary"
-              onClick={() => track(p.id, 'whatsapp')}
-              href={
-                'https://wa.me/' +
-                whatsapp.replace(/\D/g, '') +
-                '?text=' +
-                encodeURIComponent(
-                  'Hello, I’m interested in ' +
-                    p.title +
-                    '. ' +
-                    siteUrl +
-                    '/p/' +
-                    p.slug,
-                )
-              }
-              target="_blank"
-              rel="noreferrer"
-            >
-              <MessageCircle size={17} />
-              WhatsApp
-            </a>
-          )}
-        </div>
-      )}
+      {phone && visitButton}
       <Sheet
         open={mode !== null}
         onOpenChange={(v) => {

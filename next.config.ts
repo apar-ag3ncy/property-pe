@@ -6,7 +6,11 @@ const config: NextConfig = {
   htmlLimitedBots: /.*/,
   outputFileTracingIncludes: {
     '/api/*': ['./public/homes/*.jpg'],
-    '/api/cards/**': ['./public/brand/**/*', './public/homes/**/*'],
+    '/api/cards/**': [
+      './public/brand/*.woff',
+      './public/brand/logo*.png',
+      './public/homes/**/*',
+    ],
   },
   images: {
     imageSizes: thumbnailWidths.map(Number),

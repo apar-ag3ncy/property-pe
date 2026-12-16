@@ -1,0 +1,204 @@
+.dock {
+  display: grid;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.call,
+.whatsapp,
+.enquire,
+.visit {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+  min-width: 0;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.12;
+  text-align: center;
+  overflow-wrap: anywhere;
+  box-shadow: 0 3px 12px #14161c0a, 0 1px 3px #14161c0a;
+}
+.dock svg,
+.visit svg {
+  flex: none;
+}
+.whatsapp,
+.enquire {
+  font-size: 1.1875rem;
+  background: var(--ink);
+  color: #fff;
+}
+.whatsapp {
+  background: #087747;
+  box-shadow: 0 4px 14px #00653824;
+}
+.visit {
+  min-height: 48px;
+  font-size: 1rem;
+  border: 1px solid #d8d8dc;
+}
+.call {
+  gap: 7px;
+  padding-inline: 12px 19px;
+  box-shadow: 0 1px 3px #18181812, 0 6px 23px #18181816;
+}
+.name {
+  display: grid;
+  gap: 2px;
+  text-align: left;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.name span {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  font-size: .875rem;
+  color: #47474b;
+  letter-spacing: 0;
+}
+.name svg {
+  fill: currentColor;
+  stroke-width: 1.6;
+}
+.portrait {
+  position: relative;
+  flex: none;
+  align-self: flex-end;
+  width: 60px;
+  margin: 0 0 -6px -6px;
+  height: 38px;
+}
+.portrait::before {
+  content: '';
+  position: absolute;
+  inset: -26px 0 0;
+}
+.portrait img {
+  position: absolute;
+  bottom: 0;
+  left: -7%;
+  width: 112%;
+  max-width: none;
+  height: auto;
+  transform-origin: 50% 84%;
+  /* Frame the supplied portrait above the button while keeping its hit box still. */
+  clip-path: polygon(
+    0 50%, 12% 44%, 17% 36%, 22% 26%, 21% 19%, 24% 16%, 31% 15%,
+    38% 12%, 50% 11%, 54% 10%, 61% 14%, 66% 14%, 68% 18%, 66% 21%,
+    71% 26%, 75% 34%, 75% 40%, 80% 44%, 91% 47%, 97% 54%,
+    97% 63%, 92% 68%, 82% 71%, 66% 73%, 43% 73%, 25% 71%,
+    11% 68%, 0 61%
+  );
+  transform: translateY(27%);
+  pointer-events: none;
+}
+
+@media (max-width: 767px) {
+  .dock {
+    display: flex;
+    flex-wrap: wrap;
+    position: fixed;
+    z-index: 12;
+    inset-inline: 0;
+    bottom: 0;
+    margin-inline: auto;
+    width: min(100%, var(--mobile));
+    padding: 30px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+    background: linear-gradient(transparent, var(--canvas) 32px);
+    pointer-events: none;
+  }
+  .dock > * {
+    pointer-events: auto;
+    flex: 4 0 auto;
+    padding-inline: 10px;
+    min-height: 56px;
+    max-width: 100%;
+  }
+  .dock > :first-child {
+    flex-grow: .4;
+    gap: 5px;
+    padding-inline: 8px 10px;
+  }
+  .portrait {
+    width: clamp(42px, 22vw - 1.9rem, 58px);
+  }
+}
+@media (max-width: 370px) {
+  .dock {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .dock > * {
+    gap: 5px;
+    padding-inline: 7px;
+    font-size: 1rem;
+  }
+  .dock > :first-child {
+    padding-inline: 6px;
+  }
+  .dock .whatsapp {
+    font-size: 1.0625rem;
+  }
+}
+@media (min-width: 768px) {
+  .dock {
+    grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  }
+  .call {
+    position: fixed;
+    z-index: 12;
+    left: max(22px, env(safe-area-inset-left));
+    bottom: calc(22px + env(safe-area-inset-bottom));
+    min-height: 58px;
+    min-width: 150px;
+    border: 1px solid #1010100a;
+    box-shadow: 0 2px 5px #1212120d, 0 6px 26px #12121221;
+  }
+  .dock > :not(.call) {
+    padding-inline: 9px;
+  }
+}
+@media (hover: hover) {
+  .whatsapp:hover {
+    background: #05653d;
+    box-shadow: 0 6px 18px #00653833;
+  }
+  .call:hover,
+  .visit:hover,
+  .enquire:hover {
+    box-shadow: 0 5px 18px #12121221, 0 2px 4px #1212120a;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .call, .whatsapp, .enquire, .visit {
+    transition: transform 160ms ease-out, background-color 180ms ease, box-shadow 180ms ease;
+  }
+  .portrait img {
+    animation: arrive 480ms cubic-bezier(.2,.8,.2,1) both;
+    transition: rotate 240ms ease-out;
+  }
+  .call:active, .whatsapp:active, .enquire:active, .visit:active {
+    transform: scale(.97);
+  }
+  @media (hover: hover) {
+    .call:is(:hover, :focus-visible) img {
+      rotate: -6deg;
+    }
+    .call:hover, .whatsapp:hover, .visit:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(38%) rotate(-10deg) scale(.88); }
+  65% { opacity: 1; transform: translateY(25%) rotate(2deg); }
+  to { transform: translateY(27%); }
+}

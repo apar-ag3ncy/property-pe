@@ -17,6 +17,7 @@ import {
   locationLabel,
   priceLabel,
   propertyAddress,
+  propertyPath,
   readable,
   shareImagePath,
   summary,
@@ -47,7 +48,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     p = (await resolve(slug))?.property
   if (!p) return { title: 'Property unavailable', robots: { index: false } }
   const site = siteOrigin(),
-    url = site + '/p/' + encodeURIComponent(p.slug)
+    url = site + propertyPath(p.slug)
   const socialImage = site + shareImagePath(p)
   const title = p.title + ' · ' + locationLabel(p),
     description = [
@@ -195,44 +196,34 @@ export default async function PropertyPage({ params }: Props) {
             )}
           </div>
         </header>
-        <div className="detail-story">
-          <ListingFacts property={p} address={address} maps={maps} />
-          <ListingFooter property={p} agentRegistration={a?.agentReraNumber}>
-            <ShareCard property={s} siteUrl={site} preview={preview} />
-          </ListingFooter>
-        </div>
         {!preview && (
           <aside
             className="detail-contact-panel"
             aria-label="Contact the agent"
           >
             {a && (
-              <section
-                className={
-                  'broker-contact' +
-                  (a.email || a.phone || a.whatsappNumber
-                    ? ''
-                    : ' broker-credit-only')
-                }
-              >
+              <section className="broker-contact">
                 <p className="detail-listed-by">Listed by</p>
                 <h2>{a.name}</h2>
                 {a.email && <a href={'mailto:' + a.email}>{a.email}</a>}
-                {a.phone && (
-                  <a href={'tel:' + a.phone.replace(/[^+\d]/g, '')}>
-                    {a.phone}
-                  </a>
-                )}
               </section>
             )}
             <ContactActions
+              key={s.id}
               property={s}
               phone={a?.phone || ''}
+              sandip={/^(?:91)?9322650632$/.test(a?.phone.replace(/\D/g, '') || '')}
               whatsapp={a?.whatsappNumber || ''}
               siteUrl={site}
             />
           </aside>
         )}
+        <div className="detail-story">
+          <ListingFacts property={p} address={address} maps={maps} />
+          <ListingFooter property={p} agentRegistration={a?.agentReraNumber}>
+            <ShareCard property={s} siteUrl={site} preview={preview} />
+          </ListingFooter>
+        </div>
         {!preview && isDemo() && (
           <p className="demo-note">
             Local demo workspace · Illustrative property collection

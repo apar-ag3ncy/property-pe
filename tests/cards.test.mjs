@@ -93,7 +93,7 @@ test('a Vercel import without an agency database serves rates and keeps the samp
   assert.equal(home.status, 200)
   const homeHtml = await home.text()
   assert.match(homeHtml, /href="\/p\/palm-court-1001#rates"/)
-  assert.match(homeHtml, /href="\/login"/)
+  assert.doesNotMatch(homeHtml, /href="\/(?:login|dashboard)\b|Agent login/i)
   const login = await fetch(origin + '/login', { redirect: 'manual' })
   assert.equal(login.status, 200)
   const loginHtml = await login.text()

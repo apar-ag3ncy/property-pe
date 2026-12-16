@@ -1,10 +1,61 @@
+/* On phones the area switch lives beside the brand, above search. */
+.app-header .location-pill,
+.browse-heading .location-pill svg:first-child {
+  display: none;
+}
+@media (max-width: 767px) {
+  .app-header .location-pill {
+    display: flex;
+    min-height: 44px;
+    min-width: 0;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 24px;
+    background: var(--canvas);
+    color: var(--ink);
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .app-header .location-pill svg {
+    flex: none;
+    width: 17px;
+    height: 17px;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+  }
+  .app-header .location-pill span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .browse-heading .explore-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .explore-title .location-pill {
+    display: none;
+  }
+  .home-browse .browse-heading:has(.explore-title) {
+    margin: 0;
+    padding-top: clamp(14px, 2.4svh, 22px);
+  }
+  .result-actions .icon-button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 /* The same sharing action is available on the cover and every result. */
 .feature-image .quick-share,
 .feature-image .overlay-btn {
   position: absolute;
   top: 12px;
-  width: 39px;
-  height: 39px;
+  width: 44px;
+  height: 44px;
   border: 0;
   background: #fffffff2;
   color: var(--ink);
@@ -14,7 +65,7 @@
   right: 12px;
 }
 .feature-image .quick-share {
-  right: 59px;
+  right: 64px;
 }
 @media (prefers-reduced-motion: no-preference) {
   .result-position h2 > span,
@@ -443,7 +494,10 @@
     min-height: 44px;
   }
   .feature-image {
-    max-height: max(260px, calc(100svh - 405px - env(safe-area-inset-bottom)));
+    max-height: max(260px, calc(100svh - 405px + var(--heading-space, 0px) - env(safe-area-inset-bottom)));
+  }
+  .home-browse:has(.explore-title) {
+    --heading-space: 50px;
   }
   .results-toolbar .carousel-position {
     display: none;
@@ -458,7 +512,7 @@
     font-size: 30px;
   }
   .feature-image {
-    max-height: max(220px, calc(100svh - 376px - env(safe-area-inset-bottom)));
+    max-height: max(220px, calc(100svh - 376px + var(--heading-space, 0px) - env(safe-area-inset-bottom)));
   }
   .featured-section {
     --rates-bottom: 12px;

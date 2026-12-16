@@ -75,10 +75,32 @@
   text-wrap: pretty;
 }
 
-.detail-thumbnails,
-.detail-listed-by,
-.broker-credit-only {
+.detail-thumbnails {
   display: none;
+}
+.detail-contact-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.broker-contact {
+  flex: 1 1 116px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.broker-contact h2 {
+  font-size: 20px;
+  margin-top: 3px;
+}
+.detail-listed-by {
+  color: var(--muted);
+  font-size: 14px;
+}
+.broker-contact a {
+  display: inline-block;
+  padding-block: 6px;
+  color: #434347;
 }
 
 @media (min-width: 768px) {
@@ -187,52 +209,20 @@
     grid-column: 2;
     grid-row: 2 / 4;
     padding-block: 24px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
   .detail-contact-panel .broker-contact {
     display: flex;
     align-items: baseline;
     flex-wrap: wrap;
-    gap: 4px 12px;
-    margin: 0 0 14px;
-    overflow-wrap: anywhere;
-  }
-  .detail-listed-by {
-    display: block;
-    flex-basis: 100%;
-    color: var(--muted);
-    font-size: 14px;
+    gap: 4px 10px;
   }
   .detail-contact-panel .broker-contact h2 {
-    font-size: 20px;
-    margin-right: auto;
+    margin: 0 auto 0 0;
   }
-  .detail-contact-panel .broker-contact a {
-    margin: 0;
-    color: #424245;
-    font-variant-numeric: tabular-nums;
-  }
-  .detail-contact-panel .contact-bar,
-  .detail-contact-panel .inline-request {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr));
-    gap: 8px;
-    position: static;
-    width: 100%;
-    transform: none;
-    box-shadow: none;
-    background: transparent;
-    border: 0;
-    padding: 0;
-    margin: 0;
-  }
-  .detail-contact-panel .inline-request + .contact-bar {
-    margin-top: 8px;
-  }
-  .detail-contact-panel :is(.contact-bar, .inline-request) > * {
-    min-height: 46px;
-    padding-inline: 8px;
-    white-space: normal;
-    text-align: center;
+  .detail-body:has(.detail-contact-panel a[href^='tel:']) {
+    padding-bottom: 114px;
   }
   .detail-body > .demo-note {
     grid-column: 1;
@@ -330,18 +320,6 @@
   overflow-wrap: anywhere;
 }
 
-.detail-contact-panel .inline-request > a {
-  display: inline-flex;
-  flex: 1;
-  min-width: 0;
-  padding-inline: 6px;
-}
-.detail-contact-panel .contact-bar > button {
-  padding-inline: 9px;
-}
-.detail-contact-panel .contact-bar > .primary {
-  flex: 1.25;
-}
 .request-actions {
   display: flex;
   gap: 8px;
@@ -424,55 +402,61 @@
   .detail-body {
     --detail-inset: clamp(13px, 4.1vw, 18px);
     padding-top: 12px;
+    padding-bottom: calc(max(114px, 7.5rem) + env(safe-area-inset-bottom));
+  }
+  /* Keep space for the price and fixed contact actions in shorter viewports. */
+  .detail-media .gallery-track > :is(a, button) {
+    max-height: clamp(182px, 100svh - 540px - env(safe-area-inset-bottom), 350px);
+  }
+  .detail-top-actions .icon-button,
+  .app-header.property-header > .icon-button {
+    width: 44px;
+    height: 44px;
   }
   .detail-body .detail-status {
-    margin: 20px 0 8px;
+    margin: 24px 0 8px;
   }
   .detail-body .detail-location {
-    margin: 5px 0 16px;
+    margin: 2px 0 12px;
+  }
+  .detail-location a {
+    min-height: 44px;
   }
   .detail-overview .price-line strong {
     font-size: clamp(1.5rem, 7vw, 1.875rem);
   }
   .detail-overview .spec-strip {
     padding: 15px var(--detail-inset);
-    margin-bottom: 12px;
+    margin-block: 16px 22px;
   }
   .detail-overview .spec-strip > div {
     padding-inline: 3px;
   }
   .detail-overview .spec-strip small {
-    font-size: clamp(0.75rem, 3.5vw, 0.8125rem);
+    font-size: clamp(12px, 3.5vw, 13px);
     line-height: 1.3;
   }
   .detail-story .detail-share {
     padding-block: 14px;
   }
-  .detail-contact-panel .broker-contact:not(.broker-credit-only) {
-    display: flex;
-    align-items: baseline;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 6px 12px;
-    margin: 20px 0 14px;
-    overflow-wrap: anywhere;
+  .detail-contact-panel {
+    margin: 0 0 24px;
+    padding-inline: 3px;
   }
-  .detail-contact-panel .broker-contact a,
-  .detail-contact-panel .inline-request {
-    margin: 0;
+  .detail-contact-panel > button {
+    flex: 1 0 auto;
+    max-width: 100%;
   }
-  .detail-contact-panel .broker-contact a {
-    color: #505050;
-    font-variant-numeric: tabular-nums;
-  }
-  .detail-contact-panel :is(.contact-bar, .inline-request) > * {
-    min-height: 48px;
-    white-space: normal;
+  .detail-contact-panel:has(.broker-contact a) .broker-contact {
+    flex-basis: 100%;
   }
 }
-@media (min-width: 768px) {
-  .detail-contact-panel .contact-bar + .inline-request {
-    margin-top: 8px;
+@media (max-width: 767px) and (max-height: 765px) {
+  .detail-body .detail-status {
+    margin: 18px 0 6px;
+  }
+  .detail-body .detail-location {
+    margin: 1px 0 7px;
   }
 }
 @media (hover: hover) {

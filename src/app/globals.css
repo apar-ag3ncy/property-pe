@@ -34,7 +34,7 @@
 }
 html {
   background: #f5f5f7;
-  scroll-padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  scroll-padding-bottom: calc(98px + env(safe-area-inset-bottom));
 }
 body {
   margin: 0;
@@ -131,24 +131,6 @@ a svg {
   --feature-radius: clamp(22px, 2vw, 28px);
   background: var(--canvas);
   color: var(--ink);
-}
-.agent-login {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  position: relative;
-  color: #3f3f42;
-  margin-left: auto;
-  min-height: 44px;
-  white-space: nowrap;
-  font-size: 14px;
-  font-weight: 400;
-}
-.agent-login:hover {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .app-header {
   display: flex;
@@ -726,19 +708,11 @@ a svg {
   background: #fff;
   text-decoration: underline;
 }
-.bottom-tabs,
-.contact-bar {
+.bottom-tabs {
   position: fixed;
   left: 50%;
-  bottom: 0;
   transform: translateX(-50%);
-  width: min(100%, var(--mobile));
-  border-top: 1px solid var(--edge);
   z-index: 10;
-  background: #fff;
-  padding: 5px 9px calc(6px + env(safe-area-inset-bottom));
-}
-.bottom-tabs {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
@@ -992,16 +966,11 @@ a svg {
 .form-split > * {
   min-width: 0;
 }
-.form-actions,
-.inline-request,
-.contact-bar {
+.form-actions {
   display: flex;
   gap: 8px;
 }
-.form-actions .primary,
-.contact-bar > a,
-.contact-bar > button,
-.inline-request > button {
+.form-actions .primary {
   flex: 1;
 }
 .form-error {
@@ -1251,25 +1220,6 @@ a svg {
   color: #5c5c5c;
   margin-top: 3px;
 }
-.broker-contact {
-  margin: 20px 0;
-}
-.broker-contact a {
-  display: block;
-  margin-top: 7px;
-}
-.contact-bar {
-  padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
-}
-.inline-request {
-  margin: 20px 0 10px;
-}
-.contact-bar > *,
-.inline-request > * {
-  white-space: nowrap;
-  min-width: 0;
-  font-size: 15px;
-}
 .image-share-actions {
   display: grid;
   gap: 8px;
@@ -1299,9 +1249,6 @@ a svg {
   .phone-canvas {
     box-shadow: 0 0 0 1px #2020200d;
   }
-  .contact-bar {
-    box-shadow: 0 1px 0 1px #2020200a;
-  }
 }
 @media (max-width: 350px) {
   .app-header:not(.property-header) {
@@ -1312,11 +1259,6 @@ a svg {
   }
   .section-line h2 {
     font-size: 21px;
-  }
-  .contact-bar .primary,
-  .contact-bar .secondary {
-    font-size: 14px;
-    padding-inline: 7px;
   }
   .app-header {
     min-height: 68px;

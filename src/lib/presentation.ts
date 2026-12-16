@@ -113,8 +113,11 @@ export function viewCountLabel(views: number) {
   return number.format(views) + (views === 1 ? ' view' : ' views')
 }
 
+export function propertyPath(slug: string) {
+  return '/p/' + encodeURIComponent(slug)
+}
 export function propertyRatesPath(slug: string) {
-  return '/p/' + encodeURIComponent(slug) + '#rates'
+  return propertyPath(slug) + '#rates'
 }
 export function readable(value: string) {
   return value.replaceAll('-', ' ').replace(/^./, (c) => c.toUpperCase())

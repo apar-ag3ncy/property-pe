@@ -2,15 +2,7 @@
 import Link, { useLinkStatus } from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
-import {
-  ArrowUpRight,
-  Bookmark,
-  CalendarDays,
-  Compass,
-  Check,
-  Undo2,
-  X,
-} from 'lucide-react'
+import { Bookmark, CalendarDays, Compass, Check, Undo2, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { preload } from 'react-dom'
 import { setSaved, useSaved } from './local'
@@ -64,12 +56,6 @@ export function BrandHeader({
       )}
       <Navigation className="header-tabs" preview={preview} />
       {children}
-      {/* Leave the public document and its analytics behind on agent entry. */}
-      {!back && (
-        <a className="agent-login" href="/login">
-          Agent login <ArrowUpRight size={15} />
-        </a>
-      )}
       <SaveNotice />
     </header>
   )
