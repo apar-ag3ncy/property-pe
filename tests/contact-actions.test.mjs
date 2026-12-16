@@ -40,7 +40,8 @@ test('property contact options follow the configured agency and current listing'
     const { panel, canonical } = await contact(slug)
     assert.match(panel, /href="tel:\+919322650632"/)
     assert.match(panel.replace(/<[^>]+>/g, ' '), /Call\s+Sandipbhai/)
-    assert.match(panel, /sandip-lion\.png/)
+    assert.equal(panel.match(/data-agent-portrait/g)?.length, 1)
+    assert.doesNotMatch(panel, /sandip-lion/)
     assert.doesNotMatch(panel, /Enquire/)
     const links = [...panel.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)]
     assert.equal(links.length, 1)
@@ -56,17 +57,17 @@ test('property contact options follow the configured agency and current listing'
   assert.match(phoneOnly, /href="tel:\+919876543211"/)
   assert.match(phoneOnly, /Call agent/)
   assert.match(phoneOnly, /Enquire/)
-  assert.doesNotMatch(phoneOnly, /Sandipbhai|sandip-lion|wa\.me/)
+  assert.doesNotMatch(phoneOnly, /Sandipbhai|data-agent-portrait|wa\.me/)
 
   await configure('', whatsapp)
   const { panel: chatOnly } = await contact()
   assert.match(chatOnly, /href="https:\/\/wa\.me\/919876543210\?text=/)
-  assert.doesNotMatch(chatOnly, /tel:|Sandipbhai|sandip-lion|Enquire/)
+  assert.doesNotMatch(chatOnly, /tel:|Sandipbhai|data-agent-portrait|Enquire/)
 
   await configure('', '')
   const { panel: noNumbers } = await contact()
   assert.match(noNumbers, /Enquire/)
-  assert.doesNotMatch(noNumbers, /tel:|Sandipbhai|sandip-lion|wa\.me/)
+  assert.doesNotMatch(noNumbers, /tel:|Sandipbhai|data-agent-portrait|wa\.me/)
 })
 
 test('browser and Apple home screen icons use the black Property Pe artwork', async (t) => {

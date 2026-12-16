@@ -224,6 +224,9 @@
   .detail-body:has(.detail-contact-panel a[href^='tel:']) {
     padding-bottom: 114px;
   }
+  .detail-body:has([data-agent-portrait]) {
+    padding-bottom: calc(140px + env(safe-area-inset-bottom));
+  }
   .detail-body > .demo-note {
     grid-column: 1;
     grid-row: 4;

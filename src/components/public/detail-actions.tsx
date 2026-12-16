@@ -28,6 +28,7 @@ import { CarouselPosition } from './carousel-position'
 import { MapLink, type PhotoLocation } from './map-link'
 import { coverSizes, photoProps } from './photo-sizes'
 import { visitClock, visitTimeLabel } from './visit-time'
+import { AgentPortrait } from './agent-portrait'
 import contact from './contact-actions.module.css'
 export function ViewEvent({ id }: { id: string }) {
   const last = useRef('')
@@ -475,20 +476,7 @@ export function ContactActions({
           >
             {sandip ? (
               <>
-                <span className={contact.portrait} aria-hidden>
-                  {[contact.suit, contact.head].map((layer) => (
-                    <Image
-                      key={layer}
-                      className={layer}
-                      src="/brand/sandip-lion.png"
-                      width={80}
-                      height={144}
-                      alt=""
-                      loading="eager"
-                      fetchPriority="low"
-                    />
-                  ))}
-                </span>
+                <AgentPortrait />
                 <span className={contact.name}>
                   <span><Phone size={13} aria-hidden /> Call</span>
                   Sandipbhai
