@@ -26,48 +26,35 @@ test('property contact options follow the configured agency and current listing'
     const panel = html.match(/<aside\b[^>]*aria-label="Contact the agent"[^>]*>(.*?)<\/aside>/s)?.[1]
     assert.ok(panel, 'Missing agent contact panel')
     assert.equal(panel.match(/Request a visit/g)?.length, 1)
+    assert.doesNotMatch(panel, /wa\.me|whatsapp/i)
     const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1]
     assert.equal(new URL(canonical).pathname, '/p/' + slug)
-    return { panel, canonical }
+    return panel
   }
 
   const whatsapp = '+91 98765 43210'
   await configure('+91 93226-50632', whatsapp)
-  for (const [slug, title] of [
-    ['palm-court-1001', 'Palm Court'],
-    ['harbour-house-1002', 'Harbour House'],
-  ]) {
-    const { panel, canonical } = await contact(slug)
-    assert.match(panel, /href="tel:\+919322650632"/)
+  for (const slug of ['palm-court-1001', 'harbour-house-1002']) {
+    const panel = await contact(slug)
+    assert.deepEqual(panel.match(/href="tel:[^"]*"/g), ['href="tel:+919322650632"'])
     assert.match(panel.replace(/<[^>]+>/g, ' '), /Call\s+Sandipbhai/)
     assert.equal(panel.match(/data-agent-portrait/g)?.length, 1)
     assert.doesNotMatch(panel, /sandip-lion/)
     assert.doesNotMatch(panel, /Enquire/)
-    const links = [...panel.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)]
-    assert.equal(links.length, 1)
-    const url = new URL(links[0][1])
-    assert.equal(url.pathname, '/919876543210')
-    const message = url.searchParams.get('text')
-    assert.ok(message.includes(title))
-    assert.equal(message.split('\n').at(-1), canonical)
   }
 
   await configure('+91 98765 43211', '')
-  const { panel: phoneOnly } = await contact()
-  assert.match(phoneOnly, /href="tel:\+919876543211"/)
+  const phoneOnly = await contact()
+  assert.deepEqual(phoneOnly.match(/href="tel:[^"]*"/g), ['href="tel:+919876543211"'])
   assert.match(phoneOnly, /Call agent/)
-  assert.match(phoneOnly, /Enquire/)
-  assert.doesNotMatch(phoneOnly, /Sandipbhai|data-agent-portrait|wa\.me/)
+  assert.doesNotMatch(phoneOnly, /Sandipbhai|data-agent-portrait|Enquire/)
 
-  await configure('', whatsapp)
-  const { panel: chatOnly } = await contact()
-  assert.match(chatOnly, /href="https:\/\/wa\.me\/919876543210\?text=/)
-  assert.doesNotMatch(chatOnly, /tel:|Sandipbhai|data-agent-portrait|Enquire/)
-
-  await configure('', '')
-  const { panel: noNumbers } = await contact()
-  assert.match(noNumbers, /Enquire/)
-  assert.doesNotMatch(noNumbers, /tel:|Sandipbhai|data-agent-portrait|wa\.me/)
+  for (const whatsappNumber of [whatsapp, '']) {
+    await configure('', whatsappNumber)
+    const noPhone = await contact()
+    assert.match(noPhone, /Enquire/)
+    assert.doesNotMatch(noPhone, /tel:|Sandipbhai|data-agent-portrait/)
+  }
 })
 
 test('the tab uses the tighter favicon and Apple keeps the original artwork', async (t) => {

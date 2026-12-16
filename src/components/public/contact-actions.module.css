@@ -1,80 +1,76 @@
-.dock {
-  display: grid;
-  align-items: stretch;
-  gap: 10px;
-}
-
 .call,
-.whatsapp,
 .enquire,
 .visit {
   display: inline-flex;
   justify-content: center;
   align-items: center;
   gap: 8px;
-  min-height: 54px;
+  min-height: 48px;
   min-width: 0;
   padding: 8px 16px;
   border-radius: 999px;
   background: #fff;
   color: var(--ink);
-  font-size: 1.0625rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.12;
   text-align: center;
   overflow-wrap: anywhere;
   box-shadow: 0 3px 12px #14161c0a, 0 1px 3px #14161c0a;
 }
-.dock svg,
+.call svg,
+.enquire svg,
 .visit svg {
   flex: none;
 }
-.whatsapp,
 .enquire {
-  font-size: 1.1875rem;
   background: var(--ink);
   color: #fff;
 }
-.whatsapp {
-  background: #087747;
-  box-shadow: 0 4px 14px #00653824;
-}
 .visit {
-  min-height: 48px;
-  font-size: 1rem;
   border: 1px solid #d8d8dc;
 }
+
+.dock {
+  position: fixed;
+  z-index: 12;
+  bottom: 0;
+  inset-inline: 0;
+  display: flex;
+  justify-content: center;
+  padding: 36px 16px calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--canvas) 38px);
+  pointer-events: none;
+}
 .call {
-  gap: 7px;
-  padding-inline: 12px 19px;
-  box-shadow: 0 1px 3px #18181812, 0 6px 23px #18181816;
+  pointer-events: auto;
+  min-height: 58px;
+  gap: 12px;
+  padding: 8px 9px 8px 18px;
+  font-size: 1.125rem;
+  letter-spacing: -.015em;
+  border: 1px solid #1010100a;
+  box-shadow: 0 2px 5px #1212120d, 0 6px 26px #12121221;
 }
-.name {
-  display: grid;
-  gap: 2px;
-  text-align: left;
-  letter-spacing: -0.015em;
-  white-space: nowrap;
+.call:has(.portrait) {
+  padding-inline-start: 12px;
 }
-.name span {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-  font-size: .875rem;
-  color: #47474b;
-  letter-spacing: 0;
-}
-.name svg {
+.call > svg {
+  width: 38px;
+  height: 38px;
+  padding: 10px;
+  border-radius: 50%;
+  color: white;
   fill: currentColor;
-  stroke-width: 1.6;
+  background: var(--ink);
 }
 .portrait {
   position: relative;
   flex: none;
   align-self: flex-end;
-  width: 60px;
-  margin: 0 0 -6px -6px;
+  width: clamp(48px, 15vw, 60px);
   height: 38px;
+  margin-bottom: -6px;
   filter: drop-shadow(0 2px 3px #21190a1c);
 }
 /* Keep a fixed tap target as the portrait extends above the label. */
@@ -82,84 +78,34 @@
   position: absolute;
   bottom: -1px;
   right: -3px;
-  width: min(100% + 20px, 80px);
+  width: calc(100% + 16px);
   max-width: none;
   height: auto;
 }
 
-@media (max-width: 767px) {
-  .dock {
-    display: flex;
-    flex-wrap: wrap;
-    position: fixed;
-    z-index: 12;
-    inset-inline: 0;
-    bottom: 0;
-    margin-inline: auto;
-    width: min(100%, var(--mobile));
-    padding: 30px var(--gutter) calc(12px + env(safe-area-inset-bottom));
-    background: linear-gradient(transparent, var(--canvas) 32px);
-    pointer-events: none;
-  }
-  .dock > * {
-    pointer-events: auto;
-    flex: 4 0 auto;
-    padding-inline: 10px;
-    min-height: 56px;
-    max-width: 100%;
-  }
-  .dock > :first-child {
-    flex-grow: .4;
-    gap: 5px;
-    padding-inline: 8px 10px;
-  }
-  .portrait {
-    width: clamp(42px, 22vw - 1.9rem, 58px);
-  }
-}
-@media (max-width: 370px) {
-  .dock {
-    gap: 8px;
-    padding-inline: 12px;
-  }
-  .dock > * {
-    gap: 5px;
-    padding-inline: 7px;
-    font-size: 1rem;
-  }
-  .dock > :first-child {
-    padding-inline: 6px;
-  }
-  .portrait {
-    margin-left: 0;
-  }
-  .dock .whatsapp {
-    font-size: 1.0625rem;
-  }
-}
 @media (min-width: 768px) {
   .dock {
-    grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+    position: static;
+    padding: 0;
+    background: none;
+  }
+  .dock:has(.portrait) {
+    padding-top: 30px;
   }
   .call {
-    position: fixed;
-    z-index: 12;
-    left: max(22px, env(safe-area-inset-left));
-    bottom: calc(22px + env(safe-area-inset-bottom));
-    min-height: 58px;
-    min-width: 150px;
-    border: 1px solid #1010100a;
-    box-shadow: 0 2px 5px #1212120d, 0 6px 26px #12121221;
+    width: 100%;
   }
-  .dock > :not(.call) {
-    padding-inline: 9px;
+  .call:has(.portrait) {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr) 60px;
+    padding-inline: 12px;
+    gap: 6px;
+  }
+  .call > svg {
+    justify-self: end;
   }
 }
 @media (hover: hover) {
-  .whatsapp:hover {
-    background: #05653d;
-    box-shadow: 0 6px 18px #00653833;
-  }
   .call:hover,
   .visit:hover,
   .enquire:hover {
@@ -167,14 +113,14 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .call, .whatsapp, .enquire, .visit {
-    transition: transform 160ms ease-out, background-color 180ms ease, box-shadow 180ms ease;
+  .call, .enquire, .visit {
+    transition: transform 160ms ease-out, box-shadow 180ms ease;
   }
-  .whatsapp:active, .enquire:active, .visit:active {
+  .enquire:active, .visit:active {
     transform: scale(.97);
   }
   @media (hover: hover) {
-    .whatsapp:hover, .visit:hover {
+    .visit:hover {
       transform: translateY(-2px);
     }
   }

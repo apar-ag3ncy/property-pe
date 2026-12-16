@@ -213,8 +213,6 @@ export default async function PropertyPage({ params }: Props) {
               property={s}
               phone={a?.phone || ''}
               sandip={/^(?:91)?9322650632$/.test(a?.phone.replace(/\D/g, '') || '')}
-              whatsapp={a?.whatsappNumber || ''}
-              siteUrl={site}
             />
           </aside>
         )}
