@@ -115,7 +115,7 @@ function descriptionWithMaps(text: string) {
     parts.push(
       text.slice(start, match.index),
       <a key={match.index} className={styles.entrance} href={url}>
-        {label} <ArrowUpRight size={14} aria-hidden />
+        {label}&nbsp;<ArrowUpRight size={14} aria-hidden />
       </a>,
     )
     start = match.index + source.length

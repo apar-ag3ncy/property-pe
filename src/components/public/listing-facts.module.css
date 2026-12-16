@@ -5,6 +5,7 @@
   text-underline-offset: 3px;
 }
 .entrance svg {
+  display: inline-block;
   vertical-align: middle;
 }
 .unit {
