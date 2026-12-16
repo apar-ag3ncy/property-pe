@@ -136,6 +136,45 @@ export function dateLabel(value: string) {
 export function locationLabel(p: Pick<Property, 'locality' | 'city'>) {
   return [p.locality, p.city].filter(Boolean).join(', ')
 }
+
+export function propertyAddress(
+  p: Pick<Property, 'address' | 'locality' | 'city' | 'state' | 'postalCode'>,
+) {
+  return [p.address, p.locality, p.city, p.state, p.postalCode]
+    .filter(Boolean)
+    .join(', ')
+}
+
+export function isGoogleMapsUrl(value: string) {
+  try {
+    const url = new URL(value)
+    if (url.protocol !== 'https:' || url.username || url.password || url.port)
+      return false
+    if (url.hostname === 'maps.app.goo.gl') return url.pathname.length > 1
+    if (url.hostname === 'goo.gl') return url.pathname.startsWith('/maps/')
+    const mapsHost = /^maps\.google\.(com|co\.in)$/.test(url.hostname)
+    if (mapsHost && url.pathname === '/') return !!url.search
+    return (
+      (mapsHost || /^(www\.)?google\.(com|co\.in)$/.test(url.hostname)) &&
+      /^\/maps(\/|$)/.test(url.pathname)
+    )
+  } catch {
+    return false
+  }
+}
+
+// Resolve once per listing so a named place survives every public map action.
+function propertyMapUrl(p: Property) {
+  if (p.mapsUrl && isGoogleMapsUrl(p.mapsUrl)) return p.mapsUrl
+  const query =
+    p.latitude != null && p.longitude != null
+      ? `${p.latitude},${p.longitude}`
+      : propertyAddress(p)
+  return query
+    ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(query)
+    : ''
+}
+
 export type HomeSummary = Pick<
   Property,
   | 'id'
@@ -146,6 +185,7 @@ export type HomeSummary = Pick<
   | 'landmarks'
   | 'latitude'
   | 'longitude'
+  | 'mapsUrl'
   | 'listingType'
   | 'propertyType'
   | 'configuration'
@@ -197,6 +237,7 @@ export function summary(p: Property): HomeSummary {
     landmarks,
     latitude,
     longitude,
+    mapsUrl: propertyMapUrl(p),
     listingType,
     propertyType,
     configuration,

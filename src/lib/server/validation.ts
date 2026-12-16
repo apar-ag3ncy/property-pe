@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isGoogleMapsUrl } from '../presentation'
 import { supabaseConfig } from './config'
 export class AppError extends Error {
   constructor(
@@ -140,7 +141,10 @@ export const property = z
       .nullable(),
     ...area,
     postalCode: str(16),
-    mapsUrl: url,
+    mapsUrl: str(1200).refine(
+      (value) => !value || isGoogleMapsUrl(value),
+      'Enter a full HTTPS Google Maps link',
+    ),
     landmarks: str(1200),
     ...projectDetails,
     developerId: id,

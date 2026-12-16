@@ -93,19 +93,11 @@ export function AreaMap({
     selected?.home ?? properties.find((p) => p.id === activeId) ?? properties[0]
   const rootClass = 'area-map ' + className
   if (!pins.length) {
-    const area = home && locationLabel(home)
     return (
       <div className={rootClass + ' area-map-empty'}>
-        {area ? (
-          <a
-            href={
-              'https://www.google.com/maps/search/?api=1&query=' +
-              encodeURIComponent(area)
-            }
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Find {area} on Google Maps <ArrowUpRight size={16} />
+        {home?.mapsUrl ? (
+          <a href={home.mapsUrl} target="_blank" rel="noopener noreferrer">
+            Find {home.title} on Google Maps <ArrowUpRight size={16} />
           </a>
         ) : (
           'No locations to show'
@@ -156,39 +148,37 @@ function MapCard({
 }: MapContent & { group: Pin[]; distance?: string }) {
   const index = selected ? group.indexOf(selected) : -1
   const area = locationLabel(home)
-  const destination =
-    selected && !selected.approximate ? selected.point.join(',') : area
+  const directions = {
+    href: home.mapsUrl,
+    target: '_blank',
+    rel: 'noopener noreferrer',
+    'aria-label': 'Open Maps for ' + home.title,
+  }
   const step = (direction: number) =>
     onSelect(group[(index + direction + group.length) % group.length].home.id)
   return (
     <div className="area-map-card">
-      <a
-        className="area-map-directions"
-        href={
-          'https://www.google.com/maps/search/?api=1&query=' +
-          encodeURIComponent(destination)
-        }
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        <MapPin size={20} aria-hidden />
-        <span className="area-map-summary" aria-live="polite" aria-atomic="true">
-          <Fragment key={destination}>
-            <strong>{area}</strong>
-            <span>
-              {distance && distance + ' · '}
-              {selected
-                ? selected.approximate
-                  ? 'Area centre'
-                  : 'Property location'
-                : 'Area search'}
-            </span>
-          </Fragment>
-        </span>
-        <span className="area-map-link">
-          Open Maps <ArrowUpRight size={16} />
-        </span>
-      </a>
+      {home.mapsUrl && (
+        <a className="area-map-directions" {...directions}>
+          <MapPin size={20} aria-hidden />
+          <span
+            className="area-map-summary"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <Fragment key={home.id}>
+              <strong>{area}</strong>
+              <span>
+                {distance && distance + ' · '}
+                {selected?.approximate ? 'Area centre' : home.title}
+              </span>
+            </Fragment>
+          </span>
+          <span className="area-map-link">
+            Open Maps <ArrowUpRight size={16} />
+          </span>
+        </a>
+      )}
       <PropertyLink
         className="area-map-rates"
         href={propertyRatesPath(home.slug)}
@@ -220,25 +210,32 @@ function MapCard({
           Explore Rates <ActionArrow diagonal />
         </span>
       </PropertyLink>
-      {selected && group.length > 1 && (
-        <div className="area-map-group">
-          <button
-            type="button"
-            aria-label="Previous property at this pin"
-            onClick={() => step(-1)}
-          >
-            <ChevronLeft size={17} />
-          </button>
-          {index + 1} of {group.length} nearby
-          <button
-            type="button"
-            aria-label="Next property at this pin"
-            onClick={() => step(1)}
-          >
-            <ChevronRight size={17} />
-          </button>
-        </div>
-      )}
+      <div className="area-map-footer">
+        {home.mapsUrl && (
+          <a className="area-map-open" {...directions}>
+            <MapPin size={15} aria-hidden /> Open Maps
+          </a>
+        )}
+        {selected && group.length > 1 && (
+          <div className="area-map-group">
+            <button
+              type="button"
+              aria-label="Previous property at this pin"
+              onClick={() => step(-1)}
+            >
+              <ChevronLeft size={17} />
+            </button>
+            {index + 1} of {group.length} nearby
+            <button
+              type="button"
+              aria-label="Next property at this pin"
+              onClick={() => step(1)}
+            >
+              <ChevronRight size={17} />
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -499,20 +496,9 @@ function MapView({
           {notice}
         </button>
       ) : error || !selected ? (
-        <a
-          className="area-map-note"
-          href={
-            'https://www.google.com/maps/search/?api=1&query=' +
-            (selected
-              ? selected.point.join(',')
-              : encodeURIComponent(locationLabel(home)))
-          }
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {error ? 'Map unavailable' : 'No pin for this property'} · Open Google
-          Maps ↗
-        </a>
+        <span className="area-map-note" role="status">
+          {error ? 'Map unavailable' : 'No pin for this property'}
+        </span>
       ) : null}
       <MapCard
         selected={selected}

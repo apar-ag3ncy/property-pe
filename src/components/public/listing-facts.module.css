@@ -1,3 +1,12 @@
+.entrance {
+  color: #151515;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.entrance svg {
+  vertical-align: middle;
+}
 .unit {
   margin-inline-start: auto;
   color: #e2e2e2;

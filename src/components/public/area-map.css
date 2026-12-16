@@ -203,6 +203,35 @@
   padding: 5px 6px 5px 14px;
   min-height: 44px;
 }
+.area-map-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: 4px;
+}
+.area-map-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding-inline: 8px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+@media (min-width: 768px) {
+  .area-map-open {
+    display: none;
+  }
+}
+.area-map-large .area-map-open {
+  display: inline-flex;
+}
+.area-map-open:is(:hover, :focus-visible) {
+  background: var(--wash);
+}
 .area-map-group,
 .area-map-group button,
 .area-map-empty,
@@ -264,6 +293,16 @@
   }
 }
 @container (max-width: 332px) {
+  .area-map-group,
+  .area-map-open {
+    font-size: 13px;
+  }
+  .area-map-group {
+    gap: 0;
+  }
+  .area-map-open {
+    padding-inline: 5px;
+  }
   .area-map-card img {
     display: none;
   }

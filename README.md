@@ -46,7 +46,9 @@ Tap a rental to save a new end date after renewal. When you've confirmed the pro
 
 On phones, use **Map view** to see matching properties and **Card view** to return to the selected home. On desktop the map and photos appear side by side. Choose a photo pin to select a property. Location permission is optional. Use **Expand** to browse the larger map. The location button centres the map on your device and shows approximate straight-line distance to the selected pin. Your position is kept in page memory. In the property editor, check the pin before saving, since coordinates will be public on a published listing. Without coordinates, the original Mumbai localities use labelled area centres. For other areas, enter coordinates to add a pin. Leaflet loads the map from OpenStreetMap with attribution.
 
-On a property page, tap the photo, locality or address to open Google Maps. The saved link takes priority, followed by the coordinates and then the address. Swipe to change photos or use the expand button for the full-screen gallery. Reduced motion skips the map transition.
+On a property page, tap the photo, locality or address to open Google Maps. Explore and Saved use the same destination. The saved HTTPS Google Maps link takes priority, followed by the coordinates and then the address. Swipe to change photos or use the expand button for the full-screen gallery. Reduced motion skips the map transition.
+
+For a named pin, copy the building's Google Maps link into the listing editor. Set latitude and longitude to the building marker, since the map centre in a shared URL may be different. Check the name and street in Google Maps after saving. If a complex has another entrance, include it in the full description as `[G Wing on Google Maps](https://www.google.com/maps/...)` with the actual Maps link. Only Google Maps links in that format become clickable.
 
 ## Rates and views
 

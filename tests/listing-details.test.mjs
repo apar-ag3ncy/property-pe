@@ -104,3 +104,53 @@ test('Indigo Flat shows listing facts and directions without opening panels', as
   assert.match(sparse, /Project RERA Unverified/)
   assert.match(sparse, /PP-1006/)
 })
+
+test('Explore and every listing map link open the same saved place', async (t) => {
+  const { origin, directory } = await startDemo(t)
+  const slug = 'palm-court-1001'
+  const cookie = await signIn(origin, directory)
+  const listing = await fetch(origin + '/api/public/properties/' + slug)
+  const { data } = await listing.json()
+  const mapsUrl =
+    'https://www.google.com/maps/search/?api=1&query=Palm+Court%2C+Mumbai&query_place_id=ChIJExample'
+  async function update(fields, status = 200) {
+    const response = await fetch(origin + '/api/properties/' + data.id, {
+      method: 'PATCH',
+      redirect: 'error',
+      headers: { origin, cookie, 'content-type': 'application/json' },
+      body: JSON.stringify(fields),
+    })
+    assert.equal(response.status, status)
+  }
+  await update({ mapsUrl: 'https://example.org/maps' }, 400)
+  const wing = 'https://www.google.com/maps/search/?api=1&query=Palm+Court+Wing+B'
+  await update({
+    mapsUrl,
+    latitude: 19.1,
+    longitude: 72.9,
+    description: `[Wing B](${wing}) [Unrelated](https://example.org/maps)`,
+  })
+  await update({ negotiable: !data.negotiable })
+
+  async function anchors(path) {
+    const response = await fetch(origin + path, { redirect: 'error' })
+    assert.equal(response.status, 200)
+    const html = (await response.text()).replace(/<script\b[^>]*>.*?<\/script>/gs, '')
+    return html.match(/<a\b[^>]*>/g) ?? []
+  }
+  function href(links, attribute) {
+    const link = links.find((a) => a.includes(attribute))
+    assert.ok(link, 'Missing ' + attribute)
+    return link.match(/\bhref="([^"]*)"/)?.[1].replaceAll('&amp;', '&')
+  }
+  const explore = await anchors('/?view=map&home=' + slug)
+  assert.equal(href(explore, 'class="area-map-directions"'), mapsUrl)
+  assert.equal(href(explore, 'class="area-map-open"'), mapsUrl)
+  assert.equal(href(explore, 'class="area-map-rates"'), '/p/' + slug + '#rates')
+  const detail = await anchors('/p/' + slug)
+  assert.ok(detail.some((a) => a.replaceAll('&amp;', '&').includes(wing)))
+  assert.ok(!detail.some((a) => a.includes('example.org/maps')))
+  for (const variant of ['photo', 'locality', 'address']) {
+    assert.equal(href(detail, 'data-map-link="' + variant + '"'), mapsUrl)
+  }
+})

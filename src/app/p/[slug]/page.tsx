@@ -16,6 +16,7 @@ import {
   cardRateLabel,
   locationLabel,
   priceLabel,
+  propertyAddress,
   readable,
   shareImagePath,
   summary,
@@ -96,18 +97,10 @@ export default async function PropertyPage({ params }: Props) {
     s = summary(p)
   const gallery = [...new Set([p.coverUrl, ...p.images].filter(Boolean))]
   const loc = locationLabel(p)
-  const address = [p.address, p.locality, p.city, p.state, p.postalCode]
-    .filter(Boolean)
-    .join(', ')
+  const address = propertyAddress(p)
+  const maps = s.mapsUrl
   const { latitude, longitude } = p
   const hasPin = latitude != null && longitude != null
-  const query = hasPin ? `${latitude},${longitude}` : address
-  const maps =
-    p.mapsUrl ||
-    (query
-      ? 'https://www.google.com/maps/search/?api=1&query=' +
-        encodeURIComponent(query)
-      : '')
   const coordinates = hasPin
     ? `${Math.abs(latitude).toFixed(4)}° ${latitude < 0 ? 'S' : 'N'}, ` +
       `${Math.abs(longitude).toFixed(4)}° ${longitude < 0 ? 'W' : 'E'}`

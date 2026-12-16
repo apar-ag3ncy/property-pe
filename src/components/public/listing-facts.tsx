@@ -20,7 +20,13 @@ import {
   TrainFront,
   type LucideIcon,
 } from 'lucide-react'
-import { areaLabel, dateLabel, readable, rupees } from '@/lib/presentation'
+import {
+  areaLabel,
+  dateLabel,
+  isGoogleMapsUrl,
+  readable,
+  rupees,
+} from '@/lib/presentation'
 import type { Property } from '@/lib/server/types'
 import { Amenities } from './amenities'
 import { MapLink, MapPreview } from './map-link'
@@ -98,6 +104,25 @@ function Balcony() {
   )
 }
 
+// Agents can include a second entrance as [Wing name](Google Maps URL).
+// Keep all other description text, including arbitrary links, as plain text.
+function descriptionWithMaps(text: string) {
+  const parts: ReactNode[] = []
+  let start = 0
+  for (const match of text.matchAll(/\[([^\]\n]{1,80})\]\((https:\/\/[^\s()]{1,1200})\)/g)) {
+    const [source, label, url] = match
+    if (!isGoogleMapsUrl(url)) continue
+    parts.push(
+      text.slice(start, match.index),
+      <a key={match.index} className={styles.entrance} href={url}>
+        {label} <ArrowUpRight size={14} aria-hidden />
+      </a>,
+    )
+    start = match.index + source.length
+  }
+  return [...parts, text.slice(start)]
+}
+
 function About({ property: p }: Listing) {
   const facts: [LucideIcon | typeof Balcony, string | null][] = [
     [BedDouble, count(p.bedrooms, 'bedroom')],
@@ -147,7 +172,7 @@ function About({ property: p }: Listing) {
         </ul>
       )}
       {p.description && p.description !== p.shortDescription && (
-        <p>{p.description}</p>
+        <p>{descriptionWithMaps(p.description)}</p>
       )}
     </section>
   )
