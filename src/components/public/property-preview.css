@@ -216,35 +216,6 @@
 @container highlights (height < 205px) {
   .highlight-open { display: none; }
 }
-@media (max-width: 767px) {
-  .result-preview {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 36px;
-    align-items: center;
-    gap: 6px;
-  }
-  .result-preview .compact-pic { height: 108px; }
-  .result-preview .preview-back {
-    --glass-top: 5px;
-    --glass-inset: 5px;
-    border-radius: 13px;
-  }
-  .result-preview .highlight-media::after { border-radius: 10px; }
-  .result-preview .highlight-title { display: none; }
-  .result-preview .highlight-content {
-    padding-inline: 4px;
-    gap: 9px;
-  }
-  .result-preview .highlight-facts span {
-    flex: auto;
-    font-size: 12px;
-    gap: 3px;
-    padding: 6px 2px;
-  }
-  .result-preview .highlight-facts svg { width: 14px; }
-  .result-preview .highlight-copy h3 { font-size: 18px; }
-  .result-preview .highlight-copy p { font-size: 13px; }
-}
 @media (prefers-reduced-motion: no-preference) {
   .result-preview .preview-scene::before {
     content: '';
@@ -254,11 +225,6 @@
     background: #dedede;
     opacity: 0;
     transition: opacity 270ms ease-in 180ms;
-  }
-  @media (max-width: 767px) {
-    .result-preview .preview-scene::before {
-      border-radius: 13px;
-    }
   }
   .result-preview[data-highlights='true'] .preview-scene::before {
     opacity: 1;

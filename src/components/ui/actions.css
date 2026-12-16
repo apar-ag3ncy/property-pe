@@ -18,19 +18,11 @@
 .action-arrow svg {
   grid-area: 1 / 1;
 }
-.feature-card .action-arrow {
-  background: var(--ink);
-  color: white;
-}
-@media (min-width: 768px) {
-  .feature-card .action-arrow {
-    width: 36px;
-  }
-}
-@media (max-width: 359px) {
-  .card-rates-link .action-arrow {
-    width: 28px;
-  }
+
+.home-browse .card-rates-link .action-arrow {
+  width: 20px;
+  background: transparent;
+  color: inherit;
 }
 
 /* Full-width forms keep their text centred, including when a spinner replaces the arrow. */
@@ -47,10 +39,10 @@
   right: 6px;
 }
 @media (min-width: 768px) {
-  :is(.compact-property, .compare-pair) .card-rates-link:has(.action-arrow) {
+  .compare-pair .card-rates-link:has(.action-arrow) {
     padding-inline: 44px;
   }
-  :is(.compact-property, .compare-pair) .action-arrow {
+  .compare-pair .action-arrow {
     position: absolute;
     right: 6px;
   }

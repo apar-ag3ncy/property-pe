@@ -69,7 +69,7 @@ export function Visits() {
       <BrandHeader />
       <main className="browse-body visits-body">
         <div className="browse-heading">
-          <h1>Visit requests.</h1>
+          <h1>Visit requests</h1>
         </div>
         {visits.length ? (
           <>

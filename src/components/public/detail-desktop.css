@@ -1,9 +1,78 @@
+.detail-body {
+  --listing-radius: clamp(22px, 2.1vw, 28px);
+  --detail-inset: clamp(18px, 1.7vw, 24px);
+}
 .detail-body .detail-title {
-  font-size: clamp(34px, 9vw, 42px);
+  font-size: clamp(1.875rem, 8.4vw, 2.375rem);
   font-weight: 700;
-  line-height: 0.98;
-  letter-spacing: -0.055em;
+  line-height: 1.06;
+  letter-spacing: -0.038em;
+  text-wrap: balance;
   overflow-wrap: anywhere;
+}
+.detail-media .detail-gallery {
+  border-radius: var(--listing-radius);
+}
+.detail-body .detail-status {
+  gap: 10px;
+  font-size: 14px;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+.detail-body .detail-status > span:first-child {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  border-radius: 0;
+  font-size: inherit;
+  flex-shrink: 0;
+}
+.detail-body .detail-status > span + span {
+  padding-left: 10px;
+  border-left: 1px solid #c6c6ca;
+  color: var(--muted);
+}
+.detail-overview .listing-rate-panel {
+  background: var(--ink);
+  border-radius: var(--listing-radius);
+  font-variant-numeric: tabular-nums;
+}
+.detail-overview .price-line,
+.detail-overview .emi-illustration {
+  padding-inline: var(--detail-inset);
+  background: transparent;
+}
+.detail-overview .price-line {
+  gap: 4px 10px;
+  padding-block: var(--detail-inset);
+  line-height: 1.2;
+}
+.detail-overview .price-line:has(+ .emi-illustration) {
+  padding-bottom: 12px;
+}
+.detail-overview .price-line small {
+  font-size: 14px;
+}
+.detail-overview .emi-illustration {
+  padding-bottom: var(--detail-inset);
+}
+.detail-overview .spec-strip {
+  border-radius: var(--listing-radius);
+  box-shadow: none;
+  text-align: center;
+}
+.detail-overview .spec-strip > div {
+  padding-inline: 4px;
+  place-items: center;
+  text-wrap: balance;
+}
+.spec-strip svg {
+  stroke-width: 1.7;
+  margin-bottom: 2px;
+}
+.detail-story .about-property p {
+  color: #424245;
+  text-wrap: pretty;
 }
 
 .detail-thumbnails,
@@ -29,17 +98,28 @@
   .detail-media {
     grid-column: 1;
     grid-row: 1 / 3;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+  }
+  /* Follow the price column for longer titles, without stretching the photo. */
+  .detail-media .detail-gallery {
+    flex: 1 0 auto;
+    aspect-ratio: 1.28;
+    width: 100%;
+    max-height: clamp(460px, 50vw, 625px);
+  }
+  .detail-media .gallery-track {
+    position: absolute;
+    inset: 0;
   }
   .detail-media .gallery-track > :is(a, button) {
-    aspect-ratio: 1.26;
+    aspect-ratio: auto;
+    height: 100%;
   }
   .detail-media .gallery-controls {
     inset-inline: 16px;
     bottom: 16px;
-  }
-  .detail-media .gallery-controls button {
-    width: 39px;
-    height: 39px;
   }
   .detail-thumbnails {
     display: flex;
@@ -52,7 +132,7 @@
     flex: none;
     width: 70px;
     height: 50px;
-    border-radius: 8px;
+    border-radius: 12px;
     padding: 3px;
     border: 1px solid transparent;
   }
@@ -66,44 +146,37 @@
     width: 100%;
     height: 100%;
     object-fit: cover;
-    border-radius: 4px;
+    border-radius: 8px;
   }
   .detail-overview {
     grid-column: 2;
     grid-row: 1;
   }
   .detail-overview .detail-status {
-    margin: 0 0 15px;
+    margin: 3px 0 12px;
   }
   .detail-body .detail-title {
-    font-size: clamp(42px, 4.7vw, 64px);
-    line-height: 0.98;
+    font-size: clamp(36px, 4vw, 54px);
   }
   .detail-overview .detail-location {
-    align-items: baseline;
-    margin: 12px 0 22px;
-    font-size: 17px;
-  }
-  .detail-location svg {
-    align-self: flex-start;
-    margin-top: 3px;
-    flex-shrink: 0;
-  }
-  .detail-overview .price-line {
-    flex-wrap: wrap;
+    margin: 10px 0 22px;
+    font-size: 18px;
   }
   .detail-overview .price-line strong {
     font-size: clamp(29px, 3vw, 38px);
     line-height: 1.1;
   }
   .detail-overview .spec-strip {
-    margin: 14px 0 0;
-    padding: 17px 14px;
+    margin: 12px 0 0;
+    padding: 18px 10px;
+  }
+  .detail-overview .spec-strip small {
+    font-size: 13px;
   }
   .detail-story {
     grid-column: 1;
     grid-row: 3;
-    padding-top: 28px;
+    padding-top: 20px;
   }
   .detail-story .about-property p {
     max-width: 65ch;
@@ -113,21 +186,30 @@
     top: 24px;
     grid-column: 2;
     grid-row: 2 / 4;
-    padding-block: 22px;
+    padding-block: 24px;
   }
   .detail-contact-panel .broker-contact {
-    display: block;
-    margin: 0 0 17px;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 0 0 14px;
     overflow-wrap: anywhere;
   }
   .detail-listed-by {
     display: block;
-    margin-bottom: 4px;
+    flex-basis: 100%;
     color: var(--muted);
     font-size: 14px;
   }
   .detail-contact-panel .broker-contact h2 {
     font-size: 20px;
+    margin-right: auto;
+  }
+  .detail-contact-panel .broker-contact a {
+    margin: 0;
+    color: #424245;
+    font-variant-numeric: tabular-nums;
   }
   .detail-contact-panel .contact-bar,
   .detail-contact-panel .inline-request {
@@ -183,28 +265,22 @@
     grid-template-columns: minmax(0, 1.58fr) minmax(310px, 1fr);
     padding-top: 40px;
   }
-  .detail-media .gallery-track > :is(a, button) {
-    aspect-ratio: 1.56;
+  .detail-media .detail-gallery {
+    aspect-ratio: 1.44;
   }
   .detail-thumbnails button {
     width: 86px;
     height: 60px;
   }
-  .detail-overview .detail-status {
-    margin-top: 3px;
-    margin-bottom: 20px;
-  }
   .detail-overview .spec-strip {
-    padding: 20px;
+    padding: 20px 12px;
   }
-  .detail-story {
-    padding-top: 34px;
-  }
-  .detail-story .about-property h2 {
-    font-size: 29px;
+  .detail-overview .spec-strip strong {
+    font-size: 17px;
   }
   .detail-story .about-property p {
-    font-size: 17px;
+    font-size: 18px;
+    line-height: 1.48;
   }
 }
 
@@ -213,7 +289,6 @@
   outline: none;
 }
 .detail-overview#rates:focus-visible .listing-rate-panel {
-  border-radius: 20px;
   outline: 2px solid #777;
   outline-offset: 2px;
 }
@@ -232,13 +307,9 @@
 .detail-location svg {
   flex-shrink: 0;
 }
-.detail-overview .detail-location a svg {
-  align-self: center;
-  margin: 0;
-}
 .detail-media .gallery-controls button {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
 }
 .detail-media .gallery-controls > div {
@@ -246,6 +317,11 @@
 }
 .detail-media .gallery-controls span {
   font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.detail-media .gallery-controls > div:has(> span:only-child) {
+  align-self: center;
+  padding-inline: 8px;
 }
 .visit-schedule p {
   color: var(--muted);
@@ -347,62 +423,27 @@
   }
   .detail-body {
     --detail-inset: clamp(13px, 4.1vw, 18px);
-    padding-top: 0;
+    padding-top: 12px;
   }
   .detail-body .detail-status {
-    margin: 16px 0 8px;
-    gap: 10px;
-    font-size: 14px;
-    letter-spacing: 0;
-  }
-  .detail-status > span:first-child {
-    flex-shrink: 0;
-  }
-  .detail-body .detail-title {
-    font-size: clamp(1.875rem, 8.4vw, 2.375rem);
-    letter-spacing: -0.04em;
-    line-height: 1.08;
-    text-wrap: balance;
+    margin: 20px 0 8px;
   }
   .detail-body .detail-location {
     margin: 5px 0 16px;
   }
-  .detail-overview .price-line,
-  .detail-overview .emi-illustration {
-    padding-inline: var(--detail-inset);
-  }
-  .detail-overview .price-line {
-    gap: 4px 8px;
-    padding-block: 16px;
-    line-height: 1.2;
-  }
-  .detail-overview .price-line:has(+ .emi-illustration) {
-    padding-bottom: 12px;
-  }
   .detail-overview .price-line strong {
     font-size: clamp(1.5rem, 7vw, 1.875rem);
   }
-  .detail-overview .emi-illustration {
-    padding-bottom: 15px;
-  }
   .detail-overview .spec-strip {
     padding: 15px var(--detail-inset);
-    box-shadow: none;
-    text-align: center;
     margin-bottom: 12px;
   }
   .detail-overview .spec-strip > div {
     padding-inline: 3px;
-    place-items: center;
-    text-wrap: balance;
   }
   .detail-overview .spec-strip small {
     font-size: clamp(0.75rem, 3.5vw, 0.8125rem);
     line-height: 1.3;
-  }
-  .detail-story .about-property p {
-    color: #434343;
-    text-wrap: pretty;
   }
   .detail-story .detail-share {
     padding-block: 14px;

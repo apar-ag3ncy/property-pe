@@ -249,6 +249,11 @@
   .area-map-summary strong {
     font-size: 16px;
   }
+  .area-map-directions .area-map-summary strong {
+    white-space: normal;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
   .area-map-card .area-map-link {
     font-size: 13px;
     padding: 10px;

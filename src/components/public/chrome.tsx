@@ -44,11 +44,12 @@ export function BrandHeader({
         <Link href="/" className="brand-home" aria-label="Property Pe home">
           <Image
             src="/brand/logo.png"
-            width={62}
-            height={55}
+            width={44}
+            height={39}
             loading="eager"
             alt="Property Pe"
           />
+          <span aria-hidden>Property Pe</span>
         </Link>
       )}
       {back && (

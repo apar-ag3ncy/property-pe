@@ -104,10 +104,10 @@
   border-radius: inherit;
   background: currentColor;
 }
-@media (max-height: 680px) and (max-width: 767px) {
-  .featured-section .carousel-position {
-    top: calc(100% + 5px);
-  }
+.results-toolbar .carousel-position {
+  position: static;
+  transform: none;
+  color: var(--ink);
 }
 
 @media (prefers-reduced-motion: no-preference) {
