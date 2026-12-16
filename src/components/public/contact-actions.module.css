@@ -93,18 +93,28 @@
 .portrait img {
   max-width: none;
   height: auto;
-  transform-origin: 50% 77%;
+  translate: 0 23%;
+  pointer-events: none;
+}
+/* Both layers use the same photo. Blend the lower mane over the fixed collar. */
+.suit {
   clip-path: polygon(
-    0 47.5%, 10% 45.5%, 16% 35%, 21% 26%, 23% 22%, 22% 19%,
-    23% 17%, 27% 15%, 34% 14%, 36% 12.8%, 40% 12%, 44% 12.4%,
-    47% 12%, 51% 10.8%, 54% 11.5%, 56% 13.8%, 62% 14.3%,
-    65% 16%, 66% 18%, 64% 21%, 71% 28%, 74% 36%, 77% 44%,
+    0 47.5%, 10% 45.5%, 15% 40%, 22% 35%, 68% 35%, 73% 40%, 77% 44%,
     90% 47%, 92% 48%, 95% 54%, 95% 61%, 98% 67%, 97% 70%,
     93% 72%, 86% 74%, 73% 76%, 54% 77%, 36% 76.5%, 21% 75%,
     10% 72%, 4% 69%, 1% 66%, 0 63%
   );
-  translate: 0 23%;
-  pointer-events: none;
+}
+.head {
+  transform-origin: 49% 45%;
+  mask-image: linear-gradient(black 39%, transparent 46%);
+  clip-path: polygon(
+    10% 45.5%, 16% 35%, 21% 26%, 23% 22%, 22% 19%,
+    23% 17%, 27% 15%, 34% 14%, 36% 12.8%, 40% 12%, 44% 12.4%,
+    47% 12%, 51% 10.8%, 54% 11.5%, 56% 13.8%, 62% 14.3%,
+    65% 16%, 66% 18%, 64% 21%, 71% 28%, 74% 36%, 77% 44%,
+    63% 46%, 33% 46%
+  );
 }
 
 @media (max-width: 767px) {
@@ -190,31 +200,36 @@
   .call, .whatsapp, .enquire, .visit {
     transition: transform 160ms ease-out, background-color 180ms ease, box-shadow 180ms ease;
   }
-  .portrait img {
-    animation:
-      arrive 480ms cubic-bezier(.2,.8,.2,1),
-      breathe 4.4s ease-in-out 480ms infinite;
-    transition: rotate 240ms ease-out;
+  .head {
+    animation: glance 6.8s ease-in-out infinite;
   }
-  .call:active, .whatsapp:active, .enquire:active, .visit:active {
+  .whatsapp:active, .enquire:active, .visit:active {
     transform: scale(.97);
   }
   @media (hover: hover) {
-    .call:is(:hover, :focus-visible) img {
-      rotate: -6deg;
-    }
-    .call:hover, .whatsapp:hover, .visit:hover {
+    .whatsapp:hover, .visit:hover {
       transform: translateY(-2px);
     }
   }
 }
-@keyframes arrive {
-  from { opacity: 0; transform: translateY(12px) rotate(-8deg) scale(.88); }
-  65% { opacity: 1; transform: translateY(-2px) rotate(1deg); }
-  to { transform: none; }
-}
-@keyframes breathe {
-  0%, 100% { transform: none; }
-  45% { transform: translateY(-3px) rotate(-1.5deg) scale(1.015); }
-  80% { transform: translateY(-.5px) rotate(.6deg); }
+/* A slow look, a short nod, then a quieter glance in the other direction. */
+@keyframes glance {
+  0%, 48%, 100% {
+    transform: perspective(160px) translate(0, 0) rotateZ(0) rotateY(0) rotateX(0);
+  }
+  14%, 19% {
+    transform: perspective(160px) translate(-.8%, -.5%) rotateZ(-4deg) rotateY(-10deg) rotateX(-4deg);
+  }
+  24% {
+    transform: perspective(160px) translate(-.4%, 1.4%) rotateZ(-2.8deg) rotateY(-6deg) rotateX(10deg);
+  }
+  31% {
+    transform: perspective(160px) translate(-.6%, -.4%) rotateZ(-3.3deg) rotateY(-7deg) rotateX(-3deg);
+  }
+  66%, 72% {
+    transform: perspective(160px) translate(.8%, .2%) rotateZ(3deg) rotateY(9deg) rotateX(2deg);
+  }
+  87% {
+    transform: perspective(160px) translate(.3%, -.4%) rotateZ(.8deg) rotateY(3deg) rotateX(-3deg);
+  }
 }

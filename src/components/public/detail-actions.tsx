@@ -476,14 +476,18 @@ export function ContactActions({
             {sandip ? (
               <>
                 <span className={contact.portrait} aria-hidden>
-                  <Image
-                    src="/brand/sandip-lion.png"
-                    width={80}
-                    height={144}
-                    alt=""
-                    loading="eager"
-                    fetchPriority="low"
-                  />
+                  {[contact.suit, contact.head].map((layer) => (
+                    <Image
+                      key={layer}
+                      className={layer}
+                      src="/brand/sandip-lion.png"
+                      width={80}
+                      height={144}
+                      alt=""
+                      loading="eager"
+                      fetchPriority="low"
+                    />
+                  ))}
                 </span>
                 <span className={contact.name}>
                   <span><Phone size={13} aria-hidden /> Call</span>
