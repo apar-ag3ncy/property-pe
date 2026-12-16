@@ -23,9 +23,10 @@ import {
 import { siteOrigin } from '@/lib/site'
 import { BrandHeader, SaveButton } from '@/components/public/chrome'
 import { ShareCard } from '@/components/public/share'
+import { MapLink } from '@/components/public/map-link'
+import { EmiIllustration } from '@/components/public/finance-options'
 import {
   ContactActions,
-  EmiIllustration,
   Gallery,
   ViewEvent,
 } from '@/components/public/detail-actions'
@@ -98,16 +99,19 @@ export default async function PropertyPage({ params }: Props) {
   const address = [p.address, p.locality, p.city, p.state, p.postalCode]
     .filter(Boolean)
     .join(', ')
-  const query =
-    p.latitude != null && p.longitude != null
-      ? `${p.latitude},${p.longitude}`
-      : address
+  const { latitude, longitude } = p
+  const hasPin = latitude != null && longitude != null
+  const query = hasPin ? `${latitude},${longitude}` : address
   const maps =
     p.mapsUrl ||
     (query
       ? 'https://www.google.com/maps/search/?api=1&query=' +
         encodeURIComponent(query)
       : '')
+  const coordinates = hasPin
+    ? `${Math.abs(latitude).toFixed(4)}° ${latitude < 0 ? 'S' : 'N'}, ` +
+      `${Math.abs(longitude).toFixed(4)}° ${longitude < 0 ? 'W' : 'E'}`
+    : undefined
   return (
     <>
       {!preview && <ViewEvent id={p.id} />}
@@ -122,7 +126,13 @@ export default async function PropertyPage({ params }: Props) {
           'detail-body' + (gallery.length ? '' : ' detail-without-media')
         }
       >
-        <Gallery images={gallery} title={p.title} />
+        <Gallery
+          images={gallery}
+          title={p.title}
+          location={
+            maps ? { href: maps, label: loc || p.title, coordinates } : undefined
+          }
+        />
         <header
           className="detail-overview"
           id="rates"
@@ -144,10 +154,10 @@ export default async function PropertyPage({ params }: Props) {
           </h1>
           {loc && (
             <p className="detail-location">
-              <MapPin size={16} />
-              <a href={maps} target="_blank" rel="noreferrer">
-                {loc} <ArrowUpRight size={14} />
-              </a>
+              <MapLink href={maps} variant="locality">
+                <MapPin size={16} aria-hidden />
+                {loc} <ArrowUpRight size={14} aria-hidden />
+              </MapLink>
             </p>
           )}
           <div className="listing-rate-panel">
@@ -156,7 +166,7 @@ export default async function PropertyPage({ params }: Props) {
               {p.negotiable && <small>Negotiable</small>}
               <UnitRate property={p} />
             </div>
-            <EmiIllustration property={s} />
+            <EmiIllustration key={s.id} property={s} />
           </div>
           <ListingCharges property={p} />
           <div className="spec-strip">

@@ -18,11 +18,21 @@ export function priceLabel(
   )
 }
 
-type ListingPrice = Pick<Property, 'price' | 'priceDisplayType' | 'listingType'>
+type ListingPrice = Pick<
+  Property,
+  'price' | 'priceDisplayType' | 'listingType' | 'annualInterestPercent'
+>
 export const defaultLoanTerms = {
   downPaymentPercent: 60,
   annualInterestPercent: 8,
   loanYears: 20,
+}
+export function loanTermsFor(p: Pick<Property, 'annualInterestPercent'>) {
+  return {
+    ...defaultLoanTerms,
+    annualInterestPercent:
+      p.annualInterestPercent ?? defaultLoanTerms.annualInterestPercent,
+  }
 }
 export function loanTermsLabel({
   downPaymentPercent,
@@ -31,11 +41,13 @@ export function loanTermsLabel({
 } = defaultLoanTerms) {
   return `${downPaymentPercent}% down · ${annualInterestPercent}% p.a. · ${loanYears} years`
 }
-export const emiAssumptionsLabel = loanTermsLabel()
-
-export function emiEstimate(
+function loanEstimate(
   p: ListingPrice,
-  { downPaymentPercent, annualInterestPercent, loanYears } = defaultLoanTerms,
+  {
+    downPaymentPercent,
+    annualInterestPercent,
+    loanYears,
+  }: typeof defaultLoanTerms,
 ) {
   if (
     p.listingType !== 'sale' ||
@@ -51,12 +63,30 @@ export function emiEstimate(
   const downPayment = (p.price * downPaymentPercent) / 100
   const loan = p.price - downPayment
   const rate = annualInterestPercent / 1200
-  const monthly = Math.round(
-    rate === 0
-      ? loan / (loanYears * 12)
-      : (loan * rate) / (1 - (1 + rate) ** (-loanYears * 12)),
-  )
+  const months = loanYears * 12
+  const payment =
+    rate === 0 ? loan / months : (loan * rate) / (1 - (1 + rate) ** -months)
+  return {
+    monthly: Math.round(payment),
+    totalInterest: Math.round(payment * months - loan),
+    loan,
+    downPayment,
+  }
+}
+
+export function emiEstimate(p: ListingPrice, terms = loanTermsFor(p)) {
+  const plan = loanEstimate(p, terms)
+  if (!plan) return null
+  const { monthly, loan, downPayment } = plan
   return { monthly, loan, downPayment }
+}
+
+export function financeOptions(p: ListingPrice, downPaymentPercent: number) {
+  const base = loanTermsFor(p)
+  return [10, 15, 20, 25, 30].flatMap((loanYears) => {
+    const plan = loanEstimate(p, { ...base, loanYears, downPaymentPercent })
+    return plan ? [{ ...plan, loanYears }] : []
+  })
 }
 
 export function cardRate(p: ListingPrice) {
@@ -123,6 +153,7 @@ export type HomeSummary = Pick<
   | 'bathrooms'
   | 'price'
   | 'priceDisplayType'
+  | 'annualInterestPercent'
   | 'carpetArea'
   | 'coverUrl'
   | 'availabilityStatus'
@@ -148,6 +179,7 @@ export function summary(p: Property): HomeSummary {
     bathrooms,
     price,
     priceDisplayType,
+    annualInterestPercent,
     carpetArea,
     coverUrl,
     availabilityStatus,
@@ -172,6 +204,7 @@ export function summary(p: Property): HomeSummary {
     bathrooms,
     price,
     priceDisplayType,
+    annualInterestPercent,
     carpetArea,
     coverUrl,
     availabilityStatus,

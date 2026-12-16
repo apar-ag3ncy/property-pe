@@ -1,6 +1,6 @@
 /* Snap one photo per flick without trapping vertical or pinch gestures. */
 .feature-rail > .feature-card,
-.gallery-track > button,
+.gallery-track > :is(a, button),
 .lightbox-track > .photo-lightbox {
   scroll-snap-stop: always;
 }
@@ -31,7 +31,7 @@
   max-height: clamp(140px, 90dvh - 162px - env(safe-area-inset-bottom), 65dvh);
 }
 
-.gallery-track > button {
+.gallery-track > :is(a, button) {
   overflow: hidden;
 }
 :is(.feature-rail, .gallery-track, .lightbox-track):is(
@@ -42,7 +42,7 @@
 }
 @media (any-pointer: fine) {
   .feature-card:not(:only-child) .feature-image > a,
-  .gallery-track > button:not(:only-child),
+  .gallery-track > :is(a, button):not(:only-child),
   .lightbox-track > img:not(:only-child) {
     cursor: grab;
     user-select: none;
@@ -68,6 +68,14 @@
 }
 .detail-gallery {
   container-type: inline-size;
+}
+@media (hover: hover) {
+  .detail-gallery:has([data-map-link='photo']:hover) {
+    box-shadow: 0 5px 18px #00000018;
+  }
+}
+.gallery-track:has([data-opening]) ~ :is(.gallery-controls, .carousel-position) {
+  visibility: hidden;
 }
 .detail-gallery .carousel-position {
   top: auto;
@@ -103,6 +111,9 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .detail-gallery {
+    transition: box-shadow 160ms ease;
+  }
   /* Overscan follows the shift so the edges stay covered, even mid-swipe.
      Individual properties compose with the existing mouse hover transform. */
   :is(.feature-rail, .gallery-track) .property-photo {

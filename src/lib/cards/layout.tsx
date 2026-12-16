@@ -6,7 +6,8 @@ import { EditorialPhoto, SilverTower, StoryLines } from './editorial'
 import {
   areaLabel,
   cardRate,
-  emiAssumptionsLabel,
+  loanTermsFor,
+  loanTermsLabel,
   locationLabel,
   shareSizes,
   viewCountLabel,
@@ -245,7 +246,7 @@ export function CardLayout({
   const specs = [p.configuration, area].filter(Boolean)
   const teaser = cardRate(p)
   const rate = teaser.label.replace('₹', 'Rs. ')
-  const assumptions = teaser.monthly ? emiAssumptionsLabel : ''
+  const assumptions = teaser.monthly ? loanTermsLabel(loanTermsFor(p)) : ''
   const views = viewCountLabel(p.viewCount)
   const rates = <RatesLabel size={detailSize(22, 28)} />
   const desc = pretty(p.constructionStatus || '')

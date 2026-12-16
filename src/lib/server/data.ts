@@ -5,6 +5,7 @@ import path from 'node:path'
 import { unstable_cache } from 'next/cache'
 import { connection } from 'next/server'
 import type { PreviewWidth } from '@/lib/photo-preview'
+import { defaultLoanTerms } from '@/lib/presentation'
 import { catalogScope, catalogTag } from './catalog-cache'
 import {
   list,
@@ -57,6 +58,7 @@ const blanks = {
   description: '',
   price: null,
   priceDisplayType: 'amount',
+  annualInterestPercent: defaultLoanTerms.annualInterestPercent,
   maintenanceCharges: null,
   parkingCharges: null,
   additionalCharges: null,
@@ -272,7 +274,7 @@ export async function browseCatalog() {
   await connection()
   const scope = catalogScope()
   if (!scope) return publishedCatalog()
-  return unstable_cache(publishedCatalog, [catalogTag, scope, 'v1'], {
+  return unstable_cache(publishedCatalog, [catalogTag, scope, 'v2'], {
     tags: [catalogTag],
     revalidate: 30,
   })()

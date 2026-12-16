@@ -1,0 +1,238 @@
+.photo,
+.locality,
+.address {
+  position: relative;
+}
+.photo:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -5px;
+}
+.cue {
+  position: absolute;
+  inset: 14px auto auto 14px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 11px;
+  background: #fffffff5;
+  color: var(--ink);
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: 0 2px 8px #0002;
+}
+.locality {
+  border-radius: 8px;
+}
+.address {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 17px 12px 12px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.addressText strong {
+  display: block;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+}
+.addressText > span {
+  display: flex;
+  gap: 5px;
+  color: #555;
+  font-size: 15px;
+  margin-top: 4px;
+}
+.addressText svg {
+  margin-top: 1px;
+}
+.mapAction {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.preview {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border-radius: 12px;
+  background: #e6e6e5;
+  color: #202020;
+  overflow: hidden;
+}
+.grid,
+.reveal {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.grid {
+  color: #fff;
+}
+.traces {
+  stroke: #fff;
+  stroke-width: 2;
+}
+.pin {
+  position: relative;
+  fill: currentColor;
+  stroke: var(--paper);
+  filter: drop-shadow(0 2px 2px #0002);
+}
+.pin circle {
+  fill: var(--paper);
+}
+@container listing (max-width: 26rem) {
+  .address {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 10px;
+    padding: 12px;
+  }
+  .address > .preview {
+    align-self: start;
+    grid-row: span 2;
+    width: clamp(44px, 17cqi, 60px);
+    height: 56px;
+  }
+  .mapAction {
+    grid-column: 2;
+  }
+  .addressText strong {
+    font-size: 16px;
+  }
+}
+@media (max-width: 767px) {
+  .address {
+    background: #f5f5f5;
+    border-radius: 14px;
+  }
+}
+@media (hover: hover) {
+  a.address:hover {
+    box-shadow: 0 5px 18px #00000018;
+  }
+  .locality:hover {
+    box-shadow:
+      0 0 0 5px var(--paper),
+      0 4px 16px #00000016;
+    background: var(--paper);
+  }
+  a.address:hover .mapAction {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+/* Keep the transition within the original tap target. */
+.reveal {
+  z-index: 2;
+  background: #101111;
+  overflow: hidden;
+}
+.reveal .preview {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  background: radial-gradient(circle, #222625, #101111);
+  color: #3be8aa;
+}
+.reveal .grid {
+  color: #878b89;
+}
+.reveal .traces {
+  stroke: currentColor;
+  color: #3be8aa;
+  stroke-width: 1.5;
+}
+.reveal .pin {
+  stroke: currentColor;
+  filter: drop-shadow(0 0 10px #3be8aa80);
+}
+.reveal .pin circle {
+  fill: #101111;
+}
+.photo .reveal .pin {
+  width: clamp(32px, 9cqi, 50px);
+  height: auto;
+}
+.caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 14% 6% 6%;
+  background: linear-gradient(transparent, #121212ed 75%);
+  color: #bbb;
+  font-size: clamp(13px, 3.5cqi, 16px);
+  font-variant-numeric: tabular-nums;
+}
+.caption strong {
+  display: block;
+  color: white;
+  font-size: 1.2em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.locality[data-opening] {
+  background: #101111;
+  box-shadow: 0 0 0 5px #101111;
+  color: #fff;
+}
+.locality[data-opening] svg {
+  color: #3be8aa;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .locality,
+  a.address {
+    transition:
+      box-shadow 160ms ease,
+      color 160ms ease,
+      background-color 160ms ease;
+  }
+  .reveal {
+    animation: reveal 230ms cubic-bezier(0.2, 0.72, 0.25, 1) both;
+  }
+  .reveal .traces path {
+    stroke-dasharray: 1;
+    animation: trace 245ms 45ms ease-out both;
+  }
+  .reveal .pin,
+  .locality[data-opening] svg:first-child {
+    animation: drop 275ms 70ms cubic-bezier(0.2, 0.88, 0.25, 1.32) both;
+  }
+}
+@keyframes reveal {
+  from {
+    clip-path: circle(0);
+  }
+  to {
+    clip-path: circle(75%);
+  }
+}
+@keyframes trace {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes drop {
+  from {
+    transform: translateY(-55%) scale(0.75);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}

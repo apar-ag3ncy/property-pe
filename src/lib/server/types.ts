@@ -62,6 +62,7 @@ export interface Property {
   description: string
   price: number | null
   priceDisplayType: string
+  annualInterestPercent?: number
   maintenanceCharges: number | null
   parkingCharges: number | null
   additionalCharges: number | null

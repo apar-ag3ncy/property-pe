@@ -30,7 +30,7 @@
     grid-column: 1;
     grid-row: 1 / 3;
   }
-  .detail-media .gallery-track button {
+  .detail-media .gallery-track > :is(a, button) {
     aspect-ratio: 1.26;
   }
   .detail-media .gallery-controls {
@@ -183,7 +183,7 @@
     grid-template-columns: minmax(0, 1.58fr) minmax(310px, 1fr);
     padding-top: 40px;
   }
-  .detail-media .gallery-track button {
+  .detail-media .gallery-track > :is(a, button) {
     aspect-ratio: 1.56;
   }
   .detail-thumbnails button {
@@ -217,10 +217,6 @@
   outline: 2px solid #777;
   outline-offset: 2px;
 }
-.emi-calculator input:focus-visible {
-  outline: 2px solid #555;
-  border-radius: 8px;
-}
 .request-form .form-error {
   margin-top: -6px;
 }
@@ -251,130 +247,6 @@
 .detail-media .gallery-controls span {
   font-variant-numeric: tabular-nums;
 }
-.detail-overview .emi-heading {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  border-top: 1px dashed #ffffff45;
-  padding-block: 12px 6px;
-}
-.emi-heading b,
-.emi-total b {
-  display: block;
-  font-size: 22px;
-  letter-spacing: -0.035em;
-  line-height: 1.2;
-  font-variant-numeric: tabular-nums;
-}
-.emi-heading small,
-.emi-heading span,
-.emi-split {
-  font-size: 14px;
-  letter-spacing: 0;
-  font-weight: 400;
-  color: #ddd;
-}
-.emi-adjust {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  border-radius: 99px;
-  background: #fff;
-  color: #151515;
-  font-weight: 700;
-  font-size: 14px;
-  padding: 8px 13px;
-}
-.emi-adjust:focus-visible {
-  outline-color: #fff;
-}
-.emi-calculator {
-  display: grid;
-  gap: 14px;
-}
-@media (max-height: 650px) {
-  .pp-sheet:has(.emi-calculator) {
-    max-height: calc(100dvh - max(14px, env(safe-area-inset-top)));
-    padding-bottom: max(10px, env(safe-area-inset-bottom));
-  }
-  .pp-sheet:has(.emi-calculator) .sheet-head {
-    margin-bottom: 10px;
-  }
-  .emi-calculator {
-    gap: 8px;
-  }
-  .emi-calculator .emi-total {
-    padding: 12px 14px;
-  }
-}
-.emi-total {
-  --loan-tone: #858585;
-  background: var(--ink);
-  border-radius: 18px;
-  color: white;
-  padding: 18px;
-  font-size: 15px;
-}
-.emi-total b {
-  font-size: 32px;
-  margin-block: 3px;
-}
-.emi-meter {
-  height: 6px;
-  margin-block: 12px 8px;
-  border-radius: 99px;
-  overflow: hidden;
-  background: var(--loan-tone);
-}
-.emi-meter span {
-  display: block;
-  height: 100%;
-  transform-origin: left;
-  background: white;
-}
-.emi-total .emi-split {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 4px 10px;
-  font-variant-numeric: tabular-nums;
-}
-.emi-total .emi-split span::before {
-  content: '';
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  margin-right: 5px;
-  vertical-align: 1px;
-  background: white;
-}
-.emi-total .emi-split span:last-child::before {
-  background: var(--loan-tone);
-}
-@media (forced-colors: active) {
-  .emi-meter,
-  .emi-total .emi-split span::before {
-    display: none;
-  }
-}
-.emi-calculator label {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  font-size: 16px;
-}
-.emi-calculator input {
-  width: 100%;
-  height: 34px;
-  grid-column: 1/-1;
-  accent-color: var(--ink);
-  cursor: pointer;
-  touch-action: pan-y;
-}
-.emi-calculator p,
 .visit-schedule p {
   color: var(--muted);
   font-size: 14px;
@@ -457,9 +329,6 @@
   .visit-schedule .form-split {
     grid-template-columns: minmax(0, 1fr);
   }
-  .emi-adjust {
-    padding-inline: 10px;
-  }
 }
 @media (max-width: 767px) {
   .app-header.property-header {
@@ -515,9 +384,6 @@
   }
   .detail-overview .emi-illustration {
     padding-bottom: 15px;
-  }
-  .detail-overview .emi-adjust {
-    min-height: 44px;
   }
   .detail-overview .spec-strip {
     padding: 15px var(--detail-inset);
@@ -587,12 +453,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .emi-meter span {
-    transition: transform 140ms cubic-bezier(.2, .8, .25, 1);
-  }
-  .emi-calculator:has(input:active) .emi-meter span {
-    transition: none;
-  }
   .gallery-expand svg {
     scale: calc(1 + .22 * var(--action-active, 0));
     transition: scale 230ms cubic-bezier(.2, .8, .25, 1);

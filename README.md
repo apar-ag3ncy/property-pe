@@ -46,9 +46,13 @@ Tap a rental to save a new end date after renewal. When you've confirmed the pro
 
 On phones, use **Map view** to see matching properties and **Card view** to return to the selected home. On desktop the map and photos appear side by side. Choose a photo pin to select a property. Location permission is optional. Use **Expand** to browse the larger map. The location button centres the map on your device and shows approximate straight-line distance to the selected pin. Your position is kept in page memory. In the property editor, check the pin before saving, since coordinates will be public on a published listing. Without coordinates, the original Mumbai localities use labelled area centres. For other areas, enter coordinates to add a pin. Leaflet loads the map from OpenStreetMap with attribution.
 
+On a property page, tap the photo, locality or address to open Google Maps. The saved link takes priority, followed by the coordinates and then the address. Swipe to change photos or use the expand button for the full-screen gallery. Reduced motion skips the map transition.
+
 ## Rates and views
 
-Sale cards show an illustrative monthly EMI. The example assumes 60% down, a 20-year loan and 8% annual interest on the balance. For a ₹2 crore sale, the ₹80 lakh loan gives an estimated ₹66,915 monthly payment, displayed as **Est. EMI from ₹67k/mo**. The linked property page gives the asking price, down payment, loan and assumptions. Choose **Adjust EMI** to try another down payment, interest rate or loan term for that visit to the page. This leaves shared estimates unchanged. Rental cards link to the monthly rent. A broker's price-on-request setting also hides the EMI. The calculation uses the standard reducing-balance formula. [EMI formula](https://www.icicihfc.com/en/calculators/home-loan-emi-calculator)
+Sale cards estimate EMI using a 60% down payment, a 20-year term and the listing’s annual rate (8% by default). In **Agent workspace → Listings → Edit → Pricing**, set the annual rate for that listing. Saving updates both the property and share-card estimates. Rates must be between 0.01% and 100% with at most two decimal places.
+
+Buyers can choose **Explore all finance options** to compare five terms (10–30 years) at different down payments (20–60%). The selected preview only lasts for that visit. Rent and price-on-request listings skip the comparison. Calculations use the [reducing-balance EMI formula](https://www.icicihfc.com/en/calculators/home-loan-emi-calculator). Total interest uses the unrounded monthly amount over the full term. These estimates exclude lender fees.
 
 The card's view count comes from recorded property-page views. Repeat visits count as views. Opening a card image or sharing a link does not add a view.
 
@@ -84,7 +88,9 @@ Choose **one** deployment mode per Supabase project. Both use `SUPABASE_URL`, `S
 
 ### Shared project with isolated tables
 
-For rental tracking, apply `supabase/isolated/20261214124032_isolated_rental_tracking.sql` once after the base schema and before deploying the updated app. Use only this follow-up migration on an existing shared installation. It adds a nullable lease end date to `pp_properties`. Existing rentals start without a date. Correct any sale listings marked rented or rental listings marked sold before applying the constraint.
+For rental tracking, apply `supabase/isolated/20261214124032_isolated_rental_tracking.sql` once after the base schema and before deploying the updated app. It adds a nullable lease end date to `pp_properties`. Existing rentals start without a date. Correct any sale listings marked rented or rental listings marked sold before applying the constraint.
+
+For agent-set EMI rates, apply `supabase/isolated/20261216084001_isolated_listing_interest.sql` once after the base schema and before deploying. It adds `annual_interest_percent` to `pp_properties` with a default of 8. On an existing shared installation, run only outstanding isolated migrations.
 
 1. Run `supabase/isolated/001_property_pe.sql` once in the Supabase SQL editor. This installation uses only `pp_` tables, a private `property-pe-media` bucket and a restricted Edge Function. Leave the standalone migrations unapplied. Existing Auth accounts and sign-up triggers remain untouched. The SQL fails on a conflicting bucket or table name.
 2. Run `node scripts/provision-supabase.mjs` locally and enter the admin email and a unique password at the hidden password prompts. The script creates a private SQL file under the ignored `.property-pe/` directory with a salted scrypt verifier. Run that file in the Supabase SQL editor. Repeating setup preserves existing credentials. For a password change, run `node scripts/provision-supabase.mjs --rotate-password` and apply the generated SQL, which also revokes existing sessions for that admin. Email recovery is disabled in this mode.
@@ -94,7 +100,7 @@ For rental tracking, apply `supabase/isolated/20261214124032_isolated_rental_tra
 
 ### Dedicated project with Supabase Auth
 
-The rental tracking migration for a dedicated database is `supabase/migrations/20261214124031_rental_tracking.sql`. It targets the unprefixed `properties` table.
+The rental tracking migration for a dedicated database is `supabase/migrations/20261214124031_rental_tracking.sql`. The interest rate migration is `supabase/migrations/20261216084000_listing_interest.sql`. Both target the unprefixed `properties` table.
 
 1. Create a Supabase project. Apply the SQL files in `supabase/migrations` in numbered order using the SQL editor or Supabase CLI. The first sets up the agency, property, media and enquiry tables, access policies and private storage bucket. The second adds aggregate property view counts. For an existing installation, apply the outstanding migrations.
 2. Create a broker account in **Authentication → Users**. In the SQL editor insert an agency and connect the user's Auth UUID to a broker profile. Replace the variables in the following example with actual values before running it.

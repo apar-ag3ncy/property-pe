@@ -43,8 +43,10 @@ import {
 } from './client'
 import {
   cardRateLabel,
-  emiAssumptionsLabel,
+  defaultLoanTerms,
   emiEstimate,
+  loanTermsFor,
+  loanTermsLabel,
   locationLabel,
   shareImagePath,
 } from '@/lib/presentation'
@@ -84,6 +86,7 @@ const defaults: Draft = {
   listingType: 'sale',
   availabilityStatus: 'available',
   priceDisplayType: 'amount',
+  annualInterestPercent: defaultLoanTerms.annualInterestPercent,
   amenities: [],
 }
 function numeric(v: string) {
@@ -469,6 +472,7 @@ export default function PropertyEditor({
     listingType: draft.listingType || 'sale',
     priceDisplayType: draft.priceDisplayType || 'amount',
     price: draft.price ?? null,
+    annualInterestPercent: draft.annualInterestPercent,
   }
   // These are the same three requirements enforced by editProperty on publish.
   const missing = saved
@@ -508,7 +512,7 @@ export default function PropertyEditor({
         </Link>
         <button
           disabled={busy || mediaBusy}
-          onClick={() => perform('save')}
+          onClick={() => form.current?.reportValidity() && perform('save')}
           className="bk-link"
         >
           {saved?.publicationStatus === 'published'
@@ -722,10 +726,41 @@ export default function PropertyEditor({
                     : ''}
                 </p>
               )}
+              {pricing.listingType === 'sale' &&
+                pricing.priceDisplayType !== 'on-request' && (
+                  <div className="bk-field">
+                    <label htmlFor="interest-rate">
+                      Annual interest rate (%)
+                    </label>
+                    <input
+                      id="interest-rate"
+                      type="number"
+                      inputMode="decimal"
+                      min={0.01}
+                      max={100}
+                      step={0.01}
+                      required
+                      defaultValue={loanTermsFor(pricing).annualInterestPercent}
+                      aria-describedby="interest-help"
+                      onChange={({ currentTarget }) => {
+                        if (currentTarget.validity.valid)
+                          set(
+                            'annualInterestPercent',
+                            currentTarget.valueAsNumber,
+                          )
+                      }}
+                    />
+                    <span id="interest-help" className="bk-hint font-normal">
+                      Applies to this listing and its share cards.
+                    </span>
+                  </div>
+                )}
               <div className="bk-rate-sample">
                 <span>On your share card</span>
                 <strong>{cardRateLabel(pricing)}</strong>
-                {emiEstimate(pricing) && <small>{emiAssumptionsLabel}</small>}
+                {emiEstimate(pricing) && (
+                  <small>{loanTermsLabel(loanTermsFor(pricing))}</small>
+                )}
               </div>
               <label className="bk-check">
                 <input

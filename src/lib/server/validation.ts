@@ -100,6 +100,14 @@ export const property = z
     shortDescription: str(320),
     description: str(6000),
     price: numeric,
+    annualInterestPercent: z
+      .number()
+      .min(0.01)
+      .max(100)
+      .refine(
+        (value) => Number(value.toFixed(2)) === value,
+        'Enter the annual rate with at most two decimal places.',
+      ),
     priceDisplayType: z.enum([
       'amount',
       'on-request',

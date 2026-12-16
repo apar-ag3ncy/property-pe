@@ -15,22 +15,17 @@ import {
   Mail,
   MessageCircle,
   Phone,
-  RotateCcw,
-  SlidersHorizontal,
 } from 'lucide-react'
 import { Sheet } from '@/components/ui/sheet'
 import {
   dateLabel,
-  defaultLoanTerms,
-  emiEstimate,
-  loanTermsLabel,
   locationLabel,
-  rupees,
   type HomeSummary,
 } from '@/lib/presentation'
 import { rememberVisit, track } from './local'
 import { usePropertyCarousel } from './use-property-carousel'
 import { CarouselPosition } from './carousel-position'
+import { MapLink, type PhotoLocation } from './map-link'
 import { coverSizes, photoProps } from './photo-sizes'
 import { visitClock, visitTimeLabel } from './visit-time'
 export function ViewEvent({ id }: { id: string }) {
@@ -46,9 +41,11 @@ export function ViewEvent({ id }: { id: string }) {
 export function Gallery({
   images,
   title,
+  location,
 }: {
   images: string[]
   title: string
+  location?: PhotoLocation
 }) {
   const [zoom, setZoom] = useState(false)
   const { index, trackRef, marker, move, select, onScroll } = usePropertyCarousel(
@@ -59,15 +56,8 @@ export function Gallery({
     <div className="detail-media">
       <div className="detail-gallery">
         <div className="gallery-track" ref={trackRef} onScroll={onScroll}>
-          {images.map((src, i) => (
-            <button
-              onClick={() => {
-                move(i)
-                setZoom(true)
-              }}
-              key={src}
-              aria-label={'Enlarge photograph ' + (i + 1)}
-            >
+          {images.map((src, i) => {
+            const photo = (
               <Image
                 width={1000}
                 height={800}
@@ -79,8 +69,30 @@ export function Gallery({
                 fetchPriority={i === index ? 'high' : 'low'}
                 loading={i === index ? 'eager' : 'lazy'}
               />
-            </button>
-          ))}
+            )
+            return location ? (
+              <MapLink
+                key={src}
+                href={location.href}
+                variant="photo"
+                label={location.label}
+                coordinates={location.coordinates}
+              >
+                {photo}
+              </MapLink>
+            ) : (
+              <button
+                onClick={() => {
+                  move(i)
+                  setZoom(true)
+                }}
+                key={src}
+                aria-label={'Enlarge photograph ' + (i + 1)}
+              >
+                {photo}
+              </button>
+            )
+          })}
         </div>
         <CarouselPosition count={images.length} marker={marker} />
         <div className="gallery-controls">
@@ -215,95 +227,6 @@ function EnlargedPhotos({
         </div>
       )}
     </>
-  )
-}
-const loanSliders = [
-  ['downPaymentPercent', 'Down payment', 5, 95, 1, '%'],
-  ['annualInterestPercent', 'Annual interest', 0, 20, 0.1, '%'],
-  ['loanYears', 'Loan term', 2, 35, 1, ' years'],
-] as const
-
-export function EmiIllustration({ property }: { property: HomeSummary }) {
-  const [open, setOpen] = useState(false)
-  const [terms, setTerms] = useState(defaultLoanTerms)
-  const estimate = emiEstimate(property, terms)
-  if (!estimate) return null
-  const monthly = '₹' + estimate.monthly.toLocaleString('en-IN')
-  const upfront = rupees(estimate.downPayment) + ' upfront'
-  const loan = rupees(estimate.loan) + ' loan'
-  return (
-    <div className="emi-illustration">
-      <div className="emi-heading">
-        <div>
-          <span>Estimated EMI</span>
-          <b>
-            {monthly}
-            <small>/month</small>
-          </b>
-        </div>
-        <button className="emi-adjust" onClick={() => setOpen(true)}>
-          <SlidersHorizontal size={15} /> Adjust EMI
-        </button>
-      </div>
-      <p>{loanTermsLabel(terms)}</p>
-      <span className="emi-split">
-        {upfront} · {loan}
-      </span>
-      <Sheet open={open} onOpenChange={setOpen} title="Adjust EMI">
-        <div className="emi-calculator">
-          <div className="emi-total" aria-live="polite" aria-atomic="true">
-            <span>Estimated monthly payment</span>
-            <b>{monthly}</b>
-            <div className="emi-meter" aria-hidden="true">
-              <span
-                style={{ transform: `scaleX(${terms.downPaymentPercent / 100})` }}
-              />
-            </div>
-            <div className="emi-split">
-              <span>{upfront}</span> <span>{loan}</span>
-            </div>
-          </div>
-          {loanSliders.map(([key, label, min, max, step, suffix]) => (
-            <label key={key}>
-              <span>{label}</span>
-              <b>
-                {terms[key]}
-                {suffix}
-              </b>
-              <input
-                type="range"
-                min={min}
-                max={max}
-                step={step}
-                aria-label={label}
-                aria-valuetext={terms[key] + suffix}
-                value={terms[key]}
-                onChange={({ target }) =>
-                  setTerms({ ...terms, [key]: target.valueAsNumber })
-                }
-              />
-            </label>
-          ))}
-          <p>
-            Illustration for {property.title}. Actual lender terms may vary.
-          </p>
-          <div className="request-actions">
-            <button
-              className="secondary"
-              disabled={loanSliders.every(
-                ([key]) => terms[key] === defaultLoanTerms[key],
-              )}
-              onClick={() => setTerms(defaultLoanTerms)}
-            >
-              <RotateCcw size={16} /> Reset
-            </button>
-            <button className="primary" onClick={() => setOpen(false)}>
-              Done <Check size={17} />
-            </button>
-          </div>
-        </div>
-      </Sheet>
-    </div>
   )
 }
 function VisitSchedule({

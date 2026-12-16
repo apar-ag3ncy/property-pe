@@ -14,7 +14,6 @@ import {
   FileText,
   KeyRound,
   Layers,
-  MapPin,
   MapPinned,
   Maximize2,
   Ruler,
@@ -24,6 +23,8 @@ import {
 import { areaLabel, dateLabel, readable, rupees } from '@/lib/presentation'
 import type { Property } from '@/lib/server/types'
 import { Amenities } from './amenities'
+import { MapLink, MapPreview } from './map-link'
+import map from './map-link.module.css'
 import styles from './listing-facts.module.css'
 
 type Listing = { property: Property }
@@ -167,10 +168,8 @@ function Location({
     : MapPinned
   const content = (
     <>
-      <span className={styles.pin} aria-hidden>
-        <MapPin size={27} />
-      </span>
-      <span className={styles.address}>
+      <MapPreview />
+      <span className={map.addressText}>
         <strong>{address || 'Location'}</strong>
         {nearby && (
           <span>
@@ -185,14 +184,14 @@ function Location({
     </>
   )
   return maps ? (
-    <a className={styles.location} href={maps} target="_blank" rel="noreferrer">
+    <MapLink variant="address" href={maps}>
       {content}
-      <span className={styles.mapLink}>
+      <span className={map.mapAction}>
         View map <ArrowUpRight size={16} aria-hidden />
       </span>
-    </a>
+    </MapLink>
   ) : (
-    <div className={styles.location}>{content}</div>
+    <div className={map.address}>{content}</div>
   )
 }
 

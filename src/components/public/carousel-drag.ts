@@ -19,7 +19,7 @@ export function enableMouseDrag(
       event.altKey ||
       !(event.target instanceof Element) ||
       !event.target.closest(
-        '.feature-image > a, .gallery-track > button, .photo-lightbox',
+        '.feature-image > a, .gallery-track > :is(a, button), .photo-lightbox',
       )
     )
       return
@@ -41,7 +41,7 @@ export function enableMouseDrag(
         return
       }
       // Capture on the track, not the link, so releasing after a drag
-      // cannot open the property or the full-screen viewer.
+      // cannot open the property, its map or the full-screen viewer.
       track.setPointerCapture(event.pointerId)
       dragging = true
       track.dataset.dragging = ''

@@ -1018,7 +1018,7 @@ a svg {
   overflow-x: auto;
   scrollbar-width: none;
 }
-.gallery-track button {
+.gallery-track > :is(a, button) {
   flex: none;
   width: 100%;
   aspect-ratio: 1.24;
@@ -1134,16 +1134,6 @@ a svg {
   border-radius: 0 0 20px 20px;
   font-size: 14px;
   line-height: 1.4;
-}
-.emi-illustration strong {
-  display: block;
-  border-top: 1px dashed #ffffff4f;
-  padding-block: 10px 2px;
-  font-weight: 700;
-}
-.emi-illustration p {
-  margin-top: 2px;
-  color: #d5d5d5;
 }
 .spec-strip {
   display: flex;
