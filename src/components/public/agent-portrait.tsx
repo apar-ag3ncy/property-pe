@@ -1,105 +1,107 @@
+import { useId } from 'react'
 import contact from './contact-actions.module.css'
 import motion from './agent-portrait.module.css'
 
-const jacket =
-  'M10 177Q15 150 39 143L62 133H106L132 145Q150 151 154 181C133 209 34 214 10 177Z'
-const profile =
-  'M34 74Q17 31 37 26Q40 11 65 12C79 13 95 14 107 5Q108 10 106 13Q121 11 126 7Q128 15 121 21Q143 21 137 45L135 61L135 76Q147 71 143 88Q141 100 134 101Q128 141 94 144Q63 145 47 115Q31 109 31 88Z'
-const mobile =
-  'M14 71L25 68Q31 66 33 74L49 132Q51 139 44 141L33 144Q27 146 25 138L9 79Q7 73 14 71Z'
+const hairline =
+  'M35 73C29 57 25 31 45 27C51 8 79 14 103 5L102 11Q113 10 118 6Q119 14 114 18C134 19 137 38 129 69'
 
 export function AgentPortrait() {
+  const id = useId()
+
   return (
     <span className={contact.portrait} data-agent-portrait="" aria-hidden>
       <svg
-        viewBox="0 -8 160 216"
+        viewBox="0 0 160 192"
         width="80"
-        height="108"
+        height="96"
         strokeLinejoin="round"
         strokeLinecap="round"
         focusable="false"
       >
-        {/* Stationary shoulders, open collar and house pin. */}
-        <path d={jacket} stroke="#fff" strokeWidth="10" />
-        <path d={jacket} fill="#20232d" stroke="#14131a" strokeWidth="3" />
-        <path fill="#414652" d="M121 143L139 151Q146 155 149 166Q140 156 122 155ZM144 166L142 188L132 192Z" />
-        <path fill="#fffaf3" d="M55 135L106 132L112 146L88 199L56 159Z" />
-        <path fill="#ac553b" stroke="#35202a" strokeWidth="3" d="M61 109L63 136L88 158L108 136L108 112Z" />
-        <path fill="#733325" d="M66 124L105 137L91 151Z" />
-        <path fill="#cbd1d5" d="M85 158L80 174L62 152ZM89 158L101 172L109 146ZM90 164L88 193L85 168Z" />
-        <path fill="white" stroke="#21202a" strokeWidth="2.6" d="M62 129L87 157L75 166L52 139ZM107 130L88 157L101 164L114 140Z" />
-        <path fill="#535963" stroke="#171822" strokeWidth="3" d="M52 136L39 151L51 156L44 164L84 201ZM113 135L126 151L115 157L122 163L91 201Z" />
-        <path fill="#edbd66" d="M116 170L124 163L132 170L130 171V178H125V173H122V178H118V171Z" />
+        <defs>
+          <linearGradient id={id + 'back'} x2="70%" y2="100%">
+            <stop stopColor="#e4f6f0" />
+            <stop offset="1" stopColor="#85bbaa" />
+          </linearGradient>
+          <radialGradient id={id + 'skin'} cx="65%" cy="35%" r="72%">
+            <stop stopColor="#ffce9a" />
+            <stop offset=".64" stopColor="#eea16b" />
+            <stop offset="1" stopColor="#c06a46" />
+          </radialGradient>
+          <linearGradient id={id + 'hair'} x2="25%" y2="100%">
+            <stop stopColor="#494852" />
+            <stop offset=".5" stopColor="#252630" />
+            <stop offset="1" stopColor="#15161e" />
+          </linearGradient>
+          <linearGradient id={id + 'suit'} x2="15%" y2="100%">
+            <stop stopColor="#36465b" />
+            <stop offset="1" stopColor="#101a2a" />
+          </linearGradient>
+        </defs>
+
+        {/* The jacket follows the lower arc of the frame. */}
+        <circle cx="80" cy="112" r="80" fill="white" />
+        <circle cx="80" cy="112" r="75" fill={'url(#' + id + 'back)'} />
+        <path fill={'url(#' + id + 'suit)'} d="M10 139Q15 132 32 128L59 119H101L128 128Q145 132 150 139A75 75 0 0 1 10 139Z" />
+        <path fill="#e3ebf3" d="M51 122H109L88 186Q80 188 72 186Z" />
+        <path fill="#bc6947" d="M59 92H101V128L80 146L59 128Z" />
+        <path fill="#8c452f" d="M59 106L101 110V128L77 136L59 126Z" />
+        <path fill="#acbbcc" d="M51 121L80 142L109 121L101 157L80 148L59 157Z" />
+        <path fill="#0e514b" d="M68 144L80 141L92 144L85 155L92 185Q80 188 68 185L75 155Z" />
+        <path fill="#228174" d="M71 145H86L76 153ZM76 157L81 156L72 184Z" />
+        <path fill="#fff" d="M58 116L80 141L63 154L48 126ZM102 116L80 141L97 154L112 126Z" />
+        <path fill="#536379" d="M54 117L33 132L47 139L37 145L71 185ZM106 117L127 132L113 139L123 145L89 185Z" />
+        <path fill="#334158" d="M54 117L41 131L51 138L43 145L71 185ZM106 117L119 131L109 138L117 145L89 185Z" />
+        <path fill="#ffda89" d="M117 150L124 144L131 150H129V156H125V152H123V156H119V150Z" />
 
         <g className={motion.head}>
-          <path fill="none" stroke="#fff" strokeWidth="10" d="M55 130Q34 113 34 74Q17 31 37 26Q40 11 65 12C79 13 95 14 107 5Q108 10 106 13Q121 11 126 7Q128 15 121 21Q143 21 137 45L135 61L135 76Q147 71 143 88Q141 100 134 101Q131 121 116 135" />
-          <path d={profile} fill="#261e24" stroke="#211b22" strokeWidth="3" />
-          <path fill="#e99360" stroke="#43202a" strokeWidth="3" d="M130 80Q145 66 143 84Q142 98 131 100Z" />
-          <path fill="#a94c34" d="M134 86Q142 77 139 87L134 93Z" />
-          <path fill="#f6ad72" stroke="#321e20" strokeWidth="3" d="M40 54Q50 26 91 24Q131 23 133 57L134 88C135 118 118 138 95 139C65 140 45 116 41 93Z" />
-          <path fill="#dd784d" d="M45 68L48 41Q68 47 119 29C111 52 64 46 58 63L53 85Q54 109 75 122L65 123L46 104Z" />
-          <path fill="#ffcd94" d="M73 53Q96 49 110 41Q122 38 125 55Q102 48 73 53Z" />
-          <path fill="#e48658" d="M97 81L105 94L99 99L88 97Z" />
-          <path fill="#f58a66" d="M54 99Q62 95 73 100Q70 109 59 106ZM117 99Q125 94 132 96Q126 105 117 104Z" />
+          <path d={hairline} fill="none" stroke="#fff" strokeWidth="7" />
+          <path fill="#d57d54" d="M41 71C26 55 19 72 29 88Q32 94 42 93ZM122 71C139 55 144 74 133 88Q130 93 121 93Z" />
+          <path fill="none" stroke="#a74f37" strokeWidth="3" d="M30 75Q34 69 38 82M134 74Q131 69 127 81" />
+          <path fill={'url(#' + id + 'skin)'} d="M36 57C35 29 57 21 83 21C113 21 127 34 127 59L125 85Q123 110 100 121Q84 130 66 122Q40 112 37 86Z" />
+          <path fill="#ba613c" opacity=".45" d="M38 53L49 29L112 23L108 38Q101 32 91 36C74 43 51 39 48 55L44 84L38 76Z" />
 
-          {/* Swept hair and silver temples. */}
-          <path fill="#202028" stroke="#1a1821" strokeWidth="3" d="M38 84Q28 72 27 47Q26 29 39 26C44 5 80 20 107 5L104 14Q119 13 126 7Q127 15 120 22Q144 20 136 49L134 70L129 69Q130 47 115 34Q100 45 65 42Q52 40 50 55L48 82Z" />
-          <path fill="#474955" d="M36 46Q27 32 44 30C53 9 80 27 102 12Q94 26 64 24Q44 24 36 46ZM61 33Q105 29 119 17Q106 37 61 33Z" />
-          <path fill="#85848b" d="M40 34Q47 18 74 21Q49 24 40 34ZM80 37Q105 32 111 27Q102 36 80 37Z" />
-          <path fill="#9da0a2" d="M32 50L44 64L45 54L48 85L40 80ZM124 42Q137 47 134 69L131 70Z" />
-          <path fill="#61646e" d="M31 59L44 71L45 77Z" />
-          <path fill="#ef9c69" stroke="#382127" strokeWidth="3" d="M47 81C33 60 19 77 28 94Q34 106 47 103" />
-          <path fill="none" stroke="#a44a39" strokeWidth="4" d="M34 84Q41 80 43 94" />
+          {/* Side part and silver temples. */}
+          <path d={hairline + 'L123 83L119 52Q118 40 105 32C91 42 52 33 47 49L43 81Z'} fill={'url(#' + id + 'hair)'} />
+          <path fill="#65636e" d="M40 40Q46 18 75 17L98 12C82 24 52 16 40 40ZM63 32Q96 28 110 17Q102 31 63 32Z" />
+          <path fill="#a8a5aa" d="M44 32Q52 20 70 20Q53 24 44 32Z" />
+          <path fill="#82818a" d="M33 46L41 59L45 51L42 79L36 68ZM119 46Q126 50 129 60L124 76Z" />
+          <path fill="#d7d4ce" d="M36 55L40 61L41 70ZM122 52L126 57L125 64Z" />
+          <path fill="#d86c52" opacity=".43" d="M46 86Q55 80 65 86Q56 95 46 86ZM102 86Q114 80 121 85Q112 93 102 86Z" />
 
-          {/* Trimmed beard, moustache and smile. */}
-          <path fill="#29252a" d="M45 82Q54 91 57 103L65 112Q68 100 83 100L95 102L106 99Q119 97 122 107L133 91Q135 139 96 144Q62 146 48 110Z" />
-          <path fill="#67636a" d="M46 93L64 121L56 116L68 130Q50 120 46 93ZM132 101L119 124L126 119L119 131Q131 122 132 101ZM78 134L99 139L89 140Z" />
+          {/* Close-cropped beard and smile. */}
+          <path fill={'url(#' + id + 'hair)'} d="M37 70L43 75C45 93 54 99 61 101Q64 92 76 92L83 94L89 92Q101 92 105 100Q121 92 122 74L127 69L125 91Q123 109 102 123C93 130 74 131 63 124Q40 112 38 92Z" />
+          <path fill="#6b6b73" d="M40 83Q48 101 59 109L52 106L62 119Q43 107 40 83ZM123 84Q121 106 102 119L113 105L108 108Z" />
+          <path fill="#52515a" d="M69 118Q83 124 99 117Q85 129 69 118Z" />
           <g className={motion.smile}>
-            <path fill="#51212b" stroke="#211920" strokeWidth="3" d="M72 109Q95 114 118 106Q112 128 96 128Q82 128 72 109Z" />
-            <path fill="#fffdf5" d="M73 109Q96 114 117 106L113 114Q101 121 80 117Z" />
-            <path fill="#f58076" d="M87 123Q96 119 104 124Q96 129 87 123Z" />
+            <path fill="#9b5143" d="M62 100Q82 105 104 99Q96 114 83 114Q70 114 62 100Z" />
+            <path fill="#fffaf0" d="M62 100Q82 105 104 99Q84 120 62 100Z" />
           </g>
-          <path fill="#232027" d="M68 112Q68 103 89 100L96 103L102 100Q115 98 121 109Q116 105 102 109L95 107L87 110Q74 107 68 112Z" />
-          <path fill="#eda06e" stroke="#8b3c2a" strokeWidth="2.7" d="M96 84Q98 89 103 94Q105 99 96 101L89 99" />
-          <path fill="#ffcf90" d="M94 91L99 95L93 96Z" />
+          <path fill="#a75236" d="M79 76L78 85Q74 90 81 91Q85 94 91 89L87 86L84 74Z" />
+          <path fill="#ef9d66" d="M79 75L78 85Q74 89 81 89Q84 91 90 87L86 82L83 75Z" />
+          <path fill="#ffcb90" d="M82 77L86 86L81 86Z" />
 
-          <g className={motion.brows} fill="#2d2021">
-            <path d="M52 61Q59 48 78 55Q85 60 78 62Q64 57 52 61Z" />
-            <path d="M104 60Q99 56 108 53Q123 48 129 58Q118 55 104 60Z" />
+          <g className={motion.brows} fill="#332523">
+            <path d="M47 55Q55 44 72 50Q78 53 73 56Q58 51 47 55Z" />
+            <path d="M92 55Q87 50 98 49Q113 46 118 55Q106 51 92 55Z" />
           </g>
           <g className={motion.eyes}>
-            <path fill="#fff9ef" d="M55 84Q64 65 81 81Q72 93 55 84ZM104 81Q113 64 126 80Q120 91 104 81Z" />
-            <g className={motion.gaze} fill="#251a1d">
-              <ellipse cx="69" cy="81" rx="6.6" ry="7.9" />
-              <ellipse cx="115" cy="79" rx="6.3" ry="7.6" />
-              <circle cx="71" cy="78" r="2.3" fill="#fff" />
-              <circle cx="117" cy="76" r="2.3" fill="#fff" />
+            <path fill="#fffdf7" d="M50 73Q60 60 72 72Q62 81 50 73ZM93 72Q104 60 115 72Q105 81 93 72Z" />
+            <g className={motion.gaze} fill="#30201e">
+              <circle cx="61.5" cy="72" r="5.7" />
+              <circle cx="103.5" cy="71.5" r="5.7" />
+              <circle cx="63" cy="70" r="1.9" fill="white" />
+              <circle cx="105" cy="69.5" r="1.9" fill="white" />
             </g>
-            <path fill="none" stroke="#341e21" strokeWidth="3" d="M55 83Q65 67 80 80M104 80Q114 65 126 79" />
+            <path fill="none" stroke="#492723" strokeWidth="2.4" d="M50 72Q60 61 72 72M93 72Q104 60 115 71" />
           </g>
-          <path className={motion.lids} opacity="0" stroke="#372127" fill="none" strokeWidth="3" d="M56 82Q68 88 80 81M104 80Q116 86 126 79" />
-          <g fill="none" stroke="#171a24" strokeWidth="4.5">
-            <path d="M46 71Q62 64 87 69Q91 94 71 97Q46 100 46 71ZM99 69Q116 62 136 67Q140 92 122 94Q101 97 99 69Z" />
-            <path d="M87 73Q93 68 99 73M46 72L33 69M136 69H139" />
+          <path className={motion.lids} opacity="0" stroke="#472822" fill="none" strokeWidth="2.6" d="M50 72Q61 78 72 72M93 72Q104 78 115 71" />
+          <g fill="none" stroke="#242632" strokeWidth="3.4">
+            <path d="M42 63Q55 59 77 63C79 78 74 84 61 84Q41 85 42 63ZM88 63Q105 58 123 62Q124 84 105 84C92 84 87 79 88 63Z" />
+            <path d="M77 66Q82 62 88 66M42 64L34 62M123 63L130 62" />
           </g>
-          <path stroke="#ffefd0" fill="none" strokeWidth="2.4" d="M52 76L54 82M130 71L131 75" />
+          <path stroke="#ffdf9c" strokeWidth="2.2" d="M38 63L41 64M124 63H127" />
         </g>
-
-        {/* Phone, fingers and cuff sit in front of the moving head. */}
-        <path fill="none" stroke="white" strokeWidth="10" d="M15 100L9 79Q7 73 14 71L25 68Q31 66 33 74" />
-        <path d={mobile} fill="#0d7358" stroke="#171922" strokeWidth="4" />
-        <path fill="#2aa882" d="M12 75L26 71L41 127L27 128Z" />
-        <path fill="#103931" d="M24 72L28 71L46 137L42 138Z" />
-        <circle cx="18" cy="79" r="4.2" fill="#192525" />
-        <circle cx="17" cy="78" r="1.5" fill="#a1d9c8" />
-        <path fill="none" stroke="#fff" strokeWidth="10" d="M14 95Q5 97 9 112Q5 125 15 137L18 144L8 171L10 177" />
-        <path fill="#f3a16b" stroke="#41222a" strokeWidth="3" d="M20 153L17 140Q7 130 8 119L10 105Q5 96 14 92L25 90Q32 90 31 97L28 100Q38 100 34 110Q42 113 36 120Q45 123 38 131L42 143Z" />
-        <path fill="#c76b4a" d="M12 112Q11 125 35 132L37 141L22 145L19 138Q10 131 12 112Z" />
-        <path fill="none" stroke="#953e30" strokeWidth="2.8" d="M28 100L15 104M34 110L19 114M36 120L23 124" />
-        <path fill="#fff" stroke="#21212b" strokeWidth="3" d="M16 144L42 137L46 150L17 160Z" />
-        <path fill="#343842" stroke="#171822" strokeWidth="3" d="M13 155L46 145L58 200Q23 197 8 177Z" />
-        <path fill="#5c626b" d="M12 176L17 158L40 151L20 164Z" />
-        <circle cx="40" cy="160" r="3" fill="#f4c473" />
       </svg>
     </span>
   )

@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     : 'Browse an agent’s property collection, save a property card or request a visit.',
   ...(isPublicPreview() && { robots: { index: false, follow: false } }),
   icons: {
-    icon: '/brand/property-pe-black.png',
+    icon: { url: '/brand/property-pe-tab.png', sizes: '64x64', type: 'image/png' },
     apple: '/brand/property-pe-black.png',
   },
 }

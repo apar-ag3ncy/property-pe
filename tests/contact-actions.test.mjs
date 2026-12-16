@@ -70,15 +70,17 @@ test('property contact options follow the configured agency and current listing'
   assert.doesNotMatch(noNumbers, /tel:|Sandipbhai|data-agent-portrait|wa\.me/)
 })
 
-test('browser and Apple home screen icons use the black Property Pe artwork', async (t) => {
+test('the tab uses the tighter favicon and Apple keeps the original artwork', async (t) => {
   const { origin } = await startDemo(t)
-  const icon = '/brand/property-pe-black.png'
   const html = await markup(origin, '/')
-  for (const rel of ['icon', 'apple-touch-icon']) {
+  for (const [rel, path] of [
+    ['icon', '/brand/property-pe-tab.png'],
+    ['apple-touch-icon', '/brand/property-pe-black.png'],
+  ]) {
     const tag = html.match(/<link\b[^>]*>/g)?.find((link) => link.includes(`rel="${rel}"`))
-    assert.ok(tag?.includes(`href="${icon}"`), `Missing ${rel} for ${icon}`)
+    assert.ok(tag?.includes(`href="${path}"`), `Missing ${rel} for ${path}`)
+    const response = await fetch(origin + path, { redirect: 'error' })
+    assert.equal(response.status, 200)
+    assert.equal(response.headers.get('content-type'), 'image/png')
   }
-  const response = await fetch(origin + icon, { redirect: 'error' })
-  assert.equal(response.status, 200)
-  assert.equal(response.headers.get('content-type'), 'image/png')
 })
