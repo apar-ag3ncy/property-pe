@@ -109,13 +109,17 @@ function Balcony() {
 function descriptionWithMaps(text: string) {
   const parts: ReactNode[] = []
   let start = 0
-  for (const match of text.matchAll(/\[([^\]\n]{1,80})\]\((https:\/\/[^\s()]{1,1200})\)/g)) {
-    const [source, label, url] = match
+  for (const match of text.matchAll(/\[([^\]\n]{1,80})\]\((https:\/\/[^\s()]{1,1200})\)([.,!?:;]?)/g)) {
+    const [source, label, url, punctuation] = match
     if (!isGoogleMapsUrl(url)) continue
+    const lastWord = label.trimEnd().lastIndexOf(' ') + 1
     parts.push(
       text.slice(start, match.index),
       <a key={match.index} className={styles.entrance} href={url}>
-        {label}&nbsp;<ArrowUpRight size={14} aria-hidden />
+        {label.slice(0, lastWord)}
+        <span>
+          {label.slice(lastWord)} <ArrowUpRight size={14} aria-hidden />{punctuation}
+        </span>
       </a>,
     )
     start = match.index + source.length

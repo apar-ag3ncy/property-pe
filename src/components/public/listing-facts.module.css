@@ -4,6 +4,12 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* Keep the final word and its icon together even when the link wraps in WebKit. */
+.entrance span {
+  display: inline-block;
+  max-width: 100%;
+  text-decoration: inherit;
+}
 .entrance svg {
   display: inline-block;
   vertical-align: middle;
